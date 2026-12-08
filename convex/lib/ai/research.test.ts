@@ -94,6 +94,21 @@ describe('the research user message', () => {
     expect(lookbackHours(300, 0)).toBe(336)
   })
 
+  it('looks back to the last story it kept after a quiet stretch, for up to a week', () => {
+    expect(lookbackHours(48, 5, 20)).toBe(48)
+    expect(lookbackHours(48, 5, 100.2)).toBe(101)
+    expect(lookbackHours(48, 5, 500)).toBe(168)
+    expect(lookbackHours(192, 5, 500)).toBe(192)
+    const now = new Date('2026-12-08T08:00:00Z')
+    const text = researchUserMessage(briefFromSetup(f1), {
+      ...context,
+      now,
+      covered: [{ title: 'Old', url: 'https://example.com/old' }],
+      lastFoundAt: now.getTime() - 4 * 86_400_000,
+    })
+    expect(text).toContain('in the last 96 hours. Nothing has been kept since then')
+  })
+
   it('shows at most a hundred covered stories', () => {
     const covered = Array.from({ length: 150 }, (_, i) => ({ title: `t${i}`, url: `u${i}` }))
     const text = researchUserMessage(briefFromSetup(f1), { ...context, covered })

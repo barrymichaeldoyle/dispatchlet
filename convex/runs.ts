@@ -391,6 +391,7 @@ export const load = internalQuery({
       user,
       channels: channels.filter((c) => automation.channelIds.includes(c.channelId)),
       covered: covered.map((s) => ({ _id: s._id, title: s.title, canonicalUrl: s.canonicalUrl })),
+      lastFoundAt: covered[0]?._creationTime ?? null,
       spentTodayUsd:
         today.reduce((sum, c) => sum + c.usd, 0) + uncovered.reduce((sum, c) => sum + c.costUsd, 0),
       proven: provenPosts(sentPosts),
@@ -769,7 +770,17 @@ export const execute = internalAction({
     const deadline = Date.now() + RUN_AI_DEADLINE_MS
     const loaded = await ctx.runQuery(internal.runs.load, { runId })
     if (!loaded) return null
-    const { run, automation, playbook, user, channels, covered, spentTodayUsd, proven } = loaded
+    const {
+      run,
+      automation,
+      playbook,
+      user,
+      channels,
+      covered,
+      lastFoundAt,
+      spentTodayUsd,
+      proven,
+    } = loaded
     const dry = run.kind === 'dry'
     const say = (step: string, note: string, status?: string) =>
       ctx.runMutation(internal.runs.logStep, { runId, step, note, status })
@@ -902,6 +913,7 @@ export const execute = internalAction({
           now: new Date(),
           timezone: automation.timezone,
           covered: covered.map((c) => ({ title: c.title, url: c.canonicalUrl })),
+          lastFoundAt,
           requested: run.hint ?? null,
           batch: plan ? { days: PLAN_HORIZON_DAYS, stories: storyLimit } : null,
           mode: researchMode,

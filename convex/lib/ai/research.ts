@@ -257,6 +257,8 @@ export type ResearchContext = {
   timezone: string
   /** Titles and URLs already posted or scheduled, newest first. */
   covered: { title: string; url: string }[]
+  /** When the newest covered story was kept, so quiet stretches widen the next look back. */
+  lastFoundAt?: number | null
   /** A story the caller asked this run to cover (API, inbound hook, MCP). */
   requested?: { title: string; url?: string; notes?: string } | null
   /** A planned batch: its stories are posted one a day over this many days. */
@@ -266,9 +268,23 @@ export type ResearchContext = {
   targetDates?: string[]
 }
 
-/** The first run of an automation has nothing covered yet, so it looks back twice as far. */
-export function lookbackHours(freshnessHours: number, coveredCount: number): number {
-  return coveredCount ? freshnessHours : Math.min(freshnessHours * 2, 14 * 24)
+/** How far back a run that keeps finding nothing may reach: a week, or the window if longer. */
+export const MAX_CATCH_UP_HOURS = 7 * 24
+
+/**
+ * The first run of an automation has nothing covered yet, so it looks back twice as far. After
+ * that a run looks back to the last story it kept, when that is further than the usual window:
+ * on a quiet niche, a story published three days ago is still new to the account, and the
+ * covered list keeps it from repeating anything. Capped at a week.
+ */
+export function lookbackHours(
+  freshnessHours: number,
+  coveredCount: number,
+  hoursSinceLastFound?: number | null,
+): number {
+  if (!coveredCount) return Math.min(freshnessHours * 2, 14 * 24)
+  if (!hoursSinceLastFound || hoursSinceLastFound <= freshnessHours) return freshnessHours
+  return Math.min(Math.ceil(hoursSinceLastFound), Math.max(freshnessHours, MAX_CATCH_UP_HOURS))
 }
 
 /** The user message, the part of the prompt that changes every run, so it goes after the cache point. */
@@ -278,7 +294,10 @@ export function researchUserMessage(brief: ResearchBrief, context: ResearchConte
     dateStyle: 'full',
     timeStyle: 'short',
   })
-  const hours = lookbackHours(brief.freshnessHours, context.covered.length)
+  const hoursSinceLastFound = context.lastFoundAt
+    ? (context.now.getTime() - context.lastFoundAt) / 3_600_000
+    : null
+  const hours = lookbackHours(brief.freshnessHours, context.covered.length, hoursSinceLastFound)
   const mode = context.mode ?? 'recent'
   const lines = [
     `Brief: ${brief.name}`,
@@ -286,9 +305,11 @@ export function researchUserMessage(brief: ResearchBrief, context: ResearchConte
     `Research: ${brief.topic}`,
     mode === 'recent'
       ? `Freshness: published or materially updated in the last ${hours} hours.${
-          hours > brief.freshnessHours
-            ? ' This is the first run, so it looks back further than usual.'
-            : ''
+          hours <= brief.freshnessHours
+            ? ''
+            : context.covered.length
+              ? ' Nothing has been kept since then, so it looks back further than usual.'
+              : ' This is the first run, so it looks back further than usual.'
         }`
       : mode === 'archive'
         ? 'Period: history. Find documented past events; there is no freshness window. Give each eventDate; set forDate to null.'
