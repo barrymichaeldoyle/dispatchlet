@@ -9,6 +9,7 @@ import { TEMPLATES } from '../../convex/lib/templates'
 import { channelHint, channelProblem, errorText, serviceName } from '../lib/format'
 import { isBackdropClick, useDialogExit } from '../lib/use-dialog-exit'
 import { BusyLabel } from './busy-label'
+import { track } from '../integrations/posthog/track'
 
 const WEEKDAYS = [
   ['mon', 'Monday'],
@@ -194,7 +195,14 @@ export function NewAutomation() {
           />
           {/* The examples wait behind a link, so they don't crowd out the person's own idea. */}
           <p className="setup-hint">
-            <button type="button" className="app-link" onClick={() => setIdeasOpen(true)}>
+            <button
+              type="button"
+              className="app-link"
+              onClick={() => {
+                setIdeasOpen(true)
+                track('setup_ideas_opened')
+              }}
+            >
               Need ideas? See some examples
             </button>
           </p>
@@ -443,6 +451,11 @@ export function NewAutomation() {
   ]
   const done = index >= questions.length
   const q = questions[index]
+  // Anonymous step views, so the funnel shows which question new accounts stop at.
+  const total = questions.length
+  useEffect(() => {
+    track('setup_step_viewed', { step: index >= total ? 'review' : index + 1, of: total })
+  }, [index, total])
   const chosen = channels.filter((c) => a.channelIds.includes(c.channelId))
   const rows: [string, string][] = [
     ['Research', a.research],
