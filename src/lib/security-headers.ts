@@ -33,5 +33,7 @@ export const SECURITY_HEADERS: Record<string, string> = {
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), browsing-topics=()',
-  'Cross-Origin-Opener-Policy': 'same-origin',
+  // Popups keep their opener, so a payment method Paddle's checkout opens in a window (PayPal,
+  // some card checks) can report back.
+  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
 }

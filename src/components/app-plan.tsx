@@ -36,14 +36,16 @@ export function Plan() {
   // Paddle's own links (from its emails, or a checkout reopened later) land here as ?_ptxn=.
   const reopened = useRef(false)
   const clientToken = config?.clientToken
+  // Never reopen an old checkout once a plan is on: that would start a second subscription.
+  const canReopen = plan !== undefined && !plan?.live
   useEffect(() => {
     const transactionId = new URLSearchParams(window.location.search).get('_ptxn')
-    if (!clientToken || !transactionId || reopened.current) return
+    if (!clientToken || !canReopen || !transactionId || reopened.current) return
     reopened.current = true
     openCheckout(clientToken, transactionId).catch((reason: unknown) =>
       setError(errorText(reason, 'Checkout did not open. Try again.')),
     )
-  }, [clientToken])
+  }, [clientToken, canReopen])
   if (!config || plan === undefined) return null
 
   const subscribe = (interval: 'month' | 'year') => {
@@ -99,7 +101,11 @@ export function Plan() {
           </div>
         </>
       ) : justSubscribed ? (
-        <p role="status">Thanks. Your plan starts as soon as Paddle confirms the payment.</p>
+        <p role="status">
+          Thanks. Your plan starts as soon as Paddle confirms the payment, usually within a minute.
+          If it has not started in ten minutes, email{' '}
+          <a href="mailto:barry@dispatchlet.com">barry@dispatchlet.com</a> and it will be sorted.
+        </p>
       ) : config.enabled ? (
         <>
           <p>

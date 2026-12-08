@@ -2,7 +2,7 @@ import { convexTest } from 'convex-test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { internal } from './_generated/api'
 import { verifyPaddleSignature } from './billing'
-import { allowanceFor, outOfRunsMessage, planWindowStart } from './lib/limits'
+import { addMonths, allowanceFor, outOfRunsMessage, planWindowStart } from './lib/limits'
 import schema from './schema'
 
 const modules = import.meta.glob('./**/*.*s')
@@ -33,6 +33,14 @@ describe('the Paddle signature', () => {
     expect(await verifyPaddleSignature(header, '{"a":1}', 'secret', now + 10 * 60_000)).toBe(false)
     expect(await verifyPaddleSignature(null, '{"a":1}', 'secret', now)).toBe(false)
   })
+
+  it('accepts any of several signatures while the secret is rotated', async () => {
+    const now = Date.UTC(2026, 11, 8)
+    const ts = Math.floor(now / 1000)
+    const good = (await sign('{"a":1}', 'new', ts)).split(';')[1]
+    const header = `ts=${ts};h1=${'0'.repeat(64)};${good}`
+    expect(await verifyPaddleSignature(header, '{"a":1}', 'new', now)).toBe(true)
+  })
 })
 
 describe('the plan allowance', () => {
@@ -49,6 +57,17 @@ describe('the plan allowance', () => {
     const user = { plan: plan('year'), planWindowStart: start, planRunsUsed: 60 }
     expect(allowanceFor(user, Date.UTC(2026, 0, 20)).runsLeft).toBe(0)
     expect(allowanceFor(user, Date.UTC(2026, 1, 16)).runsLeft).toBe(60)
+  })
+
+  it('keeps month ends inside their month', () => {
+    expect(addMonths(Date.UTC(2026, 0, 31), 1)).toBe(Date.UTC(2026, 1, 28))
+    expect(addMonths(Date.UTC(2026, 0, 31), 2)).toBe(Date.UTC(2026, 2, 31))
+    expect(planWindowStart(Date.UTC(2026, 0, 31), Date.UTC(2026, 2, 5))).toBe(Date.UTC(2026, 1, 28))
+  })
+
+  it('keeps a failed renewal live while Paddle retries', () => {
+    const user = { plan: { ...plan('month'), status: 'past_due' } }
+    expect(allowanceFor(user, Date.UTC(2026, 2, 10)).plan).toBe(true)
   })
 
   it('falls back to the free runs once the plan has ended', () => {
@@ -114,6 +133,33 @@ describe('the subscription webhook', () => {
     ).toBe('applied: canceled')
     user = await t.run((ctx) => ctx.db.get(userId))
     expect(allowanceFor(user!)).toMatchObject({ plan: false, runsLeft: 0 })
+  })
+
+  it('ignores a stale event from an earlier subscription, and one for a deleted account', async () => {
+    const t = convexTest(schema, modules)
+    const userId = await t.run((ctx) => ctx.db.insert('users', { email: 'c@example.com' }))
+    const apply = (occurredAt: number, s: unknown) =>
+      t.mutation(internal.billing.applySubscription, {
+        occurredAt: new Date(occurredAt).toISOString(),
+        subscription: s,
+      })
+    const now = Date.now()
+    await apply(now, subscription(userId, { id: 'sub_new' }))
+    expect(
+      await apply(now - 60_000, subscription(userId, { id: 'sub_old', status: 'paused' })),
+    ).toBe('ignored: older than the stored plan')
+    const gone = await t.run(async (ctx) => {
+      const id = await ctx.db.insert('users', {
+        email: 'gone@example.com',
+        paddleCustomerId: 'ctm_9',
+      })
+      await ctx.db.delete(id)
+      await ctx.db.insert('users', { email: 'gone@example.com', paddleCustomerId: 'ctm_9' })
+      return id
+    })
+    expect(await apply(now, subscription(gone, { customer_id: 'ctm_9' }))).toBe(
+      'ignored: the account it was bought for is gone',
+    )
   })
 
   it('finds the account by Paddle customer when the custom data is missing', async () => {

@@ -34,9 +34,10 @@ const DAY_MS = 86_400_000
 const LIVE_STATUSES = new Set(['active', 'trialing', 'past_due'])
 
 export function hasLivePlan(user: AllowanceUser, now = Date.now()): boolean {
-  return Boolean(
-    user.plan && LIVE_STATUSES.has(user.plan.status) && now < user.plan.periodEnd + DAY_MS,
-  )
+  if (!user.plan || !LIVE_STATUSES.has(user.plan.status)) return false
+  // A failed renewal stays live while Paddle retries; it sends canceled if the retries fail.
+  if (user.plan.status === 'past_due') return true
+  return now < user.plan.periodEnd + DAY_MS
 }
 
 /**
@@ -46,12 +47,22 @@ export function hasLivePlan(user: AllowanceUser, now = Date.now()): boolean {
 export function planWindowStart(periodStart: number, now = Date.now()): number {
   let start = periodStart
   for (let months = 1; months <= 12; months++) {
-    const next = new Date(periodStart)
-    next.setUTCMonth(next.getUTCMonth() + months)
-    if (next.getTime() > now) break
-    start = next.getTime()
+    const next = addMonths(periodStart, months)
+    if (next > now) break
+    start = next
   }
   return start
+}
+
+/** A month on, at the same time of day; the 31st of January becomes the 28th or 29th of February. */
+export function addMonths(at: number, months: number): number {
+  const date = new Date(at)
+  const day = date.getUTCDate()
+  date.setUTCDate(1)
+  date.setUTCMonth(date.getUTCMonth() + months)
+  const last = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate()
+  date.setUTCDate(Math.min(day, last))
+  return date.getTime()
 }
 
 /** Runs and dry runs used on the plan this allowance month: none once a new month starts. */
@@ -96,9 +107,7 @@ export function allowanceFor(user: AllowanceUser, now = Date.now()): Allowance {
 /** When the plan's runs come back: the next allowance month, or the renewal if sooner. */
 export function planRunsReturnAt(user: AllowanceUser, now = Date.now()): number | null {
   if (!user.plan) return null
-  const next = new Date(planWindowStart(user.plan.periodStart, now))
-  next.setUTCMonth(next.getUTCMonth() + 1)
-  return Math.min(next.getTime(), user.plan.periodEnd)
+  return Math.min(addMonths(planWindowStart(user.plan.periodStart, now), 1), user.plan.periodEnd)
 }
 
 /** Why a run cannot start, in words that say what to do. Starts "No runs left" for the API. */

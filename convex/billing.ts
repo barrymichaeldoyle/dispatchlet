@@ -179,6 +179,10 @@ export const startCheckout = action({
         customerId = await customerFor(account.email)
         await ctx.runMutation(internal.billing.saveCustomer, { userId, customerId })
       }
+      if (customerId && (await hasOpenSubscription(customerId)))
+        throw new ConvexError(
+          'You already have a plan, or one waiting on a payment. Manage it in settings.',
+        )
       const transaction: { id: string } = await paddle<{ id: string }>('POST', '/transactions', {
         items: [{ price_id: prices()[interval], quantity: 1 }],
         ...(customerId ? { customer_id: customerId } : {}),
@@ -189,11 +193,25 @@ export const startCheckout = action({
       })
       return { transactionId: transaction.id }
     } catch (error) {
+      if (error instanceof ConvexError) throw error
       console.error('Paddle checkout failed', error)
       throw new ConvexError('Paddle did not answer. Try again in a minute.')
     }
   },
 })
+
+/**
+ * Whether this Paddle customer already has a Dispatchlet subscription that is not over, so a
+ * second checkout (another tab, a click before the webhook lands, a paused plan) cannot charge
+ * twice.
+ */
+async function hasOpenSubscription(customerId: string): Promise<boolean> {
+  const subscriptions = await paddle<PaddleSubscription[]>(
+    'GET',
+    `/subscriptions?customer_id=${customerId}&status=active,trialing,past_due,paused&per_page=50`,
+  )
+  return subscriptions.some((s) => s.items?.some((item) => intervalOf(item.price?.id) !== null))
+}
 
 /** A link to Paddle's customer portal: change card, switch plan, cancel, download invoices. */
 export const portalUrl = action({
@@ -222,15 +240,39 @@ export const portalUrl = action({
   },
 })
 
-/** When an account is deleted, its subscription ends now, so it is never charged again. */
+/** Minutes between tries to cancel a deleted account's subscription. */
+const CANCEL_RETRY_MINUTES = [1, 5, 30, 120, 720]
+
+/**
+ * When an account is deleted, its subscription ends now, so it is never charged again. The
+ * account is already gone, so the person cannot stop it themselves: a failed try is retried, and
+ * if every try fails the owner is emailed the subscription to cancel by hand.
+ */
 export const cancelForDeletedAccount = internalAction({
-  args: { subscriptionId: v.string() },
+  args: { subscriptionId: v.string(), attempt: v.optional(v.number()) },
   returns: v.null(),
-  handler: async (_ctx, { subscriptionId }) => {
+  handler: async (ctx, { subscriptionId, attempt = 0 }) => {
     if (!process.env.PADDLE_API_KEY) return null
-    await paddle('POST', `/subscriptions/${subscriptionId}/cancel`, {
-      effective_from: 'immediately',
-    })
+    try {
+      await paddle('POST', `/subscriptions/${subscriptionId}/cancel`, {
+        effective_from: 'immediately',
+      })
+    } catch (error) {
+      // Already cancelled in Paddle: nothing left to stop.
+      if (/cancel/i.test((error as { code?: string }).code ?? '')) return null
+      const wait = CANCEL_RETRY_MINUTES[attempt]
+      if (wait !== undefined) {
+        await ctx.scheduler.runAfter(wait * 60_000, internal.billing.cancelForDeletedAccount, {
+          subscriptionId,
+          attempt: attempt + 1,
+        })
+      } else {
+        await ctx.runAction(internal.email.sendOwnerNote, {
+          subject: 'Cancel a deleted account’s Paddle subscription',
+          body: `An account was deleted but its Paddle subscription ${subscriptionId} could not be cancelled after ${attempt + 1} tries (${String(error)}). Cancel it in Paddle so the person is not charged again.`,
+        })
+      }
+    }
     return null
   },
 })
@@ -259,14 +301,17 @@ export const applySubscription = internalMutation({
     const claimed = s.custom_data?.userId
     const claimedId = claimed ? ctx.db.normalizeId('users', claimed) : null
     if (claimedId) user = await ctx.db.get(claimedId)
+    // Bought by an account that has since been deleted: never hand it to whoever has the email now.
+    if (claimed && !user) return 'ignored: the account it was bought for is gone'
     user ??= await ctx.db
       .query('users')
       .withIndex('by_paddleCustomerId', (q) => q.eq('paddleCustomerId', s.customer_id))
       .first()
     if (!user) return 'ignored: no account'
     const eventAt = Date.parse(occurredAt)
-    if (user.plan && user.plan.subscriptionId === s.id && user.plan.eventAt > eventAt)
-      return 'ignored: older than the stored plan'
+    // Paddle retries and may deliver out of order: an event older than the stored one, from this
+    // subscription or an earlier one, is stale.
+    if (user.plan && user.plan.eventAt > eventAt) return 'ignored: older than the stored plan'
     // A different, older subscription ending must not end the newer one.
     if (
       user.plan &&
@@ -319,15 +364,16 @@ export async function verifyPaddleSignature(
   now = Date.now(),
 ): Promise<boolean> {
   if (!header) return false
-  const parts = Object.fromEntries(
-    header.split(';').map((part) => {
-      const [key, ...rest] = part.split('=')
-      return [key?.trim(), rest.join('=')]
-    }),
-  )
-  const ts = Number(parts.ts)
-  const h1 = parts.h1
-  if (!Number.isFinite(ts) || !h1 || Math.abs(now / 1000 - ts) > 300) return false
+  const parts = header.split(';').map((part) => {
+    const [key, ...rest] = part.split('=')
+    return [key?.trim() ?? '', rest.join('=')] as const
+  })
+  const tsText = parts.find(([key]) => key === 'ts')?.[1] ?? ''
+  const ts = Number(tsText)
+  // Several h1 values while Paddle rotates the secret: any one of them may match.
+  const signatures = parts.filter(([key]) => key === 'h1').map(([, value]) => value)
+  if (!tsText || !Number.isFinite(ts) || !signatures.length || Math.abs(now / 1000 - ts) > 300)
+    return false
   const key = await crypto.subtle.importKey(
     'raw',
     encoder.encode(secret),
@@ -335,12 +381,14 @@ export async function verifyPaddleSignature(
     false,
     ['sign'],
   )
-  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(`${parts.ts}:${body}`))
+  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(`${tsText}:${body}`))
   const expected = [...new Uint8Array(signature)]
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('')
-  if (expected.length !== h1.length) return false
-  let diff = 0
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ h1.charCodeAt(i)
-  return diff === 0
+  return signatures.some((h1) => {
+    if (expected.length !== h1.length) return false
+    let diff = 0
+    for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ h1.charCodeAt(i)
+    return diff === 0
+  })
 }
