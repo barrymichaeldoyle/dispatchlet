@@ -3,6 +3,7 @@ import { internal } from './_generated/api'
 import { httpAction } from './_generated/server'
 import { registerApi } from './api/router'
 import { auth } from './auth'
+import { verifyPaddleSignature } from './billing'
 
 const http = httpRouter()
 auth.addHttpRoutes(http)
@@ -101,6 +102,33 @@ http.route({
  * Whether the recurring jobs and the run scheduler are keeping up (alerts.health). 503 when not,
  * so an outside probe such as the health workflow fails and says so. The body names jobs only.
  */
+/** Paddle's subscription webhooks (billing.ts). Anything but a good signature is refused. */
+http.route({
+  path: '/paddle/webhook',
+  method: 'POST',
+  handler: httpAction(async (ctx, request) => {
+    const secret = process.env.PADDLE_WEBHOOK_SECRET
+    if (!secret) return new Response('Billing is not set up', { status: 503 })
+    const body = await request.text()
+    if (!(await verifyPaddleSignature(request.headers.get('Paddle-Signature'), body, secret)))
+      return new Response('Bad signature', { status: 401 })
+    let event: { event_type?: string; occurred_at?: string; data?: unknown }
+    try {
+      event = JSON.parse(body)
+    } catch {
+      return new Response('Bad JSON', { status: 400 })
+    }
+    if (!event.event_type?.startsWith('subscription.') || !event.occurred_at || !event.data)
+      return new Response('Ignored', { status: 200 })
+    const outcome = await ctx.runMutation(internal.billing.applySubscription, {
+      occurredAt: event.occurred_at,
+      subscription: event.data,
+    })
+    console.log(`Paddle ${event.event_type}: ${outcome}`)
+    return new Response('OK', { status: 200 })
+  }),
+})
+
 http.route({
   path: '/health',
   method: 'GET',

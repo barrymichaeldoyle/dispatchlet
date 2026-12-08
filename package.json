@@ -31,6 +31,7 @@
     "@cloudflare/workers-oauth-provider": "^1.2.4",
     "@convex-dev/auth": "0.0.96",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@paddle/paddle-js": "^1.6.6",
     "@sentry/browser": "^11.11.0",
     "@sentry/cloudflare": "^11.11.0",
     "@tailwindcss/vite": "^4.3.4",

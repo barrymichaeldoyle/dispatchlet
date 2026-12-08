@@ -13,7 +13,7 @@ export const Route = createFileRoute('/terms')({
 
 function Terms() {
   return (
-    <LegalPage title="Terms of use" updated="11 Nov 2026">
+    <LegalPage title="Terms of use" updated="8 Dec 2026">
       <p>
         Dispatchlet is run by Barry Michael Doyle, an individual based in South Africa. These terms
         apply when you use dispatchlet.com or the Dispatchlet app. If you do not agree with them, do
@@ -52,8 +52,16 @@ function Terms() {
         add your own Anthropic API key, and runs use your key and are billed to you by Anthropic.
       </p>
       <p>
-        Paid plans may be added after launch, including for accounts that use their own key. You
-        will not be charged unless you choose a paid plan, and you will see its price first.
+        The paid plan gives 60 runs and 10 dry runs a month on Dispatchlet’s key, for $12 a month or
+        $120 a year. Unused runs do not carry over; on the yearly plan they renew each month. It
+        renews until you cancel, which you can do at any time in settings; it then lasts to the end
+        of the period you paid for. You will not be charged unless you choose the plan, and you see
+        the price first.
+      </p>
+      <p>
+        Paddle.com sells the plan as merchant of record: it takes the payment, adds any sales tax,
+        issues the receipt and handles refunds, under its own buyer terms. Deleting your account
+        cancels the plan straight away.
       </p>
       <p>
         Buffer limits how often any app can call it, and that limit is shared by everyone using

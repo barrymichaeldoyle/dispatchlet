@@ -17,7 +17,7 @@ import { deleteFeedbackFor } from './feedback'
 import { isAllowlisted, isSignupOpen } from './lib/allowlist'
 import { httpsUrl } from './lib/buffer'
 import { decryptSecret, encryptSecret } from './lib/crypto'
-import { allowanceFor, freeRunsPerUser } from './lib/limits'
+import { allowanceFor } from './lib/limits'
 import { isE2eUser } from './e2e'
 
 /** Who is signed in, and whether they may use the app yet (see lib/allowlist). */
@@ -34,8 +34,10 @@ export const viewer = query({
       timezone: v.union(v.string(), v.null()),
       allowed: v.boolean(),
       ownKey: v.boolean(),
+      /** On the paid plan: runsLeft is this month's plan runs. */
+      plan: v.boolean(),
       runsLeft: v.union(v.number(), v.null()),
-      /** The free allowance runsLeft counts down from. */
+      /** What runsLeft counts down from: the free runs, or the plan's runs a month. */
       runsAllowed: v.number(),
       dryRunsLeft: v.union(v.number(), v.null()),
       keyInvalid: v.boolean(),
@@ -60,7 +62,6 @@ export const viewer = query({
       timezone: user.timezone ?? null,
       allowed: isAllowlisted(bufferId, email) || isE2eUser(email),
       ...allowanceFor(user),
-      runsAllowed: freeRunsPerUser(),
       keyInvalid: Boolean(user.anthropicKeyInvalidAt),
     }
   },
@@ -271,8 +272,14 @@ export const deleteUserData = internalMutation({
           .withIndex('by_user', (q) => q.eq('userId', userId))
           .collect(),
       )
+    // A plan that would renew ends now, so a deleted account is never charged again.
+    const owner = await ctx.db.get(userId)
+    if (owner?.plan && owner.plan.status !== 'canceled')
+      await ctx.scheduler.runAfter(0, internal.billing.cancelForDeletedAccount, {
+        subscriptionId: owner.plan.subscriptionId,
+      })
     // Gone at once, so signing in again during the purge makes a fresh account, not this one.
-    if (await ctx.db.get(userId)) await ctx.db.delete(userId)
+    if (owner) await ctx.db.delete(userId)
     await purgeBatch(ctx, userId)
     return null
   },

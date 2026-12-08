@@ -24,6 +24,7 @@ import type * as automationChatWorker from "../automationChatWorker.js";
 import type * as automationEdits from "../automationEdits.js";
 import type * as automations from "../automations.js";
 import type * as benchmark from "../benchmark.js";
+import type * as billing from "../billing.js";
 import type * as buffer from "../buffer.js";
 import type * as crons from "../crons.js";
 import type * as e2e from "../e2e.js";
@@ -91,6 +92,7 @@ declare const fullApi: ApiFromModules<{
   automationEdits: typeof automationEdits;
   automations: typeof automations;
   benchmark: typeof benchmark;
+  billing: typeof billing;
   buffer: typeof buffer;
   crons: typeof crons;
   e2e: typeof e2e;

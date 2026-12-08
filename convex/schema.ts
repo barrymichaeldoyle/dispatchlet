@@ -119,9 +119,30 @@ export default defineSchema({
     chatTurnsToday: v.optional(v.number()),
     chatLastTurnAt: v.optional(v.number()),
     chatActiveTurnId: v.optional(v.id('automationChatTurns')),
+    /** The paid plan, from Paddle's subscription webhooks (billing.ts). */
+    paddleCustomerId: v.optional(v.string()),
+    plan: v.optional(
+      v.object({
+        subscriptionId: v.string(),
+        /** Paddle's status: active, trialing, past_due, paused or canceled. */
+        status: v.string(),
+        interval: v.union(v.literal('month'), v.literal('year')),
+        periodStart: v.number(),
+        periodEnd: v.number(),
+        /** Set when the person has cancelled: the plan lasts until then. */
+        cancelAt: v.optional(v.number()),
+        /** Paddle's occurred_at of the event this came from, so an older event cannot undo it. */
+        eventAt: v.number(),
+      }),
+    ),
+    /** Runs and dry runs used on the plan in the allowance month starting at planWindowStart. */
+    planRunsUsed: v.optional(v.number()),
+    planDryRunsUsed: v.optional(v.number()),
+    planWindowStart: v.optional(v.number()),
   })
     .index('email', ['email'])
-    .index('phone', ['phone']),
+    .index('phone', ['phone'])
+    .index('by_paddleCustomerId', ['paddleCustomerId']),
   /**
    * One Buffer grant per user, from sign-in. Tokens are AES-GCM encrypted (lib/crypto). Buffer's
    * refresh tokens are single-use, so `refreshingAt` is a lock: only one refresh may run at once.
@@ -372,6 +393,8 @@ export default defineSchema({
     hint: v.optional(hintValidator),
     /** Charged to the free allowance, so a failure on Dispatchlet's side can give it back. */
     freeRun: v.optional(v.boolean()),
+    /** With freeRun: the run came out of the paid plan's monthly runs, not the free ones. */
+    planRun: v.optional(v.boolean()),
   })
     .index('by_user', ['userId'])
     /** Every automation's run has its user (runs.start), so home reads the week in one query. */

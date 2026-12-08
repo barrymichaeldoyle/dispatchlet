@@ -30,6 +30,7 @@ import {
   usd,
 } from '../lib/format'
 import { BusyLabel } from './busy-label'
+import { Plan } from './app-plan'
 import { ConfirmDialog } from './confirm-dialog'
 import { setLeaving } from '../lib/leaving'
 import { getPreference, setTheme, subscribeTheme, type ThemePreference } from '../lib/theme'
@@ -167,7 +168,9 @@ export function AppHome() {
           </div>
         ) : null}
         <div data-attention={runsLow}>
-          <dt>{viewer.ownKey ? 'Runs' : 'Free runs left'}</dt>
+          <dt>
+            {viewer.ownKey ? 'Runs' : viewer.plan ? 'Runs left this month' : 'Free runs left'}
+          </dt>
           {viewer.ownKey || viewer.runsLeft === null ? (
             <dd data-text="true">On your key</dd>
           ) : (
@@ -185,9 +188,15 @@ export function AppHome() {
               </dd>
               {runsLow ? (
                 <dd className="app-stats-note">
-                  <Link to="/app/settings" hash="anthropic">
-                    Add your Anthropic key
-                  </Link>
+                  {viewer.plan ? (
+                    <Link to="/app/settings" hash="anthropic">
+                      Add your Anthropic key
+                    </Link>
+                  ) : (
+                    <Link to="/app/settings" hash="plan">
+                      Get 60 runs a month
+                    </Link>
+                  )}
                 </dd>
               ) : null}
             </>
@@ -277,7 +286,9 @@ function homeStatus({
   if (!viewer.ownKey && viewer.runsLeft === 0)
     return {
       tone: 'warn',
-      text: 'Your free runs are used up. Add your Anthropic key to keep going.',
+      text: viewer.plan
+        ? 'This month’s runs are used up. They come back next month, or add your Anthropic key.'
+        : 'Your free runs are used up. Subscribe in settings to keep going.',
     }
   if (data.drafts.length)
     return {
@@ -697,7 +708,7 @@ function RowActions({ a }: { a: Dashboard['automations'][number] }) {
         type="button"
         className="app-link"
         disabled={busy !== null || a.running || noRuns}
-        title={noRuns ? 'No free runs left. Add your own Anthropic key in settings.' : undefined}
+        title={noRuns ? 'No runs left. See Plan in settings.' : undefined}
         onClick={() =>
           act('run', () =>
             trigger({ automationId: a._id, dry: false }).then((runId) =>
@@ -779,6 +790,7 @@ function EmptyHome({ firstName, viewer }: { firstName: string | undefined; viewe
 /** Settings in two parts: what everyone uses, and what only someone wiring Dispatchlet up does. */
 const GENERAL_SECTIONS = [
   ['account', 'Account'],
+  ['plan', 'Plan'],
   ['buffer', 'Buffer'],
   ['usage', 'Usage'],
   ['notifications', 'Notifications'],
@@ -1018,6 +1030,9 @@ export function AppSettings() {
                   <SignOut />
                 </section>
               </Anchor>
+              <Anchor id="plan">
+                <Plan />
+              </Anchor>
               <Anchor id="buffer">
                 <BufferConnection />
               </Anchor>
@@ -1035,6 +1050,7 @@ export function AppSettings() {
                 <AnthropicKey
                   ownKey={viewer.ownKey}
                   invalid={viewer.keyInvalid}
+                  plan={viewer.plan}
                   runsLeft={viewer.runsLeft}
                   dryRunsLeft={viewer.dryRunsLeft}
                 />
@@ -1527,11 +1543,13 @@ function PushChoice() {
 function AnthropicKey({
   ownKey,
   invalid,
+  plan,
   runsLeft,
   dryRunsLeft,
 }: {
   ownKey: boolean
   invalid: boolean
+  plan: boolean
   runsLeft: number | null
   dryRunsLeft: number | null
 }) {
@@ -1565,8 +1583,10 @@ function AnthropicKey({
         </p>
       ) : (
         <p>
-          You have {runsLeft} free {runsLeft === 1 ? 'run' : 'runs'} and {dryRunsLeft} dry{' '}
-          {dryRunsLeft === 1 ? 'run' : 'runs'} left on Dispatchlet’s key. Add your own key from{' '}
+          You have {runsLeft} {plan ? '' : 'free '}
+          {runsLeft === 1 ? 'run' : 'runs'} and {dryRunsLeft} dry{' '}
+          {dryRunsLeft === 1 ? 'run' : 'runs'} left on Dispatchlet’s key
+          {plan ? ' this month' : ''}. Add your own key from{' '}
           <a href="https://platform.claude.com/" target="_blank" rel="noreferrer">
             platform.claude.com
           </a>{' '}

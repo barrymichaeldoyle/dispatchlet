@@ -121,11 +121,12 @@ LinkedIn: Three short paragraphs. Up to 1200 characters. Link: the source articl
 
       <h2>Runs, keys and cost</h2>
       <p>
-        Every account has 10 free runs and 3 dry runs on Dispatchlet’s key. Adding your own
-        Anthropic key in settings lifts the count; you pay Anthropic for what runs use,{' '}
+        Every account has 10 free runs and 3 dry runs on Dispatchlet’s key. After that, the plan
+        gives you 60 runs and 10 dry runs a month for $12 a month or $120 a year, enough for two
+        automations running every day. Or add your own Anthropic key in settings and runs are not
+        counted; you pay Anthropic for what they use,{' '}
         <a href="/blog/cost-per-run">about $0.07 a run</a>. Settings shows this month’s runs and
-        posts by channel, plus AI provider cost if you use your own key. Dispatchlet covers your
-        free runs.
+        posts by channel, plus AI provider cost if you use your own key.
       </p>
       <p>
         Three failed runs in a row stop an automation until you turn it back on, and send you an

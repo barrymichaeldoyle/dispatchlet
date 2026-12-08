@@ -17,6 +17,7 @@ import {
   allowanceFor,
   automationCap,
   generationsPerDay,
+  outOfRunsMessage,
   runsPerMinute,
   scheduleSpreadMinutes,
 } from './lib/limits'
@@ -595,9 +596,7 @@ export async function setStatusFor(
     if (!automation.playbookVersionId) throw new ConvexError('The playbook is not ready yet')
     const user = await ctx.db.get(automation.userId)
     if (status === 'active' && user && allowanceFor(user).runsLeft === 0)
-      throw new ConvexError(
-        'No free runs left. Add your own Anthropic key in settings to keep going.',
-      )
+      throw new ConvexError(outOfRunsMessage(user))
     await ctx.db.patch(id, { status, consecutiveFailures: 0, updatedAt: Date.now() })
     await scheduleNext(ctx, { ...automation, status })
     if (status === 'active' && automation.status !== 'active')

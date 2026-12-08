@@ -1,6 +1,7 @@
 import { v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalAction } from './_generated/server'
+import { planRunsPerMonth } from './lib/limits'
 
 const FROM = 'Barry at Dispatchlet <barry@dispatchlet.com>'
 const RESEND = 'https://api.resend.com'
@@ -172,19 +173,18 @@ export function runFailedMessage(
   }
 }
 
-export function runsUsedUpMessage(to: string): Message {
+export function runsUsedUpMessage(to: string, plan = false): Message {
+  const lead = plan
+    ? 'This month’s runs on your Dispatchlet plan are used up, so scheduled runs are skipped until they come back next month. Add your own Anthropic key in settings if you need more before then.'
+    : `Your free runs on Dispatchlet are used up, so scheduled runs are skipped from now on. Subscribe in settings for ${planRunsPerMonth()} runs a month ($12, or $120 a year), or add your own Anthropic key.`
   return {
     from: FROM,
     to,
-    subject: 'Your free runs are used up',
-    text: `Your 10 free runs on Dispatchlet are used up, so scheduled runs are skipped from now on. Add your own Anthropic key in settings to keep going.\n\n${APP}/settings\n\nBarry\n`,
+    subject: plan ? 'This month’s runs are used up' : 'Your free runs are used up',
+    text: `${lead}\n\n${APP}/settings\n\nBarry\n`,
     html: html(
-      [
-        'Your 10 free runs on Dispatchlet are used up, so scheduled runs are skipped from now on. Add your own Anthropic key in settings to keep going.',
-        `<a href="${APP}/settings" style="${LINK}">Open settings</a>`,
-        'Barry',
-      ],
-      `Sent once. Read the ${PRIVACY}.`,
+      [lead, `<a href="${APP}/settings" style="${LINK}">Open settings</a>`, 'Barry'],
+      `Sent once${plan ? ' a month' : ''}. Read the ${PRIVACY}.`,
     ),
     headers: {},
   }
@@ -316,14 +316,16 @@ export const sendPaused = internalAction({
 
 /** Once per account, when a scheduled run is first skipped for lack of free runs. */
 export const sendRunsUsedUp = internalAction({
-  args: { userId: v.id('users') },
+  /** `once` names what the email is about: the account, or the account and plan month. */
+  args: { userId: v.id('users'), once: v.optional(v.string()) },
   returns: v.null(),
-  handler: async (ctx, { userId }) => {
-    if (!(await ctx.runMutation(internal.alerts.claimOnce, { kind: `runs-used-up:${userId}` })))
+  handler: async (ctx, { userId, once }) => {
+    const key = once ?? `${userId}`
+    if (!(await ctx.runMutation(internal.alerts.claimOnce, { kind: `runs-used-up:${key}` })))
       return null
     const email = await ctx.runQuery(internal.users.emailFor, { userId })
     if (!email) return null
-    await resend('/emails', runsUsedUpMessage(email))
+    await resend('/emails', runsUsedUpMessage(email, key !== `${userId}`))
     return null
   },
 })

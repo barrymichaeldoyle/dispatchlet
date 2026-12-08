@@ -16,6 +16,8 @@ export type FunnelEvent =
   | 'automation_activated'
   | 'run_finished'
   | 'free_runs_used_up'
+  | 'subscribed'
+  | 'plan_ended'
 
 type Properties = Record<string, string | number | boolean | null | undefined>
 

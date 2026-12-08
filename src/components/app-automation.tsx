@@ -217,7 +217,13 @@ export function AutomationPage({ id }: { id: Id<'automations'> }) {
             <dd className="tabular">{perf ? perf.drafts : 0}</dd>
           </div>
           <div data-out={noRuns}>
-            <dt>{allowance?.ownKey ? 'AI usage' : 'Free runs left'}</dt>
+            <dt>
+              {allowance?.ownKey
+                ? 'AI usage'
+                : allowance?.plan
+                  ? 'Runs left this month'
+                  : 'Free runs left'}
+            </dt>
             <dd className="tabular" data-text={Boolean(allowance?.ownKey)}>
               {allowance?.ownKey ? (
                 'On your key'
@@ -233,18 +239,29 @@ export function AutomationPage({ id }: { id: Id<'automations'> }) {
                 {noRuns ? (
                   <>
                     Real runs stop here.{' '}
-                    <Link to="/app/settings" hash="anthropic">
-                      Add your key
+                    <Link to="/app/settings" hash={allowance.plan ? 'anthropic' : 'plan'}>
+                      {allowance.plan ? 'Add your key' : 'Subscribe'}
                     </Link>{' '}
                     to keep going.
                   </>
                 ) : (
                   <>
                     {allowance.dryRunsLeft} dry {allowance.dryRunsLeft === 1 ? 'run' : 'runs'} left.{' '}
-                    <Link to="/app/settings" hash="anthropic">
-                      Add your key
-                    </Link>{' '}
-                    for no limit.
+                    {allowance.plan ? (
+                      <>
+                        <Link to="/app/settings" hash="anthropic">
+                          Add your key
+                        </Link>{' '}
+                        for no limit.
+                      </>
+                    ) : (
+                      <>
+                        <Link to="/app/settings" hash="plan">
+                          Subscribe
+                        </Link>{' '}
+                        for 60 runs a month.
+                      </>
+                    )}
                   </>
                 )}
               </dd>
@@ -347,13 +364,25 @@ export function AutomationPage({ id }: { id: Id<'automations'> }) {
       ) : null}
       {allowance && !allowance.ownKey && !showStats ? (
         <p className="app-muted app-allowance">
-          Dispatchlet covers your free runs. {allowance.runsLeft} free{' '}
+          {allowance.plan ? 'On your plan: ' : 'Dispatchlet covers your free runs. '}
+          {allowance.runsLeft} {allowance.plan ? '' : 'free '}
           {allowance.runsLeft === 1 ? 'run' : 'runs'} and {allowance.dryRunsLeft} dry{' '}
-          {allowance.dryRunsLeft === 1 ? 'run' : 'runs'} left.{' '}
-          <Link to="/app/settings" hash="anthropic">
-            Add your own Anthropic key
-          </Link>{' '}
-          to lift the limit.
+          {allowance.dryRunsLeft === 1 ? 'run' : 'runs'} left{allowance.plan ? ' this month' : ''}.{' '}
+          {allowance.plan ? (
+            <>
+              <Link to="/app/settings" hash="anthropic">
+                Add your own Anthropic key
+              </Link>{' '}
+              to lift the limit.
+            </>
+          ) : (
+            <>
+              <Link to="/app/settings" hash="plan">
+                Subscribe
+              </Link>{' '}
+              for 60 runs a month, or add your own Anthropic key.
+            </>
+          )}
         </p>
       ) : null}
       {error ? (

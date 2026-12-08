@@ -65,7 +65,7 @@ import {
 } from './lib/ai/write'
 import { canonicalUrl, duplicateOf } from './lib/dedupe'
 import { hostOfUrl, limitReason, SOURCE_FAILURES, toolNote, type ToolEvent } from './lib/runLog'
-import { allowanceFor, globalDailyCapUsd } from './lib/limits'
+import { allowanceFor, globalDailyCapUsd, outOfRunsMessage, planUsage } from './lib/limits'
 import {
   datedSlots,
   freeSlots,
@@ -217,12 +217,10 @@ export async function triggerFor(
     if (await runInFlight(ctx, automationId))
       throw new ConvexError('A run is already going. Wait for it to finish.')
     const runId = await beginRun(ctx, automation, dry ? 'dry' : 'now', { hint, startedBy })
-    if (!runId)
-      throw new ConvexError(
-        dry
-          ? 'No dry runs left.'
-          : 'No free runs left. Add your own Anthropic key in settings to keep going.',
-      )
+    if (!runId) {
+      const user = await ctx.db.get(automation.userId)
+      throw new ConvexError(user ? outOfRunsMessage(user, dry) : 'No runs left.')
+    }
     return runId
   }
 }
@@ -291,18 +289,29 @@ async function beginRun(
           {
             step: 'skipped',
             at: now,
-            note: 'No free runs left. Add your own Anthropic key in settings to keep going.',
+            note: outOfRunsMessage(user),
           },
         ],
         usage: EMPTY_USAGE,
         costUsd: 0,
       })
-      await ctx.scheduler.runAfter(0, internal.email.sendRunsUsedUp, { userId: user._id })
-      await funnelEvent(ctx, 'free_runs_used_up')
+      await ctx.scheduler.runAfter(0, internal.email.sendRunsUsedUp, {
+        userId: user._id,
+        // Once for the free runs; once a month on the plan.
+        once: allowance.plan ? `${user._id}:${planUsage(user, now).window}` : `${user._id}`,
+      })
+      await funnelEvent(ctx, 'free_runs_used_up', { plan: allowance.plan })
     }
     return null
   }
-  if (!allowance.ownKey) {
+  if (allowance.plan && !allowance.ownKey) {
+    const used = planUsage(user, now)
+    await ctx.db.patch(user._id, {
+      planWindowStart: used.window,
+      planRunsUsed: used.runsUsed + (kind === 'dry' ? 0 : 1),
+      planDryRunsUsed: used.dryRunsUsed + (kind === 'dry' ? 1 : 0),
+    })
+  } else if (!allowance.ownKey) {
     await ctx.db.patch(
       user._id,
       kind === 'dry'
@@ -329,6 +338,7 @@ async function beginRun(
     startedBy: from.startedBy,
     hint: from.hint,
     freeRun: allowance.ownKey ? undefined : true,
+    planRun: allowance.plan && !allowance.ownKey ? true : undefined,
   })
   await ctx.db.patch(automation._id, { lastRunAt: now, updatedAt: now })
   await ctx.scheduler.runAfter(0, internal.runs.execute, { runId })
@@ -798,7 +808,7 @@ export const execute = internalAction({
         await ctx.runMutation(internal.runs.finish, {
           runId,
           status: 'skipped',
-          note: `Dispatchlet has used its AI budget for today, so this run was skipped.${run.freeRun ? ' It did not use one of your free runs.' : ''} The next one goes ahead as scheduled.`,
+          note: `Dispatchlet has used its AI budget for today, so this run was skipped.${run.freeRun ? ' It did not use one of your runs.' : ''} The next one goes ahead as scheduled.`,
         })
         await ctx.runMutation(internal.alerts.notifyOwner, {
           kind: 'spend-cap',
@@ -815,7 +825,7 @@ export const execute = internalAction({
         await ctx.runMutation(internal.runs.finish, {
           runId,
           status: 'skipped',
-          note: `Nothing to post to. ${why}. Fix it in Buffer, then sync channels in settings.${run.freeRun ? ' This run did not use one of your free runs.' : ''}`,
+          note: `Nothing to post to. ${why}. Fix it in Buffer, then sync channels in settings.${run.freeRun ? ' This run did not use one of your runs.' : ''}`,
         })
         return null
       }
@@ -852,7 +862,7 @@ export const execute = internalAction({
           await ctx.runMutation(internal.runs.finish, {
             runId,
             status: 'skipped',
-            note: `Every posting day in the next ${PLAN_HORIZON_DAYS} days already has a post from this automation or is too soon, so nothing was researched.${run.freeRun ? ' This run did not use one of your free runs.' : ''}`,
+            note: `Every posting day in the next ${PLAN_HORIZON_DAYS} days already has a post from this automation or is too soon, so nothing was researched.${run.freeRun ? ' This run did not use one of your runs.' : ''}`,
           })
           return null
         }
@@ -1532,7 +1542,7 @@ export const execute = internalAction({
         await ctx.runMutation(internal.runs.finish, {
           runId,
           status: 'failed',
-          note: `${ours}${refund ? ' This run did not use one of your free runs.' : ''} It does not count toward pausing this automation.`,
+          note: `${ours}${refund ? ' This run did not use one of your runs.' : ''} It does not count toward pausing this automation.`,
           error: message,
           counts: false,
         })
@@ -2128,7 +2138,17 @@ export const refundFreeRun = internalMutation({
     const run = await ctx.db.get(runId)
     if (!run?.freeRun || !run.userId) return null
     const user = await ctx.db.get(run.userId)
-    if (user) {
+    if (user && run.planRun) {
+      // Only into the month the run came out of: a new month already starts from nothing.
+      const used = planUsage(user)
+      if (user.planWindowStart === used.window && run.startedAt >= used.window)
+        await ctx.db.patch(
+          user._id,
+          run.kind === 'dry'
+            ? { planDryRunsUsed: Math.max(0, used.dryRunsUsed - 1) }
+            : { planRunsUsed: Math.max(0, used.runsUsed - 1) },
+        )
+    } else if (user) {
       await ctx.db.patch(
         user._id,
         run.kind === 'dry'
@@ -2136,7 +2156,7 @@ export const refundFreeRun = internalMutation({
           : { freeRunsUsed: Math.max(0, (user.freeRunsUsed ?? 0) - 1) },
       )
     }
-    await ctx.db.patch(runId, { freeRun: undefined })
+    await ctx.db.patch(runId, { freeRun: undefined, planRun: undefined })
     return null
   },
 })
@@ -2355,7 +2375,7 @@ export const sweepAbandoned = internalAction({
       await ctx.runMutation(internal.runs.finish, {
         runId: run._id,
         status: 'failed',
-        note: `This run stopped before it finished, on Dispatchlet’s side.${refund ? ' It did not use one of your free runs.' : ''} It does not count toward pausing this automation.`,
+        note: `This run stopped before it finished, on Dispatchlet’s side.${refund ? ' It did not use one of your runs.' : ''} It does not count toward pausing this automation.`,
         error: 'abandoned',
         counts: false,
       })

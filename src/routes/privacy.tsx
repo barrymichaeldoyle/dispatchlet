@@ -13,7 +13,7 @@ export const Route = createFileRoute('/privacy')({
 
 function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updated="13 Nov 2026">
+    <LegalPage title="Privacy policy" updated="8 Dec 2026">
       <p>
         Dispatchlet is run by Barry Michael Doyle, an individual based in South Africa. This policy
         covers dispatchlet.com and the Dispatchlet app. Sign-up for the app opened on 10 November
@@ -77,6 +77,10 @@ function Privacy() {
         </li>
         <li>Feedback you send, with the automation or run it was about.</li>
         <li>Your time zone and email settings.</li>
+        <li>
+          If you subscribe: your Paddle customer and subscription IDs, the plan, its status and when
+          it renews or ends. Your card and billing details go to Paddle and never reach Dispatchlet.
+        </li>
         <li>
           If you turn on browser notifications, the address your browser gives for sending them and
           your browser type.
@@ -148,6 +152,10 @@ function Privacy() {
         <li>Resend sends the emails, from the United States.</li>
         <li>PostHog records the analytics events, in the European Union.</li>
         <li>Sentry records the error reports, in the United States.</li>
+        <li>
+          Paddle sells the paid plan as merchant of record, so it collects your payment and billing
+          details itself, under its own privacy policy, and tells Dispatchlet the plan’s status.
+        </li>
         <li>
           Cloudflare hosts the site, serves it from its worldwide network, and stores the
           connections you make with assistants.

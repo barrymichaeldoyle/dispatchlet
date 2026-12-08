@@ -75,6 +75,7 @@ function viewer(over: Record<string, unknown> = {}) {
     timezone: 'UTC',
     allowed: true,
     ownKey: false,
+    plan: false,
     runsLeft: 8,
     runsAllowed: 10,
     dryRunsLeft: 3,
@@ -237,10 +238,20 @@ describe('the figures', () => {
     expect(within(runs).queryByRole('link')).toBeNull()
   })
 
-  it('offers the key link when three or fewer are left', () => {
+  it('offers the plan when three or fewer free runs are left', () => {
     show({ user: viewer({ runsLeft: 3 }) })
     const runs = screen.getByText('Free runs left').closest('div')!
     expect(runs.dataset.attention).toBe('true')
+    expect(within(runs).getByRole('link', { name: 'Get 60 runs a month' })).toHaveProperty(
+      'href',
+      expect.stringContaining('/app/settings#plan'),
+    )
+  })
+
+  it('offers the key link on the plan when three or fewer are left this month', () => {
+    show({ user: viewer({ plan: true, runsLeft: 2, runsAllowed: 60 }) })
+    const runs = screen.getByText('Runs left this month').closest('div')!
+    expect(runs.textContent).toContain('2 of 60')
     expect(within(runs).getByRole('link', { name: 'Add your Anthropic key' })).toHaveProperty(
       'href',
       expect.stringContaining('/app/settings#anthropic'),

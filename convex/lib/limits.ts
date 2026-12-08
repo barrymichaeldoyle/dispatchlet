@@ -1,4 +1,7 @@
-/** The free allowance: runs and dry runs per account until the person adds their own key. */
+/**
+ * What an account may run on Dispatchlet's key: the free allowance, or the paid plan's runs each
+ * month. An account with its own Anthropic key has no limit.
+ */
 
 const num = (name: string, fallback: number) => {
   const raw = Number(process.env[name])
@@ -7,21 +10,121 @@ const num = (name: string, fallback: number) => {
 
 export type Allowance = {
   ownKey: boolean
+  /** On the paid plan: runs come from its monthly allowance. */
+  plan: boolean
   runsLeft: number | null
   dryRunsLeft: number | null
+  /** What runsLeft counts down from: the free runs, or the plan's runs this month. */
+  runsAllowed: number
 }
 
-export function allowanceFor(user: {
+type AllowanceUser = {
   anthropicKeyEnc?: string
   freeRunsUsed?: number
   freeDryRunsUsed?: number
-}): Allowance {
-  if (user.anthropicKeyEnc) return { ownKey: true, runsLeft: null, dryRunsLeft: null }
+  plan?: { status: string; periodStart: number; periodEnd: number }
+  planRunsUsed?: number
+  planDryRunsUsed?: number
+  planWindowStart?: number
+}
+
+const DAY_MS = 86_400_000
+
+/** Paddle statuses that keep the plan's runs: a failed renewal keeps them while Paddle retries. */
+const LIVE_STATUSES = new Set(['active', 'trialing', 'past_due'])
+
+export function hasLivePlan(user: AllowanceUser, now = Date.now()): boolean {
+  return Boolean(
+    user.plan && LIVE_STATUSES.has(user.plan.status) && now < user.plan.periodEnd + DAY_MS,
+  )
+}
+
+/**
+ * The start of the allowance month that contains `now`: the billing period's start, moved on a
+ * month at a time. A yearly plan still gets its runs a month at a time.
+ */
+export function planWindowStart(periodStart: number, now = Date.now()): number {
+  let start = periodStart
+  for (let months = 1; months <= 12; months++) {
+    const next = new Date(periodStart)
+    next.setUTCMonth(next.getUTCMonth() + months)
+    if (next.getTime() > now) break
+    start = next.getTime()
+  }
+  return start
+}
+
+/** Runs and dry runs used on the plan this allowance month: none once a new month starts. */
+export function planUsage(user: AllowanceUser, now = Date.now()) {
+  const window = user.plan ? planWindowStart(user.plan.periodStart, now) : 0
+  const current = user.planWindowStart === window
+  return {
+    window,
+    runsUsed: current ? (user.planRunsUsed ?? 0) : 0,
+    dryRunsUsed: current ? (user.planDryRunsUsed ?? 0) : 0,
+  }
+}
+
+export function allowanceFor(user: AllowanceUser, now = Date.now()): Allowance {
+  if (user.anthropicKeyEnc)
+    return {
+      ownKey: true,
+      plan: hasLivePlan(user, now),
+      runsLeft: null,
+      dryRunsLeft: null,
+      runsAllowed: 0,
+    }
+  if (hasLivePlan(user, now)) {
+    const used = planUsage(user, now)
+    return {
+      ownKey: false,
+      plan: true,
+      runsLeft: Math.max(0, planRunsPerMonth() - used.runsUsed),
+      dryRunsLeft: Math.max(0, planDryRunsPerMonth() - used.dryRunsUsed),
+      runsAllowed: planRunsPerMonth(),
+    }
+  }
   return {
     ownKey: false,
+    plan: false,
     runsLeft: Math.max(0, freeRunsPerUser() - (user.freeRunsUsed ?? 0)),
     dryRunsLeft: Math.max(0, num('FREE_DRY_RUNS_PER_USER', 3) - (user.freeDryRunsUsed ?? 0)),
+    runsAllowed: freeRunsPerUser(),
   }
+}
+
+/** When the plan's runs come back: the next allowance month, or the renewal if sooner. */
+export function planRunsReturnAt(user: AllowanceUser, now = Date.now()): number | null {
+  if (!user.plan) return null
+  const next = new Date(planWindowStart(user.plan.periodStart, now))
+  next.setUTCMonth(next.getUTCMonth() + 1)
+  return Math.min(next.getTime(), user.plan.periodEnd)
+}
+
+/** Why a run cannot start, in words that say what to do. Starts "No runs left" for the API. */
+export function outOfRunsMessage(user: AllowanceUser, dry = false, now = Date.now()): string {
+  if (hasLivePlan(user, now)) {
+    const back = planRunsReturnAt(user, now)
+    const day = back
+      ? new Date(back).toLocaleDateString('en-GB', {
+          day: 'numeric',
+          month: 'long',
+          timeZone: 'UTC',
+        })
+      : null
+    return `No ${dry ? 'dry ' : ''}runs left this month.${day ? ` They come back on ${day}.` : ''} Add your own Anthropic key in settings to keep going before then.`
+  }
+  return dry
+    ? 'No dry runs left. Subscribe in settings for more.'
+    : `No free runs left. Subscribe in settings for ${planRunsPerMonth()} runs a month, or add your own Anthropic key.`
+}
+
+/** The paid plan's runs and dry runs each month. */
+export function planRunsPerMonth(): number {
+  return num('PLAN_RUNS_PER_MONTH', 60)
+}
+export function planDryRunsPerMonth(): number {
+  return num('PLAN_DRY_RUNS_PER_MONTH', 10)
 }
 
 /** Free runs each account gets before it needs its own key, for "8 of 10" on home. */
