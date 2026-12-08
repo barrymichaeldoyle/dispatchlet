@@ -30,6 +30,7 @@ import type * as e2e from "../e2e.js";
 import type * as email from "../email.js";
 import type * as evals_setupAnswers from "../evals/setupAnswers.js";
 import type * as feedback from "../feedback.js";
+import type * as funnel from "../funnel.js";
 import type * as hooks from "../hooks.js";
 import type * as http from "../http.js";
 import type * as lib_ai_chat from "../lib/ai/chat.js";
@@ -96,6 +97,7 @@ declare const fullApi: ApiFromModules<{
   email: typeof email;
   "evals/setupAnswers": typeof evals_setupAnswers;
   feedback: typeof feedback;
+  funnel: typeof funnel;
   hooks: typeof hooks;
   http: typeof http;
   "lib/ai/chat": typeof lib_ai_chat;

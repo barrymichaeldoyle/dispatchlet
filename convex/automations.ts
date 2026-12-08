@@ -31,6 +31,7 @@ import {
   setupValidator,
 } from './schema'
 import { draftName } from './lib/draftName'
+import { funnelEvent } from './funnel'
 
 /**
  * Counts one playbook generation for a person on Dispatchlet's key and refuses past the daily cap.
@@ -427,7 +428,10 @@ export const storeGenerated = internalMutation({
     })
     if (wasActive) await scheduleNext(ctx, { ...automation, status: 'active' })
     const user = await ctx.db.get(automation.userId)
-    if (user && !user.firstPlaybookAt) await ctx.db.patch(user._id, { firstPlaybookAt: Date.now() })
+    if (user && !user.firstPlaybookAt) {
+      await ctx.db.patch(user._id, { firstPlaybookAt: Date.now() })
+      await funnelEvent(ctx, 'playbook_created')
+    }
     return null
   },
 })
@@ -596,6 +600,8 @@ export async function setStatusFor(
       )
     await ctx.db.patch(id, { status, consecutiveFailures: 0, updatedAt: Date.now() })
     await scheduleNext(ctx, { ...automation, status })
+    if (status === 'active' && automation.status !== 'active')
+      await funnelEvent(ctx, 'automation_activated')
     return null
   }
 }

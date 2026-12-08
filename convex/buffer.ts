@@ -25,6 +25,7 @@ import { take } from './api/rate'
 import { mergeReported, parseRateLimit, reserve, type Priority } from './lib/budget'
 import { decryptSecret, encryptSecret } from './lib/crypto'
 import { emit } from './webhooks'
+import { funnelEvent } from './funnel'
 
 /** The tokens from a sign-in, already encrypted by the provider's profile step. */
 export type SignInGrant = {
@@ -69,7 +70,10 @@ export async function saveBufferConnection(
     updatedAt: Date.now(),
   }
   if (existing) await ctx.db.replace(existing._id, fields)
-  else await ctx.db.insert('bufferConnections', fields)
+  else {
+    await ctx.db.insert('bufferConnections', fields)
+    await funnelEvent(ctx, 'buffer_connected')
+  }
 }
 
 /** Deletes the user's stored grant and channels. Revoking at Buffer is done separately. */

@@ -81,6 +81,7 @@ import { type Playbook, serviceLabel } from './lib/playbook'
 import { keyFor } from './users'
 import { postView } from './views'
 import { emit } from './webhooks'
+import { funnelEvent } from './funnel'
 
 /** Stories below this confidence are never posted (SPEC §25). */
 const MIN_CONFIDENCE = 0.5
@@ -297,6 +298,7 @@ async function beginRun(
         costUsd: 0,
       })
       await ctx.scheduler.runAfter(0, internal.email.sendRunsUsedUp, { userId: user._id })
+      await funnelEvent(ctx, 'free_runs_used_up')
     }
     return null
   }
@@ -551,6 +553,15 @@ export const finish = internalMutation({
       finishedAt: Date.now(),
       error,
       steps: [...run.steps, { step: status, at: Date.now(), note }],
+    })
+    await funnelEvent(ctx, 'run_finished', {
+      kind: run.kind,
+      status,
+      found: run.found,
+      kept: run.kept,
+      posted: run.posted,
+      freeRun: run.freeRun,
+      costUsd: run.costUsd,
     })
     if (run.kind !== 'dry') await markNotPosted(ctx, runId)
     if (!run.automationId) return null

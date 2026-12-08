@@ -9,6 +9,7 @@ import { expiresAtFrom, fetchBufferAccount, type BufferAccount } from './lib/buf
 import { encryptSecret } from './lib/crypto'
 import { isValidEmail, normalizeEmail } from './lib/email'
 import { E2eSignIn } from './e2e'
+import { funnelEvent } from './funnel'
 
 /**
  * Sign in with Buffer. Buffer's app clients cannot request the `openid` scope, so this is plain
@@ -96,7 +97,9 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       if (userId) await ctx.db.patch(userId, fields)
       else userId = await ctx.db.insert('users', fields)
       const grant = profile.bufferGrant as SignInGrant | undefined
-      if (grant && isAllowlisted(grant.bufferAccountId, email ?? null)) {
+      const allowed = Boolean(grant && isAllowlisted(grant.bufferAccountId, email ?? null))
+      if (!existingUserId) await funnelEvent(ctx, 'signed_up', { allowed })
+      if (grant && allowed) {
         await saveBufferConnection(ctx, userId, grant)
       } else if (grant) {
         await removeBufferConnection(ctx, userId)
