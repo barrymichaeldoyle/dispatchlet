@@ -1,5 +1,5 @@
 import { useAction, useQuery } from 'convex/react'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { errorText } from '../lib/format'
 import { track } from '../integrations/posthog/track'
@@ -33,6 +33,17 @@ export function Plan() {
   const [error, setError] = useState<string | null>(null)
   const justSubscribed =
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('subscribed')
+  // Paddle's own links (from its emails, or a checkout reopened later) land here as ?_ptxn=.
+  const reopened = useRef(false)
+  const clientToken = config?.clientToken
+  useEffect(() => {
+    const transactionId = new URLSearchParams(window.location.search).get('_ptxn')
+    if (!clientToken || !transactionId || reopened.current) return
+    reopened.current = true
+    openCheckout(clientToken, transactionId).catch((reason: unknown) =>
+      setError(errorText(reason, 'Checkout did not open. Try again.')),
+    )
+  }, [clientToken])
   if (!config || plan === undefined) return null
 
   const subscribe = (interval: 'month' | 'year') => {

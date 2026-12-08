@@ -183,6 +183,9 @@ export const startCheckout = action({
         items: [{ price_id: prices()[interval], quantity: 1 }],
         ...(customerId ? { customer_id: customerId } : {}),
         custom_data: { app: 'dispatchlet', userId },
+        // The Paddle account's default checkout page is GrandPrixPicks'; Paddle's links for this
+        // transaction come back to Dispatchlet's settings instead, which reopens the checkout.
+        checkout: { url: `${process.env.SITE_URL ?? 'https://dispatchlet.com'}/app/settings` },
       })
       return { transactionId: transaction.id }
     } catch (error) {
