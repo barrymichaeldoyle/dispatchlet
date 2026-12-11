@@ -1258,6 +1258,10 @@ export async function createBufferPost(
 ): Promise<CreatedPost> {
   const metadata = postMetadata(post)
   const assets = post.card ? await postImages(ctx, userId, post) : null
+  // A thread's images belong to its parts: Buffer ignores the post's own when there is a thread.
+  const thread = (metadata?.[post.service] as { thread?: Record<string, unknown>[] } | undefined)
+    ?.thread
+  if (assets && thread?.[0]) thread[0] = { ...thread[0], assets }
   const input: Record<string, unknown> = {
     channelId: post.channelId,
     text: post.text,
