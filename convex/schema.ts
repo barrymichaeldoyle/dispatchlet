@@ -94,6 +94,8 @@ export default defineSchema({
     image: v.optional(v.string()),
     email: v.optional(v.string()),
     emailVerificationTime: v.optional(v.number()),
+    /** Conceal the email in the persistent sidebar during screen sharing. */
+    hideSidebarEmail: v.optional(v.boolean()),
     phone: v.optional(v.string()),
     phoneVerificationTime: v.optional(v.number()),
     isAnonymous: v.optional(v.boolean()),

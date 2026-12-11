@@ -1,3 +1,4 @@
+import { SidebarPrivacySetting } from './sidebar-privacy-setting'
 import { PageSkeleton } from './page-skeleton'
 import { useAuthActions } from '@convex-dev/auth/react'
 import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
@@ -284,8 +285,8 @@ export function AppHome() {
           </ul>
         ) : (
           <p className="app-muted">
-            Nothing has gone to Buffer in the last week. Posts show up here as soon as a run sends
-            them.
+            Nothing has gone to Buffer in the last week.{' '}
+            <span className="app-copy-next">Posts show up here as soon as a run sends them.</span>
           </p>
         )}
       </section>
@@ -836,6 +837,7 @@ const GENERAL_SECTIONS = [
   ['usage', 'Usage'],
   ['notifications', 'Notifications'],
   ['appearance', 'Appearance'],
+  ['privacy', 'Privacy'],
   ['anthropic', 'Anthropic key'],
   ['timezone', 'Time zone'],
   ['delete', 'Delete account'],
@@ -1090,6 +1092,9 @@ export function AppSettings() {
               <Anchor id="appearance">
                 <Appearance />
               </Anchor>
+              <Anchor id="privacy">
+                <SidebarPrivacySetting hideEmail={viewer.hideSidebarEmail} />
+              </Anchor>
               <Anchor id="anthropic">
                 <AnthropicKey
                   ownKey={viewer.ownKey}
@@ -1269,8 +1274,10 @@ function Usage() {
       </table>
       {usage.ownKey ? (
         <p className="app-muted">
-          Recorded AI usage, not a Dispatchlet bill. Runs on your own key are billed directly by
-          Anthropic.
+          Recorded AI usage, not a Dispatchlet bill.{' '}
+          <span className="app-copy-next">
+            Runs on your own key are billed directly by Anthropic.
+          </span>
         </p>
       ) : null}
     </section>
@@ -1375,7 +1382,8 @@ function EmailPrefs() {
               />
               <span>Product updates</span>
               <span className="app-muted">
-                A few emails a year about new features and offers. Each has an unsubscribe link.
+                A few emails a year about new features and offers.{' '}
+                <span className="app-copy-next">Each has an unsubscribe link.</span>
               </span>
             </label>
           </li>

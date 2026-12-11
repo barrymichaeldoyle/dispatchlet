@@ -41,6 +41,7 @@
     "@tanstack/react-router-devtools": "1.167.2",
     "@tanstack/react-start": "1.169.4",
     "convex": "^1.49.0",
+    "convex-helpers": "^0.1.139",
     "fontkit": "^3.0.0",
     "posthog-js": "^1.447.1",
     "react": "^19.3.1",

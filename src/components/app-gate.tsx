@@ -1,3 +1,4 @@
+import { ConvexQueryCacheProvider } from 'convex-helpers/react/cache'
 import { ConvexAuthProvider, useAuthActions } from '@convex-dev/auth/react'
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { ConvexReactClient, useConvexAuth, useMutation, useQuery } from 'convex/react'
@@ -13,6 +14,8 @@ import { registerServiceWorker } from '../lib/service-worker'
 import { BusyLabel } from './busy-label'
 import { setLeaving, useLeaving } from '../lib/leaving'
 import { FeedbackInvite, FeedbackProvider } from './feedback'
+import { SidebarIdentity } from './sidebar-identity'
+import { SidebarScroll } from './sidebar-scroll'
 import { SigningInLoader } from './signing-in'
 
 const CONVEX_URL = import.meta.env.VITE_CONVEX_URL as string | undefined
@@ -91,13 +94,20 @@ function Gate() {
   if (!isAuthenticated || !viewer) return <SignIn asked={arrival.asked} />
   if (!viewer.allowed) return <Waitlisted email={viewer.email} />
   return (
-    <AppShell
-      timezone={viewer.timezone}
-      name={viewer.name}
-      email={viewer.email}
-      image={viewer.image}
-      owner={viewer.owner}
-    />
+    <ConvexQueryCacheProvider
+      key={viewer.bufferId ?? viewer.email}
+      expiration={120_000}
+      maxIdleEntries={20}
+    >
+      <AppShell
+        timezone={viewer.timezone}
+        name={viewer.name}
+        email={viewer.email}
+        image={viewer.image}
+        owner={viewer.owner}
+        hideSidebarEmail={viewer.hideSidebarEmail}
+      />
+    </ConvexQueryCacheProvider>
   )
 }
 
@@ -238,12 +248,14 @@ function AppShell({
   email,
   image,
   owner,
+  hideSidebarEmail,
 }: {
   timezone: string | null
   name: string | null
   email: string | null
   image: string | null
   owner: boolean
+  hideSidebarEmail: boolean
 }) {
   const setTimezone = useMutation(api.users.setTimezone)
   const automations = useQuery(api.automations.list)
@@ -254,6 +266,16 @@ function AppShell({
     if (detected) void setTimezone({ timezone: detected }).catch(() => {})
   }, [timezone, setTimezone])
   const channels = connection?.channels ?? []
+  const [channelFilter, setChannelFilter] = useState('')
+  const filterChannels = channels.length > 6
+  const visibleChannels =
+    filterChannels && channelFilter.trim()
+      ? channels.filter((c) =>
+          `${c.name} ${serviceName(c.service)}`
+            .toLowerCase()
+            .includes(channelFilter.trim().toLowerCase()),
+        )
+      : channels
   const pathname = useLocation({ select: (location) => location.pathname })
   const mainRef = useRef<HTMLElement>(null)
   const firstPath = useRef(pathname)
@@ -360,81 +382,92 @@ function AppShell({
             ) : null}
           </nav>
           <InviteCard />
-          {automations && automations.length ? (
-            <div className="app-side-group">
-              <p className="app-side-heading" id="side-automations">
-                Automations
-              </p>
-              <ul aria-labelledby="side-automations">
-                {automations.map((a) => (
-                  <li key={a._id} data-status={a.status}>
-                    <Link to="/app/a/$id" params={{ id: a._id }}>
-                      <span className="app-side-name">{a.name}</span>
-                      <span className="app-side-state">
-                        <span className="app-side-dot" aria-hidden="true" />
-                        {a.status === 'failed' && !a.version
-                          ? 'no playbook'
-                          : (SIDE_STATES[a.status] ?? a.status)}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          {channels.length ? (
-            <div className="app-side-group">
-              <p className="app-side-heading" id="side-channels">
-                Channels
-              </p>
-              <ul aria-labelledby="side-channels">
-                {channels.map((c) => (
-                  <li
-                    key={c.channelId}
-                    data-usable={c.usable}
-                    title={c.usable ? undefined : channelProblem(c.problem, c.service)}
-                  >
-                    <span className="app-side-channel">
-                      <Avatar src={c.avatar} size={24} badge>
-                        <ChannelMark channel={serviceName(c.service)} size={c.avatar ? 9 : 14} />
-                      </Avatar>
-                      <span className="app-side-channel-text">
-                        <span className="app-side-name">{c.name}</span>
-                        {c.usable ? null : (
-                          <span className="app-side-problem">
-                            {CHANNEL_PROBLEMS[c.problem ?? ''] ?? 'needs attention'}
-                            <span className="visually-hidden">
-                              {`: ${channelProblem(c.problem, c.service)}`}
-                            </span>
+          <div className="app-side-lists">
+            {automations && automations.length ? (
+              <div className="app-side-group">
+                <p className="app-side-heading" id="side-automations">
+                  Automations
+                </p>
+                <SidebarScroll label="Automations">
+                  <ul aria-labelledby="side-automations">
+                    {automations.map((a) => (
+                      <li key={a._id} data-status={a.status}>
+                        <Link to="/app/a/$id" params={{ id: a._id }}>
+                          <span className="app-side-name">{a.name}</span>
+                          <span className="app-side-state">
+                            <span className="app-side-dot" aria-hidden="true" />
+                            {a.status === 'failed' && !a.version
+                              ? 'no playbook'
+                              : (SIDE_STATES[a.status] ?? a.status)}
                           </span>
-                        )}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <Link to="/app/settings" className="app-side-small">
-                Manage in settings
-              </Link>
-            </div>
-          ) : null}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </SidebarScroll>
+              </div>
+            ) : null}
+            {channels.length ? (
+              <div className="app-side-group">
+                <p className="app-side-heading" id="side-channels">
+                  Channels
+                </p>
+                {filterChannels ? (
+                  <label className="app-side-search">
+                    <span className="visually-hidden">Filter channels</span>
+                    <input
+                      type="search"
+                      placeholder="Filter channels…"
+                      value={channelFilter}
+                      onChange={(event) => setChannelFilter(event.target.value)}
+                    />
+                  </label>
+                ) : null}
+                <SidebarScroll label="Channels">
+                  <ul aria-labelledby="side-channels">
+                    {visibleChannels.map((c) => (
+                      <li
+                        key={c.channelId}
+                        data-usable={c.usable}
+                        title={c.usable ? undefined : channelProblem(c.problem, c.service)}
+                      >
+                        <span className="app-side-channel">
+                          <Avatar src={c.avatar} size={24} badge>
+                            <ChannelMark
+                              channel={serviceName(c.service)}
+                              size={c.avatar ? 9 : 14}
+                            />
+                          </Avatar>
+                          <span className="app-side-channel-text">
+                            <span className="app-side-name">{c.name}</span>
+                            {c.usable ? null : (
+                              <span className="app-side-problem">
+                                {CHANNEL_PROBLEMS[c.problem ?? ''] ?? 'needs attention'}
+                                <span className="visually-hidden">
+                                  {`: ${channelProblem(c.problem, c.service)}`}
+                                </span>
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  {visibleChannels.length === 0 ? (
+                    <p className="app-side-empty" role="status">
+                      No matching channels.
+                    </p>
+                  ) : null}
+                </SidebarScroll>
+                <Link to="/app/settings" className="app-side-small">
+                  Manage in settings
+                </Link>
+              </div>
+            ) : null}
+          </div>
           <FeedbackInvite />
           <div className="app-side-account">
-            <div className="app-side-who">
-              <Avatar src={image} size={36}>
-                <span className="app-avatar-initial" aria-hidden="true">
-                  {(name ?? email ?? '?').trim().charAt(0).toUpperCase()}
-                </span>
-              </Avatar>
-              <div className="app-side-who-text">
-                <span className="app-side-name">{name ?? email ?? 'Signed in with Buffer'}</span>
-                {name && email ? (
-                  <span className="app-side-small" title={email}>
-                    {email}
-                  </span>
-                ) : null}
-              </div>
-            </div>
+            <SidebarIdentity name={name} email={email} image={image} hideEmail={hideSidebarEmail} />
             <SignOut />
           </div>
         </aside>

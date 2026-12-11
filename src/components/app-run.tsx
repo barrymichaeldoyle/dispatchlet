@@ -636,7 +636,10 @@ function PostCard({
         </p>
       ) : null}
       {story?.review && post.bufferPostId ? (
-        <p className="app-muted">Skipped in Dispatchlet. Its status in Buffer is unchanged.</p>
+        <p className="app-muted">
+          Skipped in Dispatchlet.{' '}
+          <span className="app-copy-next">Its status in Buffer is unchanged.</span>
+        </p>
       ) : null}
       <div className="app-gate-actions">
         <span className="app-muted tabular run-post-length">

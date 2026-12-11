@@ -1,4 +1,5 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
+import { useQuery } from 'convex-helpers/react/cache'
 import type { FunctionReturnType } from 'convex/server'
 import { useId, useState } from 'react'
 import { api } from '../../convex/_generated/api'
@@ -23,16 +24,14 @@ const CATEGORY: Record<string, string> = {
   idea: 'Feature idea',
   general: 'Something else',
 }
+const number = (n: number) => n.toLocaleString('en-US')
 const day = (ms: number) =>
   new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
 export function OwnerPage() {
-  const [filter, setFilter] = useState<Status | 'all'>('new')
-  const inbox = useQuery(api.owner.feedback, filter === 'all' ? {} : { status: filter })
+  const inbox = useQuery(api.owner.feedback, { status: 'new' })
   const invites = useQuery(api.owner.referrals)
-  const totals = useQuery(api.users.ownerTotals)
-  if (inbox === undefined || invites === undefined || totals === undefined)
-    return <PageSkeleton figures={false} />
+  if (inbox === undefined) return <PageSkeleton figures={false} />
   if (inbox === null)
     return (
       <>
@@ -40,47 +39,23 @@ export function OwnerPage() {
         <p className="app-muted">This page is only for the person who runs Dispatchlet.</p>
       </>
     )
-  const all = Object.values(inbox.counts).reduce((a, b) => a + b, 0)
   return (
     <div className="owner">
       <h1>Owner</h1>
       <p className="app-muted owner-lede">
-        Only you see this page. Settings shows you what everyone else sees.
+        Only you see this page.{' '}
+        <span className="app-copy-next">Settings shows you what everyone else sees.</span>
       </p>
 
-      <section className="app-section" aria-labelledby="owner-feedback">
-        <h2 id="owner-feedback">Feedback</h2>
-        <div className="app-tabs is-small owner-filter" role="group" aria-label="Show">
-          {[['new', 'New'] as const, ...STATUSES.slice(1), ['all', 'All'] as const].map(
-            ([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={filter === key}
-                onClick={() => setFilter(key)}
-              >
-                {label}{' '}
-                <span className="tabular owner-count">
-                  {key === 'all' ? all : inbox.counts[key]}
-                </span>
-              </button>
-            ),
-          )}
-        </div>
-        {inbox.items.length ? (
-          <ul className="owner-feedback">
-            {inbox.items.map((item) => (
-              <FeedbackItem key={item.id} item={item} maxGiftRuns={inbox.maxGiftRuns} />
-            ))}
-          </ul>
-        ) : (
-          <p className="app-muted">Nothing here.</p>
-        )}
-      </section>
+      <FeedbackInbox counts={inbox.counts} />
 
       <section className="app-section" aria-labelledby="owner-invites">
         <h2 id="owner-invites">Invites</h2>
-        {invites?.length ? (
+        {invites === undefined ? (
+          <p className="app-muted" role="status">
+            Loading invites…
+          </p>
+        ) : invites?.length ? (
           <table className="app-table owner-invites">
             <thead>
               <tr>
@@ -118,6 +93,45 @@ export function OwnerPage() {
 
       <OwnerTotals />
     </div>
+  )
+}
+
+function FeedbackInbox({ counts }: { counts: Record<Status, number> }) {
+  const [filter, setFilter] = useState<Status | 'all'>('new')
+  const inbox = useQuery(api.owner.feedback, filter === 'all' ? {} : { status: filter })
+  const all = Object.values(counts).reduce((a, b) => a + b, 0)
+  return (
+    <section className="app-section" aria-labelledby="owner-feedback">
+      <h2 id="owner-feedback">Feedback</h2>
+      <div className="app-tabs is-small owner-filter" role="group" aria-label="Show">
+        {[['new', 'New'] as const, ...STATUSES.slice(1), ['all', 'All'] as const].map(
+          ([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={filter === key}
+              onClick={() => setFilter(key)}
+            >
+              {label}{' '}
+              <span className="tabular owner-count">{key === 'all' ? all : counts[key]}</span>
+            </button>
+          ),
+        )}
+      </div>
+      {inbox === undefined ? (
+        <p className="app-muted" role="status">
+          Loading feedback…
+        </p>
+      ) : inbox?.items.length ? (
+        <ul className="owner-feedback">
+          {inbox.items.map((item) => (
+            <FeedbackItem key={item.id} item={item} maxGiftRuns={inbox.maxGiftRuns} />
+          ))}
+        </ul>
+      ) : (
+        <p className="app-muted">Nothing here.</p>
+      )}
+    </section>
   )
 }
 
@@ -328,25 +342,87 @@ function BufferBudget() {
   return (
     <>
       <h3 className="app-subhead">Buffer API calls left</h3>
-      <table className="app-table app-usage app-budget-table">
-        <tbody>
-          {budget.map((w) => (
-            <tr key={w.name}>
-              <th>Per {WINDOW_NAMES[w.name] ?? w.name}</th>
-              <td className="tabular">
-                {Math.max(w.remaining, 0).toLocaleString('en-US')} of{' '}
-                {w.limit.toLocaleString('en-US')}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="owner-budgets">
+        {budget.map((w) => (
+          <BudgetGauge key={w.name} window={w} />
+        ))}
+      </div>
+      <p className="app-muted">Shared across every account connected to Dispatchlet.</p>
     </>
+  )
+}
+
+function BudgetGauge({
+  window: w,
+}: {
+  window: { name: string; remaining: number; limit: number; resetAt: number }
+}) {
+  const remaining = Math.max(w.remaining, 0)
+  const fraction = w.limit > 0 ? Math.min(remaining / w.limit, 1) : 0
+  const percent = Math.round(fraction * 100)
+  const label =
+    w.name === '1day'
+      ? 'Daily allowance'
+      : w.name === '30days'
+        ? '30-day allowance'
+        : `Per ${WINDOW_NAMES[w.name] ?? w.name}`
+  return (
+    <div className="owner-budget" data-low={fraction <= 0.1}>
+      <div
+        className="owner-budget-ring"
+        role="meter"
+        aria-label={`${label}, calls remaining`}
+        aria-valuemin={0}
+        aria-valuemax={Math.max(w.limit, 1)}
+        aria-valuenow={Math.min(remaining, Math.max(w.limit, 1))}
+        aria-valuetext={`${number(remaining)} of ${number(w.limit)} calls left`}
+      >
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle className="owner-budget-track" cx="50" cy="50" r="43" />
+          <circle
+            className="owner-budget-fill"
+            cx="50"
+            cy="50"
+            r="43"
+            pathLength="100"
+            strokeDasharray={`${fraction * 100} 100`}
+          />
+        </svg>
+        <span aria-hidden="true">
+          <strong className="tabular">{percent}%</strong>
+          <span>left</span>
+        </span>
+      </div>
+      <div>
+        <h4>{label}</h4>
+        <p>
+          <strong className="tabular">{number(remaining)}</strong> calls left
+        </p>
+        <p className="app-muted">of {number(w.limit)}</p>
+        <p className="app-muted owner-budget-reset">
+          Resets{' '}
+          <time dateTime={new Date(w.resetAt).toISOString()}>
+            {new Date(w.resetAt).toLocaleString('en-GB', {
+              day: 'numeric',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </time>
+        </p>
+      </div>
+    </div>
   )
 }
 
 function OwnerTotals() {
   const t = useQuery(api.users.ownerTotals)
+  if (t === undefined)
+    return (
+      <p className="app-muted" role="status">
+        Loading account totals…
+      </p>
+    )
   if (!t) return null
   return (
     <section className="app-section" aria-labelledby="owner-title">

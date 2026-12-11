@@ -374,3 +374,21 @@ describe('resetting the free allowance', () => {
     ).rejects.toThrow('No account')
   })
 })
+
+describe('sidebar privacy', () => {
+  it('defaults to visible and persists the preference only for the signed-in account', async () => {
+    const t = convexTest(schema, modules)
+    const id = await t.run((ctx) => ctx.db.insert('users', { email: 'streamer@example.com' }))
+    const otherId = await t.run((ctx) => ctx.db.insert('users', { email: 'other@example.com' }))
+    const user = t.withIdentity({ subject: `${id}|session` })
+    expect((await user.query(api.users.viewer))?.hideSidebarEmail).toBe(false)
+    await user.mutation(api.users.setSidebarPrivacy, { hideSidebarEmail: true })
+    expect((await user.query(api.users.viewer))?.hideSidebarEmail).toBe(true)
+    expect((await t.run((ctx) => ctx.db.get(otherId)))?.hideSidebarEmail).toBeUndefined()
+    await user.mutation(api.users.setSidebarPrivacy, { hideSidebarEmail: false })
+    expect((await user.query(api.users.viewer))?.hideSidebarEmail).toBe(false)
+    await expect(
+      t.mutation(api.users.setSidebarPrivacy, { hideSidebarEmail: true }),
+    ).rejects.toThrow('Not signed in')
+  })
+})

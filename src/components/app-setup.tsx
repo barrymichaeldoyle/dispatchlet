@@ -638,7 +638,10 @@ function IdeasDialog({ onClose, onPick }: { onClose: () => void; onPick: (t: Tem
       }}
     >
       <h2 id={titleId}>Ideas to start from</h2>
-      <p>Pick one to fill in the answers. You can change any of them after.</p>
+      <p>
+        Pick one to fill in the answers.{' '}
+        <span className="app-copy-next">You can change any of them after.</span>
+      </p>
       <div className="setup-templates">
         {TEMPLATES.map((t) => (
           <button

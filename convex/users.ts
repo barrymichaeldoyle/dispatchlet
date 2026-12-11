@@ -46,6 +46,7 @@ export const viewer = query({
       keyInvalid: v.boolean(),
       /** The person running Dispatchlet: the side bar shows them the owner page. */
       owner: v.boolean(),
+      hideSidebarEmail: v.boolean(),
     }),
   ),
   handler: async (ctx) => {
@@ -69,6 +70,7 @@ export const viewer = query({
       ...allowanceFor(user),
       keyInvalid: Boolean(user.anthropicKeyInvalidAt),
       owner: isOwner(email),
+      hideSidebarEmail: user.hideSidebarEmail ?? false,
     }
   },
 })
@@ -124,6 +126,18 @@ export const setTimezone = mutation({
       })
       if (a.status === 'active') await scheduleNext(ctx, { ...a, timezone })
     }
+    return null
+  },
+})
+
+/** A display preference on this account, shared across signed-in devices. */
+export const setSidebarPrivacy = mutation({
+  args: { hideSidebarEmail: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, { hideSidebarEmail }) => {
+    const userId = await getAuthUserId(ctx)
+    if (!userId || !(await ctx.db.get(userId))) throw new ConvexError('Not signed in')
+    await ctx.db.patch(userId, { hideSidebarEmail })
     return null
   },
 })

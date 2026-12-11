@@ -114,8 +114,8 @@ export function FeedbackAsk() {
       <div>
         <h2 id="feedback-ask">Your first post is out. How did it go?</h2>
         <p className="app-muted">
-          A line about what worked or what got in the way helps me decide what to build next. Ideas
-          that ship can earn you free runs.
+          A line about what worked or what got in the way helps me decide what to build next.{' '}
+          <span className="app-copy-next">Ideas that ship can earn you free runs.</span>
         </p>
       </div>
       <div className="app-gate-actions">
