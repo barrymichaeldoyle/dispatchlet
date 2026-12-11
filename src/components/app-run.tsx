@@ -615,7 +615,17 @@ function PostCard({
         </p>
       ) : null}
       {post.reason && !(post.status === 'deleted' && /^Deleted in Buffer\.?$/.test(post.reason)) ? (
-        <p className="run-post-reason">{post.reason}</p>
+        <p className="run-post-reason">
+          {post.reason}
+          {post.errorUrl ? (
+            <>
+              {' '}
+              <a href={post.errorUrl} target="_blank" rel="noreferrer">
+                How to fix this in Buffer
+              </a>
+            </>
+          ) : null}
+        </p>
       ) : null}
       {story?.review && post.bufferPostId ? (
         <p className="app-muted">Skipped in Dispatchlet. Its status in Buffer is unchanged.</p>

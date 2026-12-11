@@ -136,6 +136,7 @@ export const apply = internalMutation({
         sentAt: v.union(v.string(), v.null()),
         externalLink: v.union(v.string(), v.null()),
         error: v.union(v.string(), v.null()),
+        errorUrl: v.optional(v.union(v.string(), v.null())),
       }),
     ),
     /** Posts Buffer was asked about and did not return: deleted there, so marked deleted here. */
@@ -188,6 +189,7 @@ export const apply = internalMutation({
         sentAt: u.sentAt ? Date.parse(u.sentAt) : undefined,
         externalLink: u.externalLink ?? post.externalLink,
         reason: u.error ?? post.reason,
+        errorUrl: u.error ? (u.errorUrl ?? undefined) : post.errorUrl,
       })
       if (status === 'sent' && post.status !== 'sent')
         await emitPostEvent(ctx, post._id, 'post.sent')

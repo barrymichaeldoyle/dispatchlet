@@ -663,6 +663,27 @@ describe('when the first page of statuses is full of other posts', () => {
     const post = await t.run((ctx) => ctx.db.get(postId))
     expect(post).toMatchObject({ status: 'draft', bufferStatus: 'needs_approval' })
   })
+
+  it("keeps Buffer's help link for a failed post", async () => {
+    const t = convexTest(schema, modules)
+    const { postId } = await draftAndStory(t)
+    const update = { bufferPostId: 'b-1', sentAt: null, externalLink: null }
+    await t.mutation(internal.status.apply, {
+      updates: [
+        {
+          ...update,
+          status: 'error',
+          error: 'The image is too large.',
+          errorUrl: 'https://support.buffer.com/a/1',
+        },
+      ],
+    })
+    expect(await t.run((ctx) => ctx.db.get(postId))).toMatchObject({
+      status: 'failed',
+      reason: 'The image is too large.',
+      errorUrl: 'https://support.buffer.com/a/1',
+    })
+  })
 })
 
 describe('a run whose channels are all locked', () => {

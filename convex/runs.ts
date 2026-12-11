@@ -1998,6 +1998,7 @@ export async function runView(
         status: p.status,
         limit: limits.get(p.channelId) ?? SERVICE_LIMITS[p.service as Service]?.maxLength ?? 280,
         reason: p.reason ?? null,
+        errorUrl: p.status === 'failed' ? (p.errorUrl ?? null) : null,
         bufferStatus: p.bufferStatus ?? null,
         externalLink: p.externalLink ?? null,
         dueAt: p.dueAt ?? null,

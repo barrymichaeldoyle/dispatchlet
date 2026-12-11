@@ -460,6 +460,8 @@ export default defineSchema({
     /** dry (never sent), rejected (failed a check), draft, queued, scheduled, sent, failed. */
     status: v.string(),
     reason: v.optional(v.string()),
+    /** Buffer's help article for a failed post's error, when it has one. */
+    errorUrl: v.optional(v.string()),
     bufferPostId: v.optional(v.string()),
     reviewSkipped: v.optional(v.boolean()),
     bufferStatus: v.optional(v.string()),

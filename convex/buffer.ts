@@ -1165,6 +1165,7 @@ export async function postStatuses(
     sentAt: string | null
     externalLink: string | null
     error: string | null
+    errorUrl: string | null
   }[]
 > {
   const { posts } = await bufferCallFor<{
@@ -1175,7 +1176,7 @@ export async function postStatuses(
           status: string
           sentAt: string | null
           externalLink: string | null
-          error: { message: string } | null
+          error: { message: string; supportUrl: string | null } | null
         }
       }[]
     }
@@ -1188,7 +1189,7 @@ export async function postStatuses(
         filter: { channelIds: $ids, createdAt: { start: $since }, tags: $tags },
         sort: [{ field: createdAt, direction: desc }]
       }) {
-        edges { node { id status sentAt externalLink error { message } } }
+        edges { node { id status sentAt externalLink error { message supportUrl } } }
       }
     }`,
     {
@@ -1198,7 +1199,11 @@ export async function postStatuses(
       ...(tagId ? { tags: { in: [tagId] } } : {}),
     },
   )
-  return posts.edges.map((e) => ({ ...e.node, error: e.node.error?.message ?? null }))
+  return posts.edges.map((e) => ({
+    ...e.node,
+    error: e.node.error?.message ?? null,
+    errorUrl: httpsUrl(e.node.error?.supportUrl) ?? null,
+  }))
 }
 
 export type PostMetric = { type: string; value: number; unit: string }
