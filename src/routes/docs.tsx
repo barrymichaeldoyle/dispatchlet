@@ -13,7 +13,7 @@ export const Route = createFileRoute('/docs')({
 
 function Docs() {
   return (
-    <LegalPage title="How Dispatchlet works" updated="11 Nov 2026">
+    <LegalPage docs="/docs" title="How Dispatchlet works" updated="11 Dec 2026">
       <p>
         Dispatchlet is a research agent for Buffer. You describe what to post about once; on a
         schedule it finds what is new, skips what you have already covered, writes a post for each
@@ -44,28 +44,28 @@ function Docs() {
         form or as text, and every save is a new version. A run keeps the version it started with.
       </p>
       <p>The text view is a plain document with fixed headings:</p>
-      <pre tabIndex={0}>{`# Good News Today
+      <pre tabIndex={0}>{`# Northside Cycles
 
 ## About
 One paragraph on the beat and who reads it.
 
 ## Sources
-positive.news, Solutions journalism. Check first.
-goodnewsnetwork.org
+road.cc, Cycling news and route openings. Check first.
+cyclingweekly.com
 
 ## Searches
-Search the web for "conservation success this week".
+Search the web for "new cycle routes near the city this week".
 
 ## Post about
 For recent news, only stories from the last 2 days.
-A measurable outcome, such as a species count.
+Something a local rider can use: a route, a race, a change to the roads.
 
 ## Skip
-Company press releases.
+Brand sales and press releases.
 
 ## Tone
-Warm and factual, no hype.
-Avoid saying: heartwarming, game-changer.
+Friendly and local, no hype.
+Avoid saying: epic, game-changer.
 Emoji: none. Hashtags: none.
 
 ## Formats
@@ -112,13 +112,20 @@ LinkedIn: Three short paragraphs. Up to 1200 characters. Link: the source articl
 
       <h2>Channels and limits</h2>
       <p>
-        Dispatchlet writes for X, LinkedIn, Threads, Bluesky, Mastodon and Facebook Pages. The
-        limits are the services’ own: 280 characters on X, or 25,000 on a Premium account; 3,000 on
-        LinkedIn; 500 on Threads and Mastodon, or whatever your Mastodon server allows; 300 on
-        Bluesky. Facebook allows far more, so Dispatchlet keeps its posts under 2,000. A link on X
-        counts as 23 characters however long it is. LinkedIn, Threads, Bluesky and Facebook posts
-        carry the story as a link card; on X and Mastodon the link goes after the text. Facebook
-        Groups are not supported, because Buffer can only remind you to post there by hand.
+        Dispatchlet writes for X, LinkedIn, Threads, Bluesky, Mastodon, Facebook Pages and Instagram
+        business accounts. The limits are the services’ own: 280 characters on X, or 25,000 on a
+        Premium account; 3,000 on LinkedIn; 500 on Threads and Mastodon, or whatever your Mastodon
+        server allows; 300 on Bluesky; 2,200 for an Instagram caption. Facebook allows far more, so
+        Dispatchlet keeps its posts under 2,000. A link on X counts as 23 characters however long it
+        is. LinkedIn, Threads, Bluesky and Facebook posts carry the story as a link card; on X and
+        Mastodon the link goes after the text. Facebook Groups are not supported, because Buffer can
+        only remind you to post there by hand.
+      </p>
+      <p>
+        Instagram needs an image, so each Instagram post is a headline card: the story’s headline on
+        a card in the design you choose on the automation’s Card tab, with the post as its caption.
+        Links don’t work in Instagram captions, so the caption has none. Designing and previewing
+        cards, and dry runs, are free; posting cards to Instagram needs the paid plan.
       </p>
 
       <h2>Runs, keys and cost</h2>

@@ -51,7 +51,7 @@ const ERRORS: [string, string, string][] = [
 
 function ApiDocs() {
   return (
-    <LegalPage title="The Dispatchlet API" updated="13 Nov 2026">
+    <LegalPage docs="/docs/api" title="The Dispatchlet API" updated="13 Nov 2026">
       <p>
         Everything you can do in the app, over HTTPS with JSON. Base URL{' '}
         <code>https://dispatchlet.com/api/v1</code>. The machine-readable version is{' '}

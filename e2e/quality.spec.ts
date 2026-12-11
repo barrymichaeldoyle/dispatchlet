@@ -126,7 +126,10 @@ test('search and social metadata are rendered on the server', async ({
       }),
       expect.objectContaining({
         '@type': 'SoftwareApplication',
-        offers: expect.objectContaining({ price: '0' }),
+        offers: expect.arrayContaining([
+          expect.objectContaining({ price: '0' }),
+          expect.objectContaining({ price: '12' }),
+        ]),
       }),
     ]),
   )

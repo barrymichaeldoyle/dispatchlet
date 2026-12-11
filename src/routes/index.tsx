@@ -8,8 +8,7 @@ import { COMMIT_AWARD_URL, CommitAward } from '../components/commit-award'
 import { SiteFooter } from '../components/site-footer'
 import { PostPreview } from '../components/post-preview'
 import { RunSteps } from '../components/run-steps'
-import { ThemeToggle } from '../components/theme-toggle'
-import { Wordmark } from '../components/wordmark'
+import { SiteHeader } from '../components/site-header'
 import { track } from '../integrations/posthog/track'
 
 const SITE_URL = 'https://dispatchlet.com/'
@@ -192,37 +191,7 @@ function Home() {
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
-      <header className="landing-header">
-        <div className="landing-header-inner">
-          <Wordmark size="md" />
-          <nav className="landing-nav" aria-label="On this page">
-            <a href="#run">How it works</a>
-            <a href="#pricing">Pricing</a>
-            <a href="#developers">For developers</a>
-            <a href="/docs">Docs</a>
-          </nav>
-          <div className="landing-header-actions">
-            <ThemeToggle name="theme" />
-            {/* Sign in for returning users; once the hero's button is gone, the same link becomes it. */}
-            <a
-              href="/app?signin"
-              className="landing-signin"
-              data-start={pastStart ? 'true' : undefined}
-            >
-              {pastStart ? (
-                <>
-                  <BufferMark size={14} />
-                  <span>
-                    Continue<span className="landing-signin-long"> with Buffer</span>
-                  </span>
-                </>
-              ) : (
-                'Sign in'
-              )}
-            </a>
-          </div>
-        </div>
-      </header>
+      <SiteHeader home start={pastStart} />
 
       <main id="main-content" tabIndex={-1} className="landing-main">
         <section className="landing-hero" aria-labelledby="product-title">

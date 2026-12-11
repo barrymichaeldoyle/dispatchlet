@@ -19,7 +19,7 @@ export const Route = createFileRoute('/blog')({
 
 function Blog() {
   return (
-    <LegalPage title="Blog" updated={POSTS[0]!.date}>
+    <LegalPage section="blog" title="Blog" updated={POSTS[0]!.date}>
       <p>Posts about building Dispatchlet.</p>
       <ul className="blog-list">
         {POSTS.map((post) => (

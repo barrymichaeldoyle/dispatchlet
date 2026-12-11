@@ -14,7 +14,17 @@ test('the automation docs are linked and render', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
   }
   await page.goto('/docs')
-  await expect(page.getByRole('link', { name: 'The API' })).toHaveAttribute('href', '/docs/api')
+  await expect(page.locator('main').getByRole('link', { name: 'The API' })).toHaveAttribute(
+    'href',
+    '/docs/api',
+  )
+  // The docs' own navigation lists every docs page and marks this one.
+  const nav = page.getByRole('navigation', { name: 'Docs' })
+  await expect(nav.getByRole('link', { name: 'How it works' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(nav.getByRole('link', { name: 'The API' })).toHaveAttribute('href', '/docs/api')
 })
 
 test('the API reference lists the routes from the OpenAPI document', async ({ page, request }) => {

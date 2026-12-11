@@ -18,6 +18,7 @@ export const Route = createFileRoute('/blog_/cost-per-run')({
 function CostPerRun() {
   return (
     <LegalPage
+      section="blog"
       title="How I tested cheaper AI models to lower my cost per run"
       published="31 Oct 2026"
     >

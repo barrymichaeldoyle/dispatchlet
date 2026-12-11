@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
+import { DocsNav } from './docs-nav'
 import { SiteFooter } from './site-footer'
-import { ThemeToggle } from './theme-toggle'
-import { Wordmark } from './wordmark'
+import { SiteHeader } from './site-header'
 
 const CONTACT_EMAIL = 'barry@dispatchlet.com'
 /** The site's share card, the same one the landing page uses. */
@@ -37,41 +37,43 @@ export function LegalPage({
   title,
   updated,
   published,
+  docs,
+  section,
   children,
 }: {
   title: string
+  /** A docs page's own path: the page gets the docs navigation beside it. */
+  docs?: string
+  /** Which part of the site the page is in, for the header. */
+  section?: 'docs' | 'blog'
   /** Policies and docs say when they last changed; a blog post says when it went up. */
   updated?: string
   published?: string
   children: ReactNode
 }) {
+  const main = (
+    <main id="main-content" tabIndex={-1} className="legal-main">
+      <h1>{title}</h1>
+      <p className="legal-updated">
+        {published ? `Published ${published} by Barry Michael Doyle.` : `Last updated ${updated}.`}
+      </p>
+      {children}
+    </main>
+  )
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
-      <header className="landing-header">
-        <div className="landing-header-inner">
-          <a href="/" className="legal-home">
-            <Wordmark size="md" />
-          </a>
-          <div className="landing-header-actions">
-            <ThemeToggle name="theme" />
-            <a href="/app?signin" className="landing-signin">
-              Sign in
-            </a>
-          </div>
+      <SiteHeader section={docs ? 'docs' : section} />
+      {docs ? (
+        <div className="docs-layout">
+          <DocsNav current={docs} />
+          {main}
         </div>
-      </header>
-      <main id="main-content" tabIndex={-1} className="legal-main">
-        <h1>{title}</h1>
-        <p className="legal-updated">
-          {published
-            ? `Published ${published} by Barry Michael Doyle.`
-            : `Last updated ${updated}.`}
-        </p>
-        {children}
-      </main>
+      ) : (
+        main
+      )}
       <SiteFooter />
     </div>
   )
