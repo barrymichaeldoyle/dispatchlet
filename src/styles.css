@@ -5158,3 +5158,13 @@ html:has(.landing-header) {
   font-size: 15px;
   text-align: center;
 }
+
+/* The line about product-update emails, under the prices and under the closing pitch. */
+.landing-act .landing-notice + .landing-notice {
+  margin-top: 4px;
+}
+.landing-closing .landing-closing-note {
+  margin-top: -8px;
+  font-size: var(--type-small);
+  color: var(--color-muted);
+}

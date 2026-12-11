@@ -187,6 +187,12 @@ function SignIn({ asked }: { asked: boolean }) {
         <BufferMark size={16} />
         <BusyLabel busy={pending} idle="Sign in with Buffer" working="Opening Buffer" />
       </button>
+      {deleted ? null : (
+        <p className="app-gate-note">
+          New accounts get a few product-update emails a year. Turn them off any time in settings or
+          from any email.
+        </p>
+      )}
       {open === false ? (
         <p className="app-gate-note">
           Dispatchlet isn’t open yet. If you sign in before it is, your Buffer email goes on the

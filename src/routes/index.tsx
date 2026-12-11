@@ -236,6 +236,9 @@ function Home() {
                 First 10 runs free, no card needed. Then $12 a month, or about $0.07 a run with your
                 own Anthropic key. <a href="#pricing">Pricing</a>
               </p>
+              <p className="landing-notice">
+                New accounts get a few product-update emails a year. Turn them off any time.
+              </p>
             </div>
           </div>
           <HeroBoard />
@@ -479,6 +482,9 @@ function Home() {
           <p>
             Answer a few questions, try a dry run or go straight to a real one. Your first 10 runs
             are free.
+          </p>
+          <p className="landing-closing-note">
+            New accounts get a few product-update emails a year. Turn them off any time.
           </p>
           <div className="landing-closing-actions">
             <a href="/app?signin" className="landing-closing-start">
