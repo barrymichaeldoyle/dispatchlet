@@ -4,6 +4,7 @@ import {
   checkPost,
   creditedOutlets,
   limitFor,
+  linkMode,
   nameMatchesHost,
   overBy,
   provenPosts,
@@ -362,5 +363,34 @@ describe('what the writer is told about cards', () => {
     const carousel = cardBrief({ ...DEFAULT_CARD_DESIGN, carousel: true }).join('\n')
     expect(carousel).toContain('the card is a carousel')
     expect(carousel).not.toContain('- facts: null.')
+  })
+})
+
+describe('a headline card on a text network', () => {
+  const carded: TargetChannel = { ...li, card: true }
+  const linked = {
+    storyUrl: 'https://a.com/1',
+    channelId: 'c2',
+    text: 'News.',
+    thread: null,
+    linkAttachment: { url: 'https://a.com/1', title: 'T', description: 'D' },
+  }
+  it('takes the link card’s place, so the link goes after the text', () => {
+    expect(linkMode(li)).toBe('card')
+    expect(linkMode(carded)).toBe('text')
+    expect(linkMode({ service: 'instagram', card: true })).toBe('none')
+    expect(withLink(linked, carded).text).toBe('News.\n\nhttps://a.com/1')
+    const checked = checkPost(linked, carded, playbook, urls)
+    expect(checked.post.linkAttachment).toBeNull()
+  })
+  it('tells the writer, and asks for the card', () => {
+    const text = writeUserMessage(playbook, [], [carded], [], undefined, DEFAULT_CARD_DESIGN)
+    expect(text).toContain(
+      'Posted with an image of the headline, so no link card; the link is added after your text.',
+    )
+    expect(text).toContain('Headline cards:')
+    expect(writeUserMessage(playbook, [], [li], [], undefined, DEFAULT_CARD_DESIGN)).not.toContain(
+      'Headline cards:',
+    )
   })
 })

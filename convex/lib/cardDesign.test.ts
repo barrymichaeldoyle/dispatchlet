@@ -5,6 +5,7 @@ import {
   cleanContent,
   cleanStyle,
   contrast,
+  cardOn,
   DEFAULT_CARD_DESIGN,
   designProblem,
   inkOn,
@@ -264,5 +265,17 @@ describe('carousels', () => {
       source: 'f1.com',
     }
     expect(cardAltText(card, 1)).toBe('Slide 2 of 2: Norris won from pole. From f1.com.')
+  })
+})
+
+describe('cards on text networks', () => {
+  it('always go on Instagram, and elsewhere only where the design says', () => {
+    expect(cardOn(DEFAULT_CARD_DESIGN, 'instagram')).toBe(true)
+    expect(cardOn(DEFAULT_CARD_DESIGN, 'linkedin')).toBe(false)
+    expect(cardOn({ networks: ['linkedin'] }, 'linkedin')).toBe(true)
+  })
+  it('only on networks that can take one', () => {
+    expect(designProblem({ ...DEFAULT_CARD_DESIGN, networks: ['tiktok'] })).toMatch(/networks/)
+    expect(designProblem({ ...DEFAULT_CARD_DESIGN, networks: ['bluesky'] })).toBeNull()
   })
 })

@@ -24,6 +24,24 @@ export const CARD_FONT_NAMES: Record<CardFont, string> = {
   condensed: 'Condensed (Oswald)',
 }
 
+/**
+ * Networks that may also carry the headline card, as one image in place of the link card. The
+ * story's link then goes in the text. Instagram always carries it.
+ */
+export const CARD_NETWORKS = [
+  'twitter',
+  'linkedin',
+  'threads',
+  'bluesky',
+  'mastodon',
+  'facebook',
+] as const
+
+/** Whether a design puts its card on a network's posts. */
+export function cardOn(design: Pick<CardDesign, 'networks'>, service: string): boolean {
+  return service === 'instagram' || (design.networks ?? []).includes(service)
+}
+
 export const CARD_ALIGNS = ['left', 'center'] as const
 export type CardAlign = (typeof CARD_ALIGNS)[number]
 export const CARD_POSITIONS = ['top', 'middle', 'bottom'] as const
@@ -108,6 +126,8 @@ export const cardDesignValidator = v.object({
   showSource: v.boolean(),
   /** Follow the headline with slides of the story's key facts, as one Instagram carousel. */
   carousel: v.optional(v.boolean()),
+  /** Text networks whose posts also carry the card (CARD_NETWORKS); Instagram always does. */
+  networks: v.optional(v.array(v.string())),
   logo: v.optional(v.id('_storage')),
   themes: v.array(themeValidator),
 })
@@ -137,6 +157,8 @@ const HEX = /^#[0-9a-f]{6}$/i
 export function designProblem(design: CardDesign): string | null {
   if (!design.themes.length) return 'Keep at least one theme.'
   if (design.themes.length > MAX_THEMES) return `Use ${MAX_THEMES} themes at most.`
+  if (design.networks?.some((n) => !(CARD_NETWORKS as readonly string[]).includes(n)))
+    return 'Cards can only go on the networks listed.'
   const names = new Set<string>()
   for (const theme of design.themes) {
     const name = theme.name.trim()

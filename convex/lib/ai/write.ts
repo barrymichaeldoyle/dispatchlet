@@ -33,6 +33,21 @@ export type TargetChannel = {
   name: string
   /** The channel's own limit when Buffer reports one (Premium X, a Mastodon server). */
   maxLength: number | null
+  /** Its posts carry the headline card. On a text network the image takes the link card's place. */
+  card?: boolean
+}
+
+/**
+ * Where a channel's posts put the story's link: in a link card, after the text, or nowhere
+ * (Instagram, where links are dead text). A headline card replaces the link card, so a post with
+ * one has its link after the text.
+ */
+export function linkMode(
+  channel: Pick<TargetChannel, 'service' | 'card'>,
+): 'card' | 'text' | 'none' {
+  const limits = SERVICE_LIMITS[channel.service]
+  if (limits.noLink) return 'none'
+  return limits.linkCard && !channel.card ? 'card' : 'text'
 }
 
 export const PostDraft = z.object({
@@ -95,8 +110,7 @@ const LINK_ALLOWANCE = 2 + X_LINK_LENGTH
 /** The limit for the writer's own text: the channel's, less room for the link the system adds. */
 export function textLimitFor(channel: TargetChannel, playbook: Playbook): number {
   const limit = limitFor(channel, playbook)
-  const limits = SERVICE_LIMITS[channel.service]
-  return limits.linkCard || limits.noLink ? limit : limit - LINK_ALLOWANCE
+  return linkMode(channel) === 'text' ? limit - LINK_ALLOWANCE : limit
 }
 
 /** What the writer aims for: well under the limit, since the models overshoot a target by about a tenth. */
@@ -106,8 +120,7 @@ export function targetFor(channel: TargetChannel, playbook: Playbook): number {
 
 /** Adds the story's link after the text on channels that have no link card, unless it is there. */
 export function withLink(post: PostDraft, channel: TargetChannel): PostDraft {
-  if (SERVICE_LIMITS[channel.service].linkCard || SERVICE_LIMITS[channel.service].noLink)
-    return post
+  if (linkMode(channel) !== 'text') return post
   const parts = [post.text, ...(post.thread ?? [])]
   if (parts.some((p) => p.includes(post.storyUrl))) return post
   if (post.thread?.length)
@@ -195,14 +208,17 @@ export function writeUserMessage(
   for (const c of channels) {
     const format = playbook.formats.find((f) => f.service === c.service)
     const limits = SERVICE_LIMITS[c.service]
+    const link = linkMode(c)
     const bits = [
       `- channelId ${c.channelId}: ${SERVICE_NAMES[c.service]} (${c.name}). Your text may be ${textLimitFor(c, playbook)} characters at most; aim for ${targetFor(c, playbook)}.`,
       limits.threads && format?.thread ? 'Threads allowed.' : 'No threads.',
-      limits.noLink
-        ? 'Posted under an image of the headline. Links do not work here, so never include one; name the source in the text.'
-        : limits.linkCard
+      link === 'none'
+        ? 'Posted with an image of the headline. Links do not work here, so never include one; name the source in the text.'
+        : link === 'card'
           ? 'Shows a link card.'
-          : 'No link card; the link is added after your text.',
+          : c.card
+            ? 'Posted with an image of the headline, so no link card; the link is added after your text.'
+            : 'No link card; the link is added after your text.',
     ]
     if (format?.style) bits.push(`Style: ${format.style}`)
     if (format?.linkBack) bits.push(`Link: ${format.linkBack}`)
@@ -250,7 +266,7 @@ export function writeUserMessage(
         `- ${SERVICE_NAMES[p.service as Service] ?? p.service}, ${p.engagements} interactions${p.views ? `, ${p.views} views` : ''}: "${p.text.replaceAll('\n', ' ')}"`,
       )
   }
-  if (cards && channels.some((c) => SERVICE_LIMITS[c.service].noLink))
+  if (cards && channels.some((c) => c.card || SERVICE_LIMITS[c.service].noLink))
     lines.push('', ...cardBrief(cards))
   lines.push('', `Write ${stories.length * channels.length} posts: every story for every channel.`)
   return lines.join('\n')
@@ -260,7 +276,7 @@ export function writeUserMessage(
 export function cardBrief(design: CardDesign): string[] {
   const layout = CARD_LAYOUT_NAMES[design.layout].name
   const lines = [
-    `Headline cards: posts on channels "posted under an image of the headline" also need \`card\`; give null for every other channel. The card's layout is ${layout}.`,
+    `Headline cards: posts on channels "posted with an image of the headline" also need \`card\`; give null for every other channel. The card's layout is ${layout}.`,
     `- headline: what happened, at most ${LIMITS.headline} characters and best under 80. Shorter and punchier than the story's title, with the same facts and nothing added.`,
   ]
   if (design.layout === 'band')
@@ -419,7 +435,7 @@ export function checkPost(
     .find((u) => u.replace(/[.,;:!?)]+$/, '') !== post.storyUrl)
   if (strayUrl)
     return { ok: false, post, reason: `It links to ${strayUrl}, which is not the story's link.` }
-  if (post.linkAttachment && !limits.linkCard) post = { ...post, linkAttachment: null }
+  if (post.linkAttachment && linkMode(channel) !== 'card') post = { ...post, linkAttachment: null }
   // A link in an Instagram caption is dead text, so the story's own link is taken out.
   if (limits.noLink && /https?:\/\//.test(post.text))
     post = {

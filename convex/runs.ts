@@ -25,12 +25,14 @@ import {
   createBufferIdea,
   createBufferPost,
   ensureTag,
+  hasUploadGrant,
   IMAGE_SERVICES,
   replaceBufferCard,
 } from './buffer'
 import {
   cardContentValidator,
   cardFromDraft,
+  cardOn,
   cleanContent,
   DEFAULT_CARD_DESIGN,
   themeNamed,
@@ -374,6 +376,10 @@ export const load = internalQuery({
       .query('bufferChannels')
       .withIndex('by_user', (q) => q.eq('userId', user._id))
       .collect()
+    const connection = await ctx.db
+      .query('bufferConnections')
+      .withIndex('by_user', (q) => q.eq('userId', user._id))
+      .first()
     const covered = await ctx.db
       .query('stories')
       .withIndex('by_automation_decision', (q) =>
@@ -421,6 +427,8 @@ export const load = internalQuery({
       spentTodayUsd:
         today.reduce((sum, c) => sum + c.usd, 0) + uncovered.reduce((sum, c) => sum + c.costUsd, 0),
       proven: provenPosts(sentPosts),
+      /** Whether Buffer lets Dispatchlet upload images, which a card on a text network needs. */
+      canUpload: hasUploadGrant(connection?.scope ?? ''),
     }
   },
 })
@@ -807,6 +815,7 @@ export const execute = internalAction({
       lastFoundAt,
       spentTodayUsd,
       proven,
+      canUpload,
     } = loaded
     const dry = run.kind === 'dry'
     const say = (step: string, note: string, status?: string) =>
@@ -1144,12 +1153,24 @@ export const execute = internalAction({
         `Writing ${keep.length * usable.length} ${keep.length * usable.length === 1 ? 'post' : 'posts'}.${proven.length ? ` Learning from your ${proven.length} best ${proven.length === 1 ? 'post' : 'posts'} so far.` : ''}`,
         'writing',
       )
+      // Cards on text networks: a dry run shows them as designed; real posts need the paid plan
+      // and the upload grant, and go without the card otherwise.
+      const cardsReady = dry || (cardsAllowed(user) && canUpload)
       const targets: TargetChannel[] = usable.map((c) => ({
         channelId: c.channelId,
         service: c.service as Service,
         name: c.name,
         maxLength: c.maxLength ?? null,
+        card: IMAGE_SERVICES.has(c.service) || (cardsReady && cardOn(design, c.service)),
       }))
+      const cardless = usable.filter(
+        (c) => !IMAGE_SERVICES.has(c.service) && !cardsReady && cardOn(design, c.service),
+      )
+      if (cardless.length)
+        await say(
+          'write',
+          `${cardless.map((c) => c.name).join(', ')}: posted without the headline card, which ${cardsAllowed(user) ? 'needs Buffer reconnected to allow image uploads' : 'comes with the paid plan'}.`,
+        )
       // Planned dates the writer can see, so a post meant for Friday does not say "today".
       const tentative = new Map<string, number>()
       if (plan)
@@ -1380,8 +1401,13 @@ export const execute = internalAction({
           continue
         }
         const checked = checkPost(draft, channel, playbook, storyUrls)
-        const card = IMAGE_SERVICES.has(channel.service)
-          ? cardFromDraft(design, story, checked.post.card)
+        // Text networks carry the headline card alone: a carousel is for Instagram.
+        const card = channel.card
+          ? cardFromDraft(
+              IMAGE_SERVICES.has(channel.service) ? design : { ...design, carousel: false },
+              story,
+              checked.post.card,
+            )
           : undefined
         const base = {
           card,
@@ -1468,7 +1494,7 @@ export const execute = internalAction({
           const created = await createBufferPost(ctx, user._id, {
             channelId: channel.channelId,
             organizationId: row.organizationId,
-            card: { design, content: card, storyId: story._id },
+            card: card ? { design, content: card, storyId: story._id } : undefined,
             service: channel.service,
             text: checked.post.text,
             thread: checked.post.thread ?? undefined,
@@ -1740,11 +1766,14 @@ export const sendHeld = internalAction({
         const created = await createBufferPost(ctx, automation.userId, {
           channelId: post.channelId,
           organizationId: row.organizationId,
-          card: {
-            design: automation.cardDesign ?? DEFAULT_CARD_DESIGN,
-            content: post.card,
-            storyId: post.storyId,
-          },
+          card:
+            post.card || IMAGE_SERVICES.has(post.service)
+              ? {
+                  design: automation.cardDesign ?? DEFAULT_CARD_DESIGN,
+                  content: post.card,
+                  storyId: post.storyId,
+                }
+              : undefined,
           service: post.service,
           text: post.text,
           thread: post.thread,
@@ -2451,7 +2480,8 @@ export const cardEditContext = internalQuery({
   args: { userId: v.id('users'), postId: v.id('posts') },
   handler: async (ctx, { userId, postId }) => {
     const post = await ctx.db.get(postId)
-    if (!post || post.userId !== userId || !IMAGE_SERVICES.has(post.service)) return null
+    if (!post || post.userId !== userId || !(post.card || IMAGE_SERVICES.has(post.service)))
+      return null
     const automation = await ctx.db.get(post.automationId)
     if (!automation) return null
     const channel = await ctx.db

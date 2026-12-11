@@ -59,6 +59,11 @@ const TEXT_SERVICES = new Set(['twitter', 'linkedin', 'threads', 'bluesky', 'mas
 /** Networks that need an image on every post; Dispatchlet gives them a headline card. */
 export const IMAGE_SERVICES = new Set(['instagram'])
 
+/** Whether a grant lets Dispatchlet upload images, with uploads switched on. */
+export function hasUploadGrant(scope: string): boolean {
+  return assetsEnabled() && scope.split(/\s+/).includes('assets:write')
+}
+
 /** Whether Dispatchlet asks Buffer for upload access, which image networks need. */
 export function assetsEnabled(): boolean {
   return process.env.BUFFER_ASSETS?.trim().toLowerCase() === 'true'
@@ -1159,6 +1164,24 @@ async function uploadCard(
   return await cardAssets(ctx, userId, post.organizationId, post.card)
 }
 
+/**
+ * The images a post carries. Instagram cannot post without its card, so a failed upload fails
+ * the post. A text network's post already has its link in the text, so it goes without the card.
+ */
+async function postImages(
+  ctx: ActionCtx,
+  userId: Id<'users'>,
+  post: Pick<CreatePostInput, 'card' | 'organizationId' | 'service'>,
+): Promise<CardAsset[] | null> {
+  if (IMAGE_SERVICES.has(post.service)) return await uploadCard(ctx, userId, post)
+  try {
+    return await uploadCard(ctx, userId, post)
+  } catch (error) {
+    console.warn(`A ${post.service} post went without its card`, error)
+    return null
+  }
+}
+
 /** Every slide of a card, uploaded in order: the headline, then a slide per fact. */
 async function cardAssets(
   ctx: ActionCtx,
@@ -1234,7 +1257,7 @@ export async function createBufferPost(
   post: CreatePostInput,
 ): Promise<CreatedPost> {
   const metadata = postMetadata(post)
-  const assets = IMAGE_SERVICES.has(post.service) ? await uploadCard(ctx, userId, post) : null
+  const assets = post.card ? await postImages(ctx, userId, post) : null
   const input: Record<string, unknown> = {
     channelId: post.channelId,
     text: post.text,
@@ -1546,7 +1569,8 @@ export const cardFor = internalQuery({
   args: { userId: v.id('users'), postId: v.id('posts') },
   handler: async (ctx, { userId, postId }) => {
     const post = await ctx.db.get(postId)
-    if (!post || post.userId !== userId || !IMAGE_SERVICES.has(post.service)) return null
+    if (!post || post.userId !== userId || !(post.card || IMAGE_SERVICES.has(post.service)))
+      return null
     const [story, automation] = await Promise.all([
       ctx.db.get(post.storyId),
       ctx.db.get(post.automationId),
@@ -1605,7 +1629,7 @@ export const ownsAutomation = internalQuery({
 })
 
 /**
- * An Instagram draft with a headline card on one channel, to confirm the upload and the post shape.
+ * A draft with a headline card on one channel, to confirm the upload and the post shape.
  * Internal only: `npx convex run buffer:probeCard '{"userId": "...", "channelId": "...",
  * "organizationId": "...", "storyId": "..."}'`.
  */
@@ -1617,15 +1641,20 @@ export const probeCard = internalAction({
     storyId: v.id('stories'),
     /** A design to try instead of the default, such as one that makes carousels. */
     design: v.optional(cardDesignValidator),
+    /** The channel's network, when it is not Instagram. */
+    service: v.optional(v.string()),
+    /** Thread parts after the first, to see where a thread's image goes. */
+    thread: v.optional(v.array(v.string())),
   },
   returns: v.object({ id: v.string(), status: v.string() }),
-  handler: async (ctx, { userId, channelId, organizationId, storyId, design }) => {
+  handler: async (ctx, { userId, channelId, organizationId, storyId, design, service, thread }) => {
     const created = await createBufferPost(ctx, userId, {
       channelId,
       organizationId,
       card: { design: design ?? DEFAULT_CARD_DESIGN, storyId },
-      service: 'instagram',
+      service: service ?? 'instagram',
       text: 'Dispatchlet image check. This draft was made to confirm headline cards reach Buffer. Delete me.',
+      thread,
       mode: 'draft',
       tagId: null,
     })

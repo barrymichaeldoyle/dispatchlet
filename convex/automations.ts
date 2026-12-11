@@ -602,6 +602,7 @@ export const setCardDesign = mutation({
     const automation = await automationOf(ctx, await viewerId(ctx), id)
     const clean: CardDesign = {
       ...design,
+      networks: design.networks?.length ? [...new Set(design.networks)] : undefined,
       themes: design.themes.map((t) => ({
         ...t,
         name: t.name.trim(),
