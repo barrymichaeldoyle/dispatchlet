@@ -3222,49 +3222,74 @@ html:has(.landing-header) {
   }
 }
 
-/* The award, above the headline: the first proof a visitor reads, linked to Buffer's announcement. */
+/*
+ * The award, above the headline: a small piece of Buffer Commit's own identity (its dark ground,
+ * white hairline and logo, a gold trophy as in its artwork), the same in light and dark, so it reads
+ * as Buffer's prize. It links to Buffer's announcement.
+ */
 .commit-award {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
   max-width: 100%;
-  min-height: 44px;
   margin-bottom: 28px;
-  padding: 8px 14px 8px 10px;
-  border: 1px solid var(--color-rule);
-  background: var(--color-card);
-  color: var(--color-muted);
+  padding: 10px 18px 10px 14px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  background: #18211d;
+  color: #b9c3bd;
   font-size: var(--type-small);
-  line-height: 1.4;
+  line-height: 1.35;
   text-decoration: none;
   transition: border-color 150ms;
 }
-.commit-award strong {
-  color: var(--color-ink);
-  font-weight: 500;
+.commit-award-lockup {
+  display: block;
+  flex: none;
+  width: auto;
+  height: 35px;
+  padding-right: 16px;
+  border-right: 1px solid rgb(255 255 255 / 0.22);
+}
+.commit-award-text {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .commit-award-icon {
   display: grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  background: var(--color-tint);
-  color: var(--color-pine);
+  color: #f5cf7a;
+}
+.commit-award strong {
+  display: block;
+  color: #fff;
+  font-weight: 500;
+}
+.commit-award-detail {
+  display: block;
 }
 .commit-award:hover {
-  border-color: var(--color-pine);
+  border-color: #b0ec9c;
 }
 .commit-award:hover strong {
   text-decoration: underline;
+  text-decoration-color: #b0ec9c;
   text-underline-offset: 3px;
+}
+.commit-award:focus-visible {
+  outline: 2px solid var(--color-pine);
+  outline-offset: 3px;
 }
 @media (max-width: 680px) {
   .commit-award {
+    gap: 12px;
     margin-bottom: 20px;
+    padding: 8px 14px 8px 10px;
   }
-  .commit-award-detail {
-    display: none;
+  .commit-award-lockup {
+    height: 30px;
+    padding-right: 12px;
   }
 }
 .landing-commit-links {
@@ -4782,13 +4807,15 @@ html:has(.landing-header) {
   gap: 6px;
   margin-top: 8px;
 }
+/* Channel tags are neutral, so each network's own logo colour carries the meaning. */
 .hero-board-channels > span {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 6px;
-  background: var(--color-tint);
-  color: var(--color-pine);
+  padding: 2px 7px 2px 5px;
+  border: 1px solid var(--color-rule);
+  background: var(--color-paper);
+  color: var(--color-ink);
   font-size: var(--type-caption);
 }
 .hero-board-card[data-in='false'],
@@ -4931,4 +4958,28 @@ html:has(.landing-header) {
     padding-inline: 16px;
     border: 1px solid var(--color-pine);
   }
+}
+
+/*
+ * Each network's mark in its official colour. X and Threads are black-and-white brands, so they
+ * follow the ink and flip with the theme. Instagram draws its own gradient.
+ */
+.brand-mark[data-brand] {
+  color: var(--brand-color, currentColor);
+}
+.brand-mark[data-brand='X'],
+.brand-mark[data-brand='Threads'] {
+  --brand-color: var(--color-ink);
+}
+.brand-mark[data-brand='LinkedIn'] {
+  --brand-color: #0a66c2;
+}
+.brand-mark[data-brand='Facebook'] {
+  --brand-color: #0866ff;
+}
+.brand-mark[data-brand='Bluesky'] {
+  --brand-color: #1185fe;
+}
+.brand-mark[data-brand='Mastodon'] {
+  --brand-color: #6364ff;
 }

@@ -1,38 +1,49 @@
 /** Buffer's announcement of the Buffer Commit winners, Dispatchlet among them. */
 export const COMMIT_AWARD_URL = 'https://buffer.com/resources/buffer-commit-winners-2026/'
 
-/** A rosette, drawn in the same stroke as the site's other line icons. */
-function AwardIcon() {
+/** A trophy in the line style of Buffer Commit's own artwork. */
+function TrophyIcon() {
   return (
     <svg
-      width="16"
-      height="16"
+      width="22"
+      height="22"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <circle cx="12" cy="9" r="6" />
-      <path d="M8.5 13.9 7 22l5-3 5 3-1.5-8.1" />
+      <path d="M7 3.5h10v5.5a5 5 0 0 1-10 0z" />
+      <path d="M7 5.5H5a1.5 1.5 0 0 0-1.5 1.5v.5A3 3 0 0 0 6.5 10.5H7.3" />
+      <path d="M17 5.5h2a1.5 1.5 0 0 1 1.5 1.5v.5a3 3 0 0 1-3 3h-.8" />
+      <path d="M10.5 14v2.5c0 .8-.6 1.5-1.4 1.8L8 18.8v1.7h8v-1.7l-1.1-.5c-.8-.3-1.4-1-1.4-1.8V14" />
     </svg>
   )
 }
 
-/** The award, linked to Buffer's own announcement so anyone can check it. */
+/**
+ * The award, in Buffer Commit's own colours and with its logo, so it reads as Buffer's prize rather
+ * than our own claim. It links to Buffer's announcement so anyone can check it.
+ */
 export function CommitAward() {
   return (
     <a href={COMMIT_AWARD_URL} className="commit-award">
-      <span className="commit-award-icon">
-        <AwardIcon />
-      </span>
-      <span>
-        <strong>Buffer Commit Award winner</strong>
-        <span className="commit-award-detail">
-          {' '}
-          · one of 16 apps picked in Buffer’s first API contest
+      <img
+        className="commit-award-lockup"
+        src="/buffer-commit-lockup.svg"
+        alt="Buffer Commit"
+        width="83"
+        height="35"
+      />
+      <span className="commit-award-text">
+        <span className="commit-award-icon">
+          <TrophyIcon />
+        </span>
+        <span>
+          <strong>Commit Award winner</strong>
+          <span className="commit-award-detail">One of 16 apps Buffer picked</span>
         </span>
       </span>
     </a>
