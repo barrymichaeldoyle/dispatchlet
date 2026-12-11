@@ -6,6 +6,7 @@ import satori from 'satori'
 import { CARD_FONT_FILES } from './cardFonts'
 import {
   inkOn,
+  sourceLabel,
   type CardContent,
   type CardDesign,
   type CardFont,
@@ -208,7 +209,7 @@ function sourceLine(design: CardDesign, theme: CardTheme, source: string, top = 
       color: theme.text,
       opacity: 0.75,
     },
-    source.trim().slice(0, 60),
+    sourceLabel(source),
   )
 }
 

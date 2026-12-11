@@ -209,6 +209,19 @@ function cut(s: string | null | undefined, max: number): string | undefined {
         .trimEnd()}…`
 }
 
+/**
+ * The source as a card shows it: the publication, without the note after it in brackets
+ * ("mercedesamgf1.com (team race report)" becomes "mercedesamgf1.com"), cut at a word if long.
+ */
+export function sourceLabel(source: string, max = 48): string {
+  const t = source.replace(/\s+/g, ' ').trim()
+  const name = t.replace(/\s*[([].*$/, '').trim() || t
+  if ([...name].length <= max) return name
+  const head = [...name].slice(0, max - 1).join('')
+  const space = head.lastIndexOf(' ')
+  return `${(space > max / 2 ? head.slice(0, space) : head).trimEnd()}…`
+}
+
 /** Trims what the writer gave for a card to the limits, dropping what is empty. */
 export function cleanContent(content: {
   label?: string | null

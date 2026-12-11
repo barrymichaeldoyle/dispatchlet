@@ -7,6 +7,7 @@ import {
   designProblem,
   inkOn,
   pickTheme,
+  sourceLabel,
   type CardDesign,
 } from './cardDesign'
 
@@ -156,5 +157,23 @@ describe('suggested themes', () => {
     expect(themes[0]).toMatchObject({ keywords: [], text: '#111111', accent: '#111111' })
     expect(themes[1]!.keywords).toEqual(['McLaren'])
     expect(themes[2]!.keywords).toEqual(['Mercedes'])
+  })
+})
+
+describe('the source line on a card', () => {
+  it('shows the publication without the note in brackets', () => {
+    expect(sourceLabel('mercedesamgf1.com (Mercedes-AMG PETRONAS F1 Team race report)')).toBe(
+      'mercedesamgf1.com',
+    )
+    expect(sourceLabel('Reuters')).toBe('Reuters')
+  })
+
+  it('cuts a long name at a word', () => {
+    const label = sourceLabel(
+      'The Very Long Name Of A Motorsport Publication From Somewhere Far Away',
+    )
+    expect(label.endsWith('…')).toBe(true)
+    expect([...label].length).toBeLessThanOrEqual(48)
+    expect(label).toBe('The Very Long Name Of A Motorsport Publication…')
   })
 })
