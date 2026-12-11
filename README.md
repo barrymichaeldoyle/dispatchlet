@@ -164,7 +164,8 @@ reaches Buffer, home asks once how it went.
 code is kept in the browser through sign-in, then claimed for accounts under 14
 days old with no plan. The friend's first checkout carries a Paddle discount:
 100% off a first month, or 10% ($12) off a first year. Once the friend has paid
-for a month (a monthly renewal, or a yearly plan still on a month in), the
+for a month (a monthly renewal, or a yearly plan still on a month in; a failed
+renewal Paddle is still retrying gets one last look about three weeks on), the
 referrer earns a month, or two for a yearly friend, up to 12 a year. On the paid
 plan, their next renewal moves on in Paddle with nothing billed, after Paddle's
 preview of the change shows no charge or credit; otherwise they are emailed to do

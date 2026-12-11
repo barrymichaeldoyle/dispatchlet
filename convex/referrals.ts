@@ -28,6 +28,12 @@ import { addMonths, hasLivePlan, planRunsPerMonth } from './lib/limits'
  * program is off and nothing offers it.
  */
 
+/*
+ * Keep the names: referrals:check and referrals:reward are scheduled by name up to a month
+ * ahead, and a job whose function was renamed or moved fails without a word. Rename one only
+ * with a shim under the old name until the last job scheduled before the rename has run.
+ * referrals.test.ts fails if either name moves.
+ */
 const DAY_MS = 86_400_000
 /** A friend may join through a link only while their account is this new. */
 const CLAIM_WINDOW_MS = 14 * DAY_MS
@@ -35,6 +41,11 @@ const CLAIM_WINDOW_MS = 14 * DAY_MS
 const FIRST_CHECK_MS = 31 * DAY_MS
 const RECHECK_MS = 3 * DAY_MS
 const MAX_CHECKS = 4
+/**
+ * A renewal that failed is still retried by Paddle (past_due) after the four checks above, about
+ * ten days in. One last look about three weeks after the renewal counts a friend who pays late.
+ */
+const LATE_CHECK_MS = 12 * DAY_MS
 /** The most months one person earns in a year. */
 export const MAX_MONTHS_A_YEAR = 12
 
@@ -263,6 +274,11 @@ export const check = internalMutation({
         await ctx.db.patch(row._id, { checks })
         await ctx.scheduler.runAfter(RECHECK_MS, internal.referrals.check, { referralId })
         return 'waiting'
+      }
+      if (plan?.status === 'past_due' && checks === MAX_CHECKS) {
+        await ctx.db.patch(row._id, { checks })
+        await ctx.scheduler.runAfter(LATE_CHECK_MS, internal.referrals.check, { referralId })
+        return 'waiting: past due'
       }
       await ctx.db.patch(row._id, {
         status: 'lapsed',

@@ -1,4 +1,5 @@
 import { convexTest, type TestConvex } from 'convex-test'
+import { getFunctionName } from 'convex/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
@@ -97,7 +98,63 @@ describe('invite links', () => {
   })
 })
 
+describe('scheduled names', () => {
+  it('keeps the names jobs are scheduled under, weeks ahead', () => {
+    // Pending jobs hold these names; see the note at the top of referrals.ts before renaming.
+    expect(getFunctionName(internal.referrals.check)).toBe('referrals:check')
+    expect(getFunctionName(internal.referrals.reward)).toBe('referrals:reward')
+  })
+})
+
 describe('earning a month', () => {
+  it('gives a friend whose renewal failed about three weeks to pay', async () => {
+    const t = convexTest(schema, modules)
+    const { friend } = await invited(t)
+    await t.mutation(internal.billing.applySubscription, {
+      occurredAt: new Date().toISOString(),
+      subscription: subscription(friend.userId),
+    })
+    const row = (await referralOf(t, friend.userId))!
+    // The renewal fails on day 30 and Paddle keeps retrying: past_due through every recheck.
+    vi.setSystemTime(Date.now() + 30 * DAY)
+    await t.mutation(internal.billing.applySubscription, {
+      occurredAt: new Date().toISOString(),
+      subscription: subscription(friend.userId, {
+        status: 'past_due',
+        current_billing_period: {
+          starts_at: new Date(Date.now() - 30 * DAY).toISOString(),
+          ends_at: new Date(Date.now()).toISOString(),
+        },
+      }),
+    })
+    for (const result of ['waiting', 'waiting', 'waiting', 'waiting: past due'])
+      expect(await t.mutation(internal.referrals.check, { referralId: row._id })).toBe(result)
+    // Day 51: the payment goes through and a new period starts; the last check counts it.
+    vi.setSystemTime(Date.now() + 21 * DAY)
+    await t.mutation(internal.billing.applySubscription, {
+      occurredAt: new Date().toISOString(),
+      subscription: subscription(friend.userId),
+    })
+    expect(await t.mutation(internal.referrals.check, { referralId: row._id })).toBe('earned: 1')
+  })
+
+  it('lapses a friend still unpaid at the last check', async () => {
+    const t = convexTest(schema, modules)
+    const { friend } = await invited(t)
+    await t.mutation(internal.billing.applySubscription, {
+      occurredAt: new Date().toISOString(),
+      subscription: subscription(friend.userId),
+    })
+    const row = (await referralOf(t, friend.userId))!
+    vi.setSystemTime(Date.now() + 30 * DAY)
+    await t.mutation(internal.billing.applySubscription, {
+      occurredAt: new Date().toISOString(),
+      subscription: subscription(friend.userId, { status: 'past_due' }),
+    })
+    for (const result of ['waiting', 'waiting', 'waiting', 'waiting: past due', 'lapsed: not paid'])
+      expect(await t.mutation(internal.referrals.check, { referralId: row._id })).toBe(result)
+  })
+
   it('waits for a monthly friend to renew, then gives a free referrer runs and cards', async () => {
     const t = convexTest(schema, modules)
     const { referrer, friend } = await invited(t)
