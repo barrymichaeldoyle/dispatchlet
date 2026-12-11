@@ -9,6 +9,12 @@
         "files": ["scripts/og/og.html"],
         "createdAt": "2026-11-13T18:18:51.956Z",
         "reason": "Claude decided: OG image has only display type (56px headline at 1.06, matching the site hero) and a single nowrap 13px strip; no wrapping body text"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "sfmono-regular",
+        "createdAt": "2026-12-11T08:36:54.613Z",
+        "reason": "System monospace fallback stack for inline code in docs and app prose; code, not a brand face. Pre-existing rule."
       }
     ]
   }
