@@ -4989,13 +4989,14 @@ html:has(.landing-header) {
 
 /*
  * Each network's mark in its official colour. X and Threads are black-and-white brands, so they
- * follow the ink and flip with the theme. Instagram draws its own gradient.
+ * follow the ink and flip with the theme. Instagram uses its official monochrome glyph.
  */
 .brand-mark[data-brand] {
   color: var(--brand-color, currentColor);
 }
 .brand-mark[data-brand='X'],
-.brand-mark[data-brand='Threads'] {
+.brand-mark[data-brand='Threads'],
+.brand-mark[data-brand='Instagram'] {
   --brand-color: var(--color-ink);
 }
 .brand-mark[data-brand='LinkedIn'] {

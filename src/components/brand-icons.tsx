@@ -1,11 +1,15 @@
-import { useId } from 'react'
-
 // Brand marks from Simple Icons (CC0, https://simpleicons.org). Buffer's own mark takes the current
 // text colour; each network's mark takes that network's official colour (see .brand-mark in
 // styles.css), so a post's channel reads at a glance.
 type MarkProps = { size?: number; label?: string; brand?: string }
 
-function Mark({ size = 14, label, brand, d }: MarkProps & { d: string }) {
+function Mark({
+  size = 14,
+  label,
+  brand,
+  d,
+  backing,
+}: MarkProps & { d: string; backing?: 'square' | 'circle' | string }) {
   return (
     <svg
       className="brand-mark"
@@ -18,37 +22,21 @@ function Mark({ size = 14, label, brand, d }: MarkProps & { d: string }) {
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
+      {backing === 'square' ? (
+        <rect x="1" y="1" width="22" height="22" fill="#fff" />
+      ) : backing === 'circle' ? (
+        <circle cx="12" cy="12.044" r="12" fill="#fff" />
+      ) : backing ? (
+        <path d={backing} fill="#fff" />
+      ) : null}
       <path d={d} fillRule="evenodd" />
     </svg>
   )
 }
 
-/** Instagram's glyph is only ever its gradient, black or white; this is the gradient. */
-function InstagramMark({ size = 14, label }: MarkProps) {
-  const id = useId()
-  return (
-    <svg
-      className="brand-mark"
-      data-brand="Instagram"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      role={label ? 'img' : undefined}
-      aria-label={label}
-      aria-hidden={label ? undefined : true}
-    >
-      <defs>
-        <radialGradient id={id} cx="0.15" cy="1.05" r="1.25">
-          <stop offset="0" stopColor="#fdd677" />
-          <stop offset="0.3" stopColor="#f7743a" />
-          <stop offset="0.55" stopColor="#e1306c" />
-          <stop offset="0.8" stopColor="#a33bb8" />
-          <stop offset="1" stopColor="#515bd4" />
-        </radialGradient>
-      </defs>
-      <path d={OTHER_MARKS.Instagram} fill={`url(#${id})`} fillRule="evenodd" />
-    </svg>
-  )
+/** Use the official monochrome glyph rather than approximating Instagram's app gradient. */
+function InstagramMark(props: MarkProps) {
+  return <Mark {...props} brand="Instagram" d={OTHER_MARKS.Instagram} />
 }
 
 export function BufferMark(props: MarkProps) {
@@ -75,6 +63,7 @@ function LinkedInMark(props: MarkProps) {
     <Mark
       {...props}
       brand="LinkedIn"
+      backing="square"
       d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"
     />
   )
@@ -105,6 +94,13 @@ export function ChannelMark({ channel, size }: { channel: string; size?: number 
       size={size}
       label={channel}
       brand={OTHER_MARKS[channel] ? channel : undefined}
+      backing={
+        channel === 'Facebook'
+          ? 'circle'
+          : channel === 'Mastodon'
+            ? OTHER_MARKS.Mastodon.slice(0, OTHER_MARKS.Mastodon.indexOf('zm-3.748') + 1)
+            : undefined
+      }
       d={OTHER_MARKS[channel] ?? GENERIC_MARK}
     />
   )
