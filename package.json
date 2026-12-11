@@ -29,7 +29,7 @@
     "@anthropic-ai/sdk": "^1.6.0",
     "@auth/core": "^0.41.3",
     "@cloudflare/workers-oauth-provider": "^1.2.4",
-    "@convex-dev/auth": "0.0.96",
+    "@convex-dev/auth": "2.1.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@paddle/paddle-js": "^1.6.6",
     "@resvg/resvg-js": "^2.6.2",
