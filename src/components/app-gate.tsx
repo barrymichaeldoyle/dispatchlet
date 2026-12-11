@@ -278,6 +278,14 @@ function AppShell({
             .includes(channelFilter.trim().toLowerCase()),
         )
       : channels
+  const [automationFilter, setAutomationFilter] = useState('')
+  const filterAutomations = (automations?.length ?? 0) > 6
+  const visibleAutomations =
+    filterAutomations && automationFilter.trim()
+      ? automations?.filter((a) =>
+          a.name.toLowerCase().includes(automationFilter.trim().toLowerCase()),
+        )
+      : automations
   const pathname = useLocation({ select: (location) => location.pathname })
   const mainRef = useRef<HTMLElement>(null)
   const firstPath = useRef(pathname)
@@ -390,9 +398,20 @@ function AppShell({
                 <p className="app-side-heading" id="side-automations">
                   Automations
                 </p>
+                {filterAutomations ? (
+                  <label className="app-side-search">
+                    <span className="visually-hidden">Filter automations</span>
+                    <input
+                      type="search"
+                      placeholder="Filter automations…"
+                      value={automationFilter}
+                      onChange={(event) => setAutomationFilter(event.target.value)}
+                    />
+                  </label>
+                ) : null}
                 <SidebarScroll label="Automations">
                   <ul aria-labelledby="side-automations">
-                    {automations.map((a) => (
+                    {visibleAutomations?.map((a) => (
                       <li key={a._id} data-status={a.status}>
                         <Link to="/app/a/$id" params={{ id: a._id }}>
                           <span className="app-side-name">{a.name}</span>
@@ -406,6 +425,11 @@ function AppShell({
                       </li>
                     ))}
                   </ul>
+                  {visibleAutomations?.length === 0 ? (
+                    <p className="app-side-empty" role="status">
+                      No matching automations.
+                    </p>
+                  ) : null}
                 </SidebarScroll>
               </div>
             ) : null}
