@@ -97,9 +97,7 @@ export function FeedbackInvite() {
         ) : null}
       </span>
       <span className="app-feedback-invite-text">
-        {unread
-          ? 'See what happened to your feedback.'
-          : 'Tell me what to build or fix next. Ideas that ship can earn you free runs.'}
+        {unread ? 'See what happened to your feedback' : 'Shipped ideas can earn runs'}
       </span>
     </button>
   )

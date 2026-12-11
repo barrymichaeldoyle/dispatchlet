@@ -484,7 +484,7 @@ const CHANNEL_PROBLEMS: Record<string, string> = {
 /** A wrapped present: pine box, gold ribbon, a lid that lifts on hover and a few sparkles. */
 function GiftArt() {
   return (
-    <svg className="app-gift-art" width="50" height="50" viewBox="0 0 48 48" aria-hidden="true">
+    <svg className="app-gift-art" width="32" height="32" viewBox="0 0 48 48" aria-hidden="true">
       <ellipse className="app-gift-shadow" cx="24" cy="44" rx="15" ry="2.2" />
       <g className="app-gift-box">
         <rect x="9" y="23" width="30" height="19" rx="3" fill="var(--gift-box)" />
@@ -528,8 +528,8 @@ function InviteCard() {
         <span className="app-gift-title">Give a month, get a month</span>
         <span className="app-gift-sub">
           {invites.monthsEarned
-            ? `${invites.monthsEarned} free ${invites.monthsEarned === 1 ? 'month' : 'months'} earned so far`
-            : 'Invite a friend: their first month is free'}
+            ? `${invites.monthsEarned} free ${invites.monthsEarned === 1 ? 'month' : 'months'} earned`
+            : 'Their first month is free'}
         </span>
       </span>
     </Link>
