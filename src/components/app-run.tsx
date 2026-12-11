@@ -565,6 +565,52 @@ function postWhen(post: RunData['posts'][number], tz: string): string {
 }
 
 /** One post as the network will show it: the only card on the page. */
+/** The headline card an Instagram post carries, drawn on request since it is the same each time. */
+function CardPreview({ postId }: { postId: Id<'posts'> }) {
+  const preview = useAction(api.buffer.cardPreview)
+  const [src, setSrc] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  if (src)
+    return (
+      <img
+        className="run-post-card"
+        src={src}
+        alt="The headline card posted with this caption"
+        width={270}
+        height={338}
+      />
+    )
+  return (
+    <p className="app-story-actions">
+      <span className="app-muted">Posted with a headline card. </span>
+      <button
+        type="button"
+        className="app-link"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true)
+          setError(null)
+          preview({ postId })
+            .then((png) => {
+              if (png) setSrc(URL.createObjectURL(new Blob([png], { type: 'image/png' })))
+              else setError('No image for this post.')
+            })
+            .catch((reason: unknown) => setError(errorText(reason, 'Could not draw the image.')))
+            .finally(() => setBusy(false))
+        }}
+      >
+        <BusyLabel busy={busy} idle="Show the image" working="Drawing the image" />
+      </button>
+      {error ? (
+        <span className="app-muted" role="status">
+          {error}
+        </span>
+      ) : null}
+    </p>
+  )
+}
+
 function PostCard({
   post,
   story,
@@ -606,6 +652,7 @@ function PostCard({
       {post.linkAttachment ? (
         <p className="app-muted">Link card: {post.linkAttachment.title}</p>
       ) : null}
+      {post.service === 'instagram' ? <CardPreview postId={post._id} /> : null}
       {post.metrics?.length ? (
         <p className="app-muted tabular">
           {post.metrics

@@ -8,6 +8,7 @@ export const SERVICES = [
   'bluesky',
   'mastodon',
   'facebook',
+  'instagram',
 ] as const
 export type Service = (typeof SERVICES)[number]
 

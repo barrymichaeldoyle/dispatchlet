@@ -316,5 +316,8 @@ describe('the network-specific part of a post', () => {
     expect(postMetadata({ service: 'facebook', text: 'one' })).toEqual({
       facebook: { type: 'post' },
     })
+    expect(postMetadata({ service: 'instagram', text: 'one' })).toEqual({
+      instagram: { type: 'post', shouldShareToFeed: true },
+    })
   })
 })

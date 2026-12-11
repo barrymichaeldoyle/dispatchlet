@@ -28,7 +28,9 @@ export function bufferScopes(): string {
   // Post metrics come back empty without insights:read, even with posts:read.
   const insights =
     process.env.BUFFER_INSIGHTS?.trim().toLowerCase() === 'true' ? ' insights:read' : ''
-  return `account:read posts:read posts:write${ideas}${notes}${insights} offline_access`
+  // Uploads, for the headline card image networks need. Buffer must allow it for the client first.
+  const assets = process.env.BUFFER_ASSETS?.trim().toLowerCase() === 'true' ? ' assets:write' : ''
+  return `account:read posts:read posts:write${ideas}${notes}${insights}${assets} offline_access`
 }
 
 const Buffer: OAuthConfig<BufferAccount> = {

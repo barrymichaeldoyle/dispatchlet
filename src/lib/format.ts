@@ -102,11 +102,12 @@ const SERVICE_NAMES: Record<string, string> = {
   bluesky: 'Bluesky',
   mastodon: 'Mastodon',
   facebook: 'Facebook',
+  instagram: 'Instagram',
 }
 
 /** Networks Buffer supports that Dispatchlet cannot post to yet. */
 const OTHER_SERVICE_NAMES: Record<string, string> = {
-  instagram: 'Instagram',
+  instagramPersonal: 'personal Instagram profiles',
   facebookGroup: 'Facebook Groups',
   pinterest: 'Pinterest',
   tiktok: 'TikTok',
@@ -146,6 +147,8 @@ export function channelProblem(problem: string | null, service?: string): string
     return `Dispatchlet can’t post to ${service ? serviceName(service) : 'this network'} yet.`
   if (problem === 'disconnected') return 'Disconnected in Buffer. Reconnect it there, then sync.'
   if (problem === 'locked') return 'Locked in Buffer, usually by the plan’s channel limit.'
+  if (problem === 'reconnect')
+    return 'Reconnect Buffer in Settings to let Dispatchlet add the image this network needs.'
   return 'Needs attention in Buffer.'
 }
 

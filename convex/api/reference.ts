@@ -101,7 +101,7 @@ export const Channel = {
     id: { type: 'string', description: "Buffer's channel id" },
     service: {
       type: 'string',
-      enum: ['twitter', 'linkedin', 'threads', 'bluesky', 'mastodon', 'facebook'],
+      enum: ['twitter', 'linkedin', 'threads', 'bluesky', 'mastodon', 'facebook', 'instagram'],
     },
     name: { type: 'string' },
     usable: { type: 'boolean' },

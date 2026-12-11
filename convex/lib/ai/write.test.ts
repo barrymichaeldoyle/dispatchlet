@@ -101,6 +101,22 @@ describe('post limits', () => {
     )
     expect(card.ok && card.post.linkAttachment?.url).toBe('https://a.com/1')
   })
+  it('leaves Instagram captions without a link, since links do not work there', () => {
+    const ig: TargetChannel = {
+      channelId: 'c3',
+      service: 'instagram',
+      name: 'GPP',
+      maxLength: null,
+    }
+    const result = checkPost(
+      { ...base, channelId: 'c3', text: 'Pole for Verstappen. Via The Race.\n\nhttps://a.com/1' },
+      ig,
+      playbook,
+      urls,
+    )
+    expect(result.ok && result.post.text).toBe('Pole for Verstappen. Via The Race.')
+    expect(withLink({ ...base, channelId: 'c3', text: 'Caption' }, ig).text).toBe('Caption')
+  })
   it('still checks hashtags when it drops a card', () => {
     const result = checkPost(
       { ...base, text: 'news #f1', linkAttachment: { url: 'u', title: 't', description: 'd' } },

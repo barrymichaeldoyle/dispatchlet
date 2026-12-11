@@ -45,9 +45,48 @@ export const REFRESH_LOCK_MS = 90_000
 /** The text channels Dispatchlet can post to. */
 const TEXT_SERVICES = new Set(['twitter', 'linkedin', 'threads', 'bluesky', 'mastodon', 'facebook'])
 
-/** Facebook Groups only take reminders to post by hand, so only Pages can be written for. */
-function writableChannel(service: string, type: string | null | undefined): boolean {
-  return TEXT_SERVICES.has(service) && (service !== 'facebook' || type === 'page')
+/** Networks that need an image on every post; Dispatchlet gives them a headline card. */
+export const IMAGE_SERVICES = new Set(['instagram'])
+
+/** Whether Dispatchlet asks Buffer for upload access, which image networks need. */
+export function assetsEnabled(): boolean {
+  return process.env.BUFFER_ASSETS?.trim().toLowerCase() === 'true'
+}
+
+/**
+ * The name setup gives a channel Dispatchlet can't write for: a Facebook Group, a personal
+ * Instagram profile, or the network itself.
+ */
+function unsupportedLabel(service: string, type: string | null | undefined): string {
+  if (service === 'facebook') return 'facebookGroup'
+  if (service === 'instagram' && type !== 'business') return 'instagramPersonal'
+  return service
+}
+
+/** An Instagram business account Dispatchlet could write for once Buffer allows it uploads. */
+function needsUploadGrant(
+  service: string,
+  type: string | null | undefined,
+  scope: string,
+): boolean {
+  return (
+    service === 'instagram' &&
+    type === 'business' &&
+    assetsEnabled() &&
+    !scope.split(/\s+/).includes('assets:write')
+  )
+}
+
+/**
+ * Whether Dispatchlet can write for a channel. Facebook Groups and personal Instagram profiles
+ * only take reminders to post by hand, so only Pages and business accounts count. Instagram also
+ * needs uploads switched on, and a grant that includes them.
+ */
+function writableChannel(service: string, type: string | null | undefined, scope: string): boolean {
+  if (service === 'facebook') return type === 'page'
+  if (service === 'instagram')
+    return type === 'business' && assetsEnabled() && scope.split(/\s+/).includes('assets:write')
+  return TEXT_SERVICES.has(service)
 }
 
 /** Stores the grant from a sign-in. A new sign-in replaces the previous grant entirely. */
@@ -571,6 +610,7 @@ export async function syncChannelsFor(
 ): Promise<{ channels: number }> {
   {
     const { token } = await accessTokenFor(ctx, userId)
+    const scope = (await ctx.runQuery(internal.buffer.connectionFor, { userId }))?.scope ?? ''
     const { account } = await callBuffer<{
       account: { avatar?: string | null; organizations: { id: string }[] }
     }>(
@@ -611,11 +651,9 @@ export async function syncChannelsFor(
       )
       for (const channel of data.channels) {
         // Every channel is stored, so none looks missing; ones Dispatchlet can't post to are marked.
-        const supported = writableChannel(channel.service, channel.type)
-        if (!supported)
-          otherServices.add(
-            TEXT_SERVICES.has(channel.service) ? `${channel.service}Group` : channel.service,
-          )
+        const supported = writableChannel(channel.service, channel.type, scope)
+        if (!supported && !needsUploadGrant(channel.service, channel.type, scope))
+          otherServices.add(unsupportedLabel(channel.service, channel.type))
         channels.push({
           organizationId: organization.id,
           channelId: channel.id,
@@ -625,7 +663,9 @@ export async function syncChannelsFor(
           avatar: channel.avatar ?? undefined,
           usable: supported && !channel.isDisconnected && !channel.isLocked,
           problem: !supported
-            ? 'unsupported'
+            ? needsUploadGrant(channel.service, channel.type, scope)
+              ? 'reconnect'
+              : 'unsupported'
             : channel.isDisconnected
               ? 'disconnected'
               : channel.isLocked
@@ -981,6 +1021,10 @@ export async function channelQueues(
 
 export type CreatePostInput = {
   channelId: string
+  /** Needed with storyId on image networks: the card is uploaded to this organization. */
+  organizationId?: string
+  /** The story a headline card is made from, on networks that need an image. */
+  storyId?: Id<'stories'>
   service: string
   text: string
   thread?: string[]
@@ -1025,6 +1069,8 @@ export function postMetadata(
     if (post.thread?.length) metadata.mastodon = thread
   } else if (post.service === 'linkedin') {
     if (post.linkAttachment) metadata.linkedin = { linkAttachment: post.linkAttachment }
+  } else if (post.service === 'instagram') {
+    metadata.instagram = { type: 'post', shouldShareToFeed: true }
   } else if (post.service === 'facebook') {
     // Buffer needs the post type on every Facebook post.
     metadata.facebook = {
@@ -1040,6 +1086,66 @@ export function postMetadata(
   return Object.keys(metadata).length ? metadata : undefined
 }
 
+/** The headline and source a story's card shows. */
+export const storyCard = internalQuery({
+  args: { storyId: v.id('stories') },
+  handler: async (ctx, { storyId }) => {
+    const story = await ctx.db.get(storyId)
+    return story ? { title: story.title, source: story.source } : null
+  },
+})
+
+const BUFFER_UPLOADS = 'https://uploads.buffer.com/uploads'
+
+/** Base64 for tus Upload-Metadata values. */
+function b64(value: string): string {
+  return btoa(String.fromCharCode(...new TextEncoder().encode(value)))
+}
+
+/**
+ * Renders the story's headline card and uploads it to Buffer in one tus request, which answers
+ * with a ready asset. Returns the asset id to attach. Needs the assets:write scope.
+ */
+async function uploadCard(
+  ctx: ActionCtx,
+  userId: Id<'users'>,
+  post: Pick<CreatePostInput, 'storyId' | 'organizationId' | 'service'>,
+): Promise<string> {
+  if (!post.storyId || !post.organizationId)
+    throw new BufferPostError(`A ${post.service} post needs its story for the image.`, 'invalid')
+  const story = await ctx.runQuery(internal.buffer.storyCard, { storyId: post.storyId })
+  if (!story) throw new BufferPostError('The story for this post is gone.', 'invalid')
+  const png = await ctx.runAction(internal.cards.render, story)
+  const { token } = await accessTokenFor(ctx, userId)
+  const response = await fetch(BUFFER_UPLOADS, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Tus-Resumable': '1.0.0',
+      'Content-Type': 'application/offset+octet-stream',
+      'Upload-Length': String(png.byteLength),
+      'Upload-Metadata': `filename ${b64('dispatchlet-card.png')},organizationId ${b64(post.organizationId)}`,
+    },
+    body: png,
+  })
+  const body = (await response.json().catch(() => null)) as {
+    id?: string
+    status?: string
+    error?: string
+  } | null
+  if (response.status === 403)
+    throw new BufferPostError(
+      'Buffer refused the image upload. Reconnect Buffer to allow uploads.',
+      'other',
+    )
+  if (!response.ok || !body?.id || body.status === 'failed')
+    throw new BufferPostError(
+      `Buffer did not take the image${body?.error ? `: ${body.error}` : ` (${response.status})`}.`,
+      'other',
+    )
+  return body.id
+}
+
 /** One post into Buffer, as a draft, into the queue, or at a time (SPEC §24.5). */
 export async function createBufferPost(
   ctx: ActionCtx,
@@ -1047,9 +1153,11 @@ export async function createBufferPost(
   post: CreatePostInput,
 ): Promise<CreatedPost> {
   const metadata = postMetadata(post)
+  const assetId = IMAGE_SERVICES.has(post.service) ? await uploadCard(ctx, userId, post) : null
   const input: Record<string, unknown> = {
     channelId: post.channelId,
     text: post.text,
+    ...(assetId ? { assets: [{ image: { id: assetId } }] } : {}),
     schedulingType: 'automatic',
     aiAssisted: true,
     source: 'dispatchlet',
@@ -1312,3 +1420,51 @@ export async function createBufferIdea(
     )
   throw new ConvexError(createIdea.message ?? 'Buffer did not save the idea. Try again.')
 }
+
+/** The headline card a post's story gets on image networks, if the post is the caller's own. */
+export const cardFor = internalQuery({
+  args: { userId: v.id('users'), postId: v.id('posts') },
+  handler: async (ctx, { userId, postId }) => {
+    const post = await ctx.db.get(postId)
+    if (!post || post.userId !== userId || !IMAGE_SERVICES.has(post.service)) return null
+    const story = await ctx.db.get(post.storyId)
+    return story ? { title: story.title, source: story.source } : null
+  },
+})
+
+/** A preview of the image an Instagram post carries, made the same way as the one sent. */
+export const cardPreview = action({
+  args: { postId: v.id('posts') },
+  returns: v.union(v.bytes(), v.null()),
+  handler: async (ctx, { postId }): Promise<ArrayBuffer | null> => {
+    const userId = await getAuthUserId(ctx)
+    if (!userId) throw new ConvexError('Not signed in')
+    const card = await ctx.runQuery(internal.buffer.cardFor, { userId, postId })
+    return card ? await ctx.runAction(internal.cards.render, card) : null
+  },
+})
+
+/**
+ * An Instagram draft with a headline card on one channel, to confirm the upload and the post shape.
+ * Internal only: `npx convex run buffer:probeCard '{"userId": "...", "channelId": "...",
+ * "organizationId": "...", "storyId": "..."}'`.
+ */
+export const probeCard = internalAction({
+  args: {
+    userId: v.id('users'),
+    channelId: v.string(),
+    organizationId: v.string(),
+    storyId: v.id('stories'),
+  },
+  returns: v.object({ id: v.string(), status: v.string() }),
+  handler: async (ctx, args) => {
+    const created = await createBufferPost(ctx, args.userId, {
+      ...args,
+      service: 'instagram',
+      text: 'Dispatchlet image check. This draft was made to confirm headline cards reach Buffer. Delete me.',
+      mode: 'draft',
+      tagId: null,
+    })
+    return { id: created.id, status: created.status }
+  },
+})

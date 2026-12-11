@@ -115,7 +115,7 @@ describe('the playbook text', () => {
       message: 'Start with "# " and a name.',
     })
     expect(parsePlaybook('# A\n\n## Wrong\nx')).toMatchObject({ ok: false, line: 3 })
-    expect(parsePlaybook('# A\n\n## Formats\nInstagram: pics')).toMatchObject({
+    expect(parsePlaybook('# A\n\n## Formats\nTikTok: clips')).toMatchObject({
       ok: false,
       line: 4,
     })

@@ -7,7 +7,13 @@ import { yearsSince, type Candidate } from './research'
 /** What each service accepts. X is 280 unless the channel is Premium; Mastodon servers vary. */
 export const SERVICE_LIMITS: Record<
   Service,
-  { maxLength: number; threads: boolean; linkCard: boolean }
+  {
+    maxLength: number
+    threads: boolean
+    linkCard: boolean
+    /** Links are not clickable here (Instagram), so the post names its source and has no link. */
+    noLink?: boolean
+  }
 > = {
   twitter: { maxLength: 280, threads: true, linkCard: false },
   linkedin: { maxLength: 3000, threads: false, linkCard: true },
@@ -16,6 +22,8 @@ export const SERVICE_LIMITS: Record<
   mastodon: { maxLength: 500, threads: true, linkCard: false },
   // Facebook allows far more, but a news post past a few paragraphs is folded away unread.
   facebook: { maxLength: 2000, threads: false, linkCard: true },
+  // The caption under a headline card. Instagram allows 2,200.
+  instagram: { maxLength: 2200, threads: false, linkCard: false, noLink: true },
 }
 
 export type TargetChannel = {
@@ -71,7 +79,8 @@ const LINK_ALLOWANCE = 2 + X_LINK_LENGTH
 /** The limit for the writer's own text: the channel's, less room for the link the system adds. */
 export function textLimitFor(channel: TargetChannel, playbook: Playbook): number {
   const limit = limitFor(channel, playbook)
-  return SERVICE_LIMITS[channel.service].linkCard ? limit : limit - LINK_ALLOWANCE
+  const limits = SERVICE_LIMITS[channel.service]
+  return limits.linkCard || limits.noLink ? limit : limit - LINK_ALLOWANCE
 }
 
 /** What the writer aims for: well under the limit, since the models overshoot a target by about a tenth. */
@@ -81,7 +90,8 @@ export function targetFor(channel: TargetChannel, playbook: Playbook): number {
 
 /** Adds the story's link after the text on channels that have no link card, unless it is there. */
 export function withLink(post: PostDraft, channel: TargetChannel): PostDraft {
-  if (SERVICE_LIMITS[channel.service].linkCard) return post
+  if (SERVICE_LIMITS[channel.service].linkCard || SERVICE_LIMITS[channel.service].noLink)
+    return post
   const parts = [post.text, ...(post.thread ?? [])]
   if (parts.some((p) => p.includes(post.storyUrl))) return post
   if (post.thread?.length)
@@ -170,7 +180,11 @@ export function writeUserMessage(
     const bits = [
       `- channelId ${c.channelId}: ${SERVICE_NAMES[c.service]} (${c.name}). Your text may be ${textLimitFor(c, playbook)} characters at most; aim for ${targetFor(c, playbook)}.`,
       limits.threads && format?.thread ? 'Threads allowed.' : 'No threads.',
-      limits.linkCard ? 'Shows a link card.' : 'No link card; the link is added after your text.',
+      limits.noLink
+        ? 'Posted under an image of the headline. Links do not work here, so never include one; name the source in the text.'
+        : limits.linkCard
+          ? 'Shows a link card.'
+          : 'No link card; the link is added after your text.',
     ]
     if (format?.style) bits.push(`Style: ${format.style}`)
     if (format?.linkBack) bits.push(`Link: ${format.linkBack}`)
@@ -350,6 +364,15 @@ export function checkPost(
   if (strayUrl)
     return { ok: false, post, reason: `It links to ${strayUrl}, which is not the story's link.` }
   if (post.linkAttachment && !limits.linkCard) post = { ...post, linkAttachment: null }
+  // A link in an Instagram caption is dead text, so the story's own link is taken out.
+  if (limits.noLink && /https?:\/\//.test(post.text))
+    post = {
+      ...post,
+      text: post.text
+        .replace(URL_PATTERN, '')
+        .replace(/[ \t]+\n/g, '\n')
+        .trim(),
+    }
   if (post.linkAttachment && post.linkAttachment.url !== post.storyUrl)
     post = { ...post, linkAttachment: { ...post.linkAttachment, url: post.storyUrl } }
   if (playbook.voice.hashtags === 'none' && /(^|\s)#\w/.test(parts.join(' ')))

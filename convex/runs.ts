@@ -1435,6 +1435,8 @@ export const execute = internalAction({
         try {
           const created = await createBufferPost(ctx, user._id, {
             channelId: channel.channelId,
+            organizationId: row.organizationId,
+            storyId: story._id,
             service: channel.service,
             text: checked.post.text,
             thread: checked.post.thread ?? undefined,
@@ -1705,6 +1707,8 @@ export const sendHeld = internalAction({
         if (!(await ctx.runMutation(internal.runs.claimHeld, { postId: post._id }))) continue
         const created = await createBufferPost(ctx, automation.userId, {
           channelId: post.channelId,
+          organizationId: row.organizationId,
+          storyId: post.storyId,
           service: post.service,
           text: post.text,
           thread: post.thread,

@@ -4605,3 +4605,14 @@ a.app-week-count:hover {
 .app-working .flow-spinner {
   margin-top: calc((1lh - 16px) / 2);
 }
+
+/* The headline card under an Instagram caption, at a quarter of its real size. */
+.run-post-card {
+  display: block;
+  width: 270px;
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0;
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+}
