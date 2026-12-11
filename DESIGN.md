@@ -172,7 +172,7 @@ A near-neutral paper palette with one green ink; colour carries meaning (kept, i
 ### Primary
 
 - **Pine** (#0f6e56; dark #5cc9a8): the one accent. Primary buttons, links, focus rings, the wordmark's mark and "let", the In Buffer count, draft card borders and labels, the featured plan's border, the FAQ disclosure marker.
-- **Pine Tint** (#e3f0eb; dark #16302a): the quiet fill behind pine content: channel chips, selected and hovered launch panels.
+- **Pine Tint** (#e3f0eb; dark #16302a): the quiet fill behind pine content: selected and hovered launch panels.
 - **On Pine** (#f4f4f1; dark #121614): text and icons on pine fills.
 
 ### Tertiary
