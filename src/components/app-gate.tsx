@@ -11,7 +11,7 @@ import { channelProblem, serviceName } from '../lib/format'
 import { registerServiceWorker } from '../lib/service-worker'
 import { BusyLabel } from './busy-label'
 import { setLeaving, useLeaving } from '../lib/leaving'
-import { FeedbackProvider, SendFeedbackButton } from './feedback'
+import { FeedbackInvite, FeedbackProvider } from './feedback'
 import { SigningInLoader } from './signing-in'
 
 const CONVEX_URL = import.meta.env.VITE_CONVEX_URL as string | undefined
@@ -330,9 +330,6 @@ function AppShell({
               <NavIcon kind="settings" />
               Settings
             </Link>
-            <SendFeedbackButton className="app-nav-button">
-              <NavIcon kind="feedback" />
-            </SendFeedbackButton>
           </nav>
           {automations && automations.length ? (
             <div className="app-side-group">
@@ -392,6 +389,7 @@ function AppShell({
               </Link>
             </div>
           ) : null}
+          <FeedbackInvite />
           <div className="app-side-account">
             <div className="app-side-who">
               <Avatar src={image} size={36}>

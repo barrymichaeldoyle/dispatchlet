@@ -330,6 +330,70 @@ export const sendRunsUsedUp = internalAction({
   },
 })
 
+const FEEDBACK_SUBJECTS: Record<string, string> = {
+  done: 'What you asked for is in Dispatchlet',
+  planned: 'Your feedback is planned',
+  reviewing: 'I’m looking into your feedback',
+  declined: 'About your Dispatchlet feedback',
+  new: 'About your Dispatchlet feedback',
+}
+
+/** To someone whose feedback the owner answered: what they said, the answer, any thanks runs. */
+export function feedbackAnswerMessage(
+  to: string,
+  item: { category: string; message: string; status: string; reply: string | null },
+  addedRuns: number,
+): Message {
+  const url = `${APP}?feedback=1`
+  const subject =
+    item.status === 'done' && item.category === 'bug'
+      ? 'The problem you reported is fixed'
+      : (FEEDBACK_SUBJECTS[item.status] ?? FEEDBACK_SUBJECTS.new)
+  const quote = item.message.length > 400 ? `${item.message.slice(0, 400)}…` : item.message
+  const gift = addedRuns
+    ? `As thanks, I’ve added ${addedRuns} free ${addedRuns === 1 ? 'run' : 'runs'} to your account. They are used after your other runs and don’t expire.`
+    : null
+  const reason = 'You got this because you sent feedback from Dispatchlet.'
+  return {
+    from: FROM,
+    to,
+    subject,
+    text: [
+      `You wrote:\n"${quote}"`,
+      item.reply,
+      gift,
+      `See all your feedback: ${url}`,
+      'Barry',
+      `${reason}\nPrivacy policy: https://dispatchlet.com/privacy`,
+    ]
+      .filter(Boolean)
+      .join('\n\n')
+      .concat('\n'),
+    html: html(
+      [
+        `You wrote:<br><span style="${MUTED}">“${escapeHtml(quote).replaceAll('\n', '<br>')}”</span>`,
+        ...(item.reply ? [escapeHtml(item.reply).replaceAll('\n', '<br>')] : []),
+        ...(gift ? [escapeHtml(gift)] : []),
+        `<a href="${url}" style="${LINK}">See all your feedback</a>`,
+        'Barry',
+      ],
+      `${escapeHtml(reason)} Read the ${PRIVACY}.`,
+    ),
+    headers: {},
+  }
+}
+
+export const sendFeedbackAnswer = internalAction({
+  args: { feedbackId: v.id('feedback'), addedRuns: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { feedbackId, addedRuns }) => {
+    const item = await ctx.runQuery(internal.feedback.forAnswerEmail, { feedbackId })
+    if (!item) return null
+    await resend('/emails', feedbackAnswerMessage(item.email, item, addedRuns))
+    return null
+  },
+})
+
 /** To the owner, for things that need a person: the spend cap, mostly. */
 export const sendOwnerNote = internalAction({
   args: { subject: v.string(), body: v.string() },

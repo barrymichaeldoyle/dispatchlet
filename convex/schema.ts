@@ -140,6 +140,15 @@ export default defineSchema({
     planRunsUsed: v.optional(v.number()),
     planDryRunsUsed: v.optional(v.number()),
     planWindowStart: v.optional(v.number()),
+    /**
+     * Runs given as thanks (feedback that shipped), spent only once the free or plan runs for the
+     * month are gone. Never resets.
+     */
+    bonusRuns: v.optional(v.number()),
+    /** When the person last opened the feedback form, so replies since then show as new. */
+    feedbackSeenAt: v.optional(v.number()),
+    /** Set when the person answers or dismisses the one-time "how did it go" ask on home. */
+    feedbackAskedAt: v.optional(v.number()),
   })
     .index('email', ['email'])
     .index('phone', ['phone'])
@@ -350,7 +359,14 @@ export default defineSchema({
       v.literal('done'),
       v.literal('declined'),
     ),
+    /** The owner's private triage note. Never shown to the person. */
     note: v.optional(v.string()),
+    /** The owner's answer, shown to the person in the app and sent by email. */
+    reply: v.optional(v.string()),
+    /** Runs given as thanks for this feedback, added to the person's bonus runs once. */
+    giftRuns: v.optional(v.number()),
+    /** When the owner last answered, so the person sees it as new. */
+    answeredAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
@@ -398,6 +414,8 @@ export default defineSchema({
     freeRun: v.optional(v.boolean()),
     /** With freeRun: the run came out of the paid plan's monthly runs, not the free ones. */
     planRun: v.optional(v.boolean()),
+    /** With freeRun: the run came out of the bonus runs, once the month's runs were gone. */
+    bonusRun: v.optional(v.boolean()),
   })
     .index('by_user', ['userId'])
     /** Every automation's run has its user (runs.start), so home reads the week in one query. */

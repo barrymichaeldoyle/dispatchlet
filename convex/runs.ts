@@ -79,6 +79,7 @@ import { canonicalUrl, duplicateOf } from './lib/dedupe'
 import { hostOfUrl, limitReason, SOURCE_FAILURES, toolNote, type ToolEvent } from './lib/runLog'
 import {
   allowanceFor,
+  bonusRunsOf,
   cardsAllowed,
   globalDailyCapUsd,
   outOfRunsMessage,
@@ -322,7 +323,15 @@ async function beginRun(
     }
     return null
   }
-  if (allowance.plan && !allowance.ownKey) {
+  // Bonus runs are spent only once the month's free or plan runs are gone.
+  const fromBonus =
+    !allowance.ownKey &&
+    kind !== 'dry' &&
+    (allowance.runsLeft ?? 0) <= bonusRunsOf(user) &&
+    bonusRunsOf(user) > 0
+  if (fromBonus) {
+    await ctx.db.patch(user._id, { bonusRuns: bonusRunsOf(user) - 1 })
+  } else if (allowance.plan && !allowance.ownKey) {
     const used = planUsage(user, now)
     await ctx.db.patch(user._id, {
       planWindowStart: used.window,
@@ -356,7 +365,8 @@ async function beginRun(
     startedBy: from.startedBy,
     hint: from.hint,
     freeRun: allowance.ownKey ? undefined : true,
-    planRun: allowance.plan && !allowance.ownKey ? true : undefined,
+    planRun: allowance.plan && !allowance.ownKey && !fromBonus ? true : undefined,
+    bonusRun: fromBonus ? true : undefined,
   })
   await ctx.db.patch(automation._id, { lastRunAt: now, updatedAt: now })
   await ctx.scheduler.runAfter(0, internal.runs.execute, { runId })
@@ -2209,7 +2219,9 @@ export const refundFreeRun = internalMutation({
     const run = await ctx.db.get(runId)
     if (!run?.freeRun || !run.userId) return null
     const user = await ctx.db.get(run.userId)
-    if (user && run.planRun) {
+    if (user && run.bonusRun) {
+      await ctx.db.patch(user._id, { bonusRuns: bonusRunsOf(user) + 1 })
+    } else if (user && run.planRun) {
       // Only into the month the run came out of: a new month already starts from nothing.
       const used = planUsage(user)
       if (user.planWindowStart === used.window && run.startedAt >= used.window)
@@ -2227,7 +2239,7 @@ export const refundFreeRun = internalMutation({
           : { freeRunsUsed: Math.max(0, (user.freeRunsUsed ?? 0) - 1) },
       )
     }
-    await ctx.db.patch(runId, { freeRun: undefined, planRun: undefined })
+    await ctx.db.patch(runId, { freeRun: undefined, planRun: undefined, bonusRun: undefined })
     return null
   },
 })

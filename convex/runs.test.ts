@@ -368,6 +368,41 @@ describe('failures on the AI side', () => {
     const user = await t.run((ctx) => ctx.db.get(userId))
     expect(user?.freeDryRunsUsed).toBe(1)
   })
+
+  it('gives a bonus run back to the bonus runs, once', async () => {
+    const t = convexTest(schema, modules)
+    const { runId, userId } = await t.run(async (ctx) => {
+      const owner = await ctx.db.insert('users', {
+        email: 'a@example.com',
+        freeRunsUsed: 10,
+        bonusRuns: 4,
+      })
+      const failed = await ctx.db.insert('runs', {
+        userId: owner,
+        kind: 'manual',
+        status: 'failed',
+        startedAt: 0,
+        steps: [],
+        usage: {
+          inputTokens: 0,
+          outputTokens: 0,
+          cacheWriteTokens: 0,
+          cacheReadTokens: 0,
+          webSearches: 0,
+          webFetches: 0,
+        },
+        costUsd: 0,
+        freeRun: true,
+        bonusRun: true,
+      })
+      return { runId: failed, userId: owner }
+    })
+    await t.mutation(internal.runs.refundFreeRun, { runId })
+    await t.mutation(internal.runs.refundFreeRun, { runId })
+    const user = await t.run((ctx) => ctx.db.get(userId))
+    expect(user?.bonusRuns).toBe(5)
+    expect(user?.freeRunsUsed).toBe(10)
+  })
 })
 
 describe('spreading scheduled runs', () => {

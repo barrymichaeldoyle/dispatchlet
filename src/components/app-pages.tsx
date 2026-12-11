@@ -34,6 +34,7 @@ import {
 import { BusyLabel } from './busy-label'
 import { Plan } from './app-plan'
 import { ConfirmDialog } from './confirm-dialog'
+import { FeedbackAsk } from './feedback'
 import { setLeaving } from '../lib/leaving'
 import { getPreference, setTheme, subscribeTheme, type ThemePreference } from '../lib/theme'
 
@@ -177,6 +178,7 @@ export function AppHome() {
           New automation
         </Link>
       </div>
+      <FeedbackAsk />
       <dl className="app-stats">
         <div>
           <dt>Posts this week</dt>

@@ -203,3 +203,51 @@ describe('feedback', () => {
     expect(await t.query(internal.feedback.triage, {})).toEqual([])
   })
 })
+
+describe('feedback answers', () => {
+  it('shows the answer as new, gives thanks runs once and emails the person', async () => {
+    const t = convexTest(schema, modules)
+    const { as, userId } = await person(t, 'a@example.com')
+    const { id } = await as.mutation(api.feedback.submit, idea('r1'))
+    expect(await as.query(api.feedback.prompts, {})).toEqual({ unread: 0, ask: false })
+
+    const first = await t.mutation(internal.feedback.answer, {
+      id,
+      status: 'done',
+      reply: 'Weekly batches are live.',
+      giftRuns: 20,
+      email: false,
+    })
+    expect(first).toEqual({ bonusRuns: 20, emailed: false })
+    // Answering again tops up to the new figure; it never gives the same runs twice.
+    await t.mutation(internal.feedback.answer, { id, status: 'done', giftRuns: 25, email: false })
+    const user = await t.run((ctx) => ctx.db.get(userId))
+    expect(user?.bonusRuns).toBe(25)
+
+    expect((await as.query(api.feedback.prompts, {})).unread).toBe(1)
+    const [item] = await as.query(api.feedback.mine, {})
+    expect(item).toMatchObject({
+      status: 'done',
+      reply: 'Weekly batches are live.',
+      giftRuns: 25,
+      unread: true,
+    })
+    vi.advanceTimersByTime(1_000)
+    await as.mutation(api.feedback.markSeen, {})
+    expect((await as.query(api.feedback.prompts, {})).unread).toBe(0)
+  })
+
+  it('asks once after the first post, until answered or dismissed', async () => {
+    const t = convexTest(schema, modules)
+    const { as, userId } = await person(t, 'a@example.com')
+    await t.run((ctx) => ctx.db.patch(userId, { firstPostAt: Date.now() }))
+    expect((await as.query(api.feedback.prompts, {})).ask).toBe(true)
+    await as.mutation(api.feedback.dismissAsk, {})
+    expect((await as.query(api.feedback.prompts, {})).ask).toBe(false)
+
+    const other = await person(t, 'b@example.com')
+    await t.run((ctx) => ctx.db.patch(other.userId, { firstPostAt: Date.now() }))
+    await other.as.mutation(api.feedback.submit, idea('r1'))
+    expect((await other.as.query(api.feedback.prompts, {})).ask).toBe(false)
+  })
+})

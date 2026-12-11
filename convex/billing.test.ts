@@ -22,6 +22,18 @@ async function sign(body: string, secret: string, ts: number) {
   return `ts=${ts};h1=${hex}`
 }
 
+describe('bonus runs', () => {
+  it('adds to the free and plan runs, and never to dry runs', () => {
+    expect(allowanceFor({ freeRunsUsed: 10, bonusRuns: 20 })).toMatchObject({
+      runsLeft: 20,
+      runsAllowed: 30,
+      dryRunsLeft: 3,
+    })
+    expect(allowanceFor({ freeRunsUsed: 4, bonusRuns: 5 }).runsLeft).toBe(11)
+    expect(allowanceFor({ anthropicKeyEnc: 'k', bonusRuns: 5 }).runsLeft).toBeNull()
+  })
+})
+
 describe('the Paddle signature', () => {
   it('accepts a fresh, correct signature and refuses anything else', async () => {
     const now = Date.UTC(2026, 11, 8)

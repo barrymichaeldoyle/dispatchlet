@@ -14,6 +14,7 @@ import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { errorText } from '../lib/format'
 import { BusyLabel } from './busy-label'
+import { NavIcon } from './nav-icons'
 import { useDialogExit } from '../lib/use-dialog-exit'
 
 type Category = 'bug' | 'idea' | 'general'
@@ -41,7 +42,10 @@ export function useFeedback() {
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   // Each opening is a fresh form; the key resets its state and request ID.
-  const [form, setForm] = useState<{ key: number; prefill: FeedbackPrefill } | null>(null)
+  // The answer email links to ?feedback=1, which opens the form with the person's answers.
+  const [form, setForm] = useState<{ key: number; prefill: FeedbackPrefill } | null>(() =>
+    new URLSearchParams(window.location.search).has('feedback') ? { key: 0, prefill: {} } : null,
+  )
   const returnFocus = useRef<HTMLElement | null>(null)
   const open = useCallback((prefill: FeedbackPrefill = {}) => {
     returnFocus.current = document.activeElement as HTMLElement | null
@@ -51,6 +55,12 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     setForm(null)
     requestAnimationFrame(() => returnFocus.current?.focus())
   }, [])
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (!url.searchParams.has('feedback')) return
+    url.searchParams.delete('feedback')
+    window.history.replaceState(window.history.state, '', url)
+  }, [])
   return (
     <FeedbackContext.Provider value={open}>
       {children}
@@ -59,20 +69,125 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   )
 }
 
-export function SendFeedbackButton({
-  className,
-  children,
-}: {
-  className?: string
-  /** Shown before the label, such as an icon. */
-  children?: ReactNode
-}) {
+/**
+ * The side bar's invitation to write in: more than a link, so it is noticed, and it carries a
+ * count when Barry has answered something the person sent.
+ */
+export function FeedbackInvite() {
   const open = useFeedback()
+  const prompts = useQuery(api.feedback.prompts)
+  const unread = prompts?.unread ?? 0
   return (
-    <button type="button" className={className ?? 'app-link'} onClick={() => open()}>
-      {children}
-      Send feedback
+    <button
+      type="button"
+      className="app-feedback-invite"
+      data-unread={unread > 0 || undefined}
+      onClick={() => open()}
+    >
+      <span className="app-feedback-invite-head">
+        <NavIcon kind="feedback" />
+        <span className="app-feedback-invite-title">
+          {unread ? 'Barry replied' : 'Shape Dispatchlet'}
+        </span>
+        {unread ? (
+          <span className="app-feedback-invite-count tabular">
+            {unread}
+            <span className="visually-hidden"> new {unread === 1 ? 'reply' : 'replies'}</span>
+          </span>
+        ) : null}
+      </span>
+      <span className="app-feedback-invite-text">
+        {unread
+          ? 'See what happened to your feedback.'
+          : 'Tell me what to build or fix next. Ideas that ship earn you free runs.'}
+      </span>
     </button>
+  )
+}
+
+/** Asked once on home, after the first post reaches Buffer. */
+export function FeedbackAsk() {
+  const open = useFeedback()
+  const prompts = useQuery(api.feedback.prompts)
+  const dismiss = useMutation(api.feedback.dismissAsk)
+  if (!prompts?.ask) return null
+  return (
+    <section className="app-feedback-ask" aria-labelledby="feedback-ask">
+      <div>
+        <h2 id="feedback-ask">Your first post is out. How did it go?</h2>
+        <p className="app-muted">
+          A line about what worked or what got in the way helps me decide what to build next. Ideas
+          that ship earn you free runs.
+        </p>
+      </div>
+      <div className="app-gate-actions">
+        <button type="button" className="app-gate-secondary" onClick={() => void dismiss()}>
+          Not now
+        </button>
+        <button type="button" className="app-gate-primary" onClick={() => open()}>
+          Tell me
+        </button>
+      </div>
+    </section>
+  )
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  new: 'Received',
+  reviewing: 'Looking into it',
+  planned: 'Planned',
+  done: 'Shipped',
+  declined: 'Not planned',
+}
+
+/** What the person sent before, with Barry's answers. Opening the form marks them seen. */
+function YourFeedback() {
+  const items = useQuery(api.feedback.mine)
+  const markSeen = useMutation(api.feedback.markSeen)
+  const headingId = useId()
+  // Which answers were new when the form opened: they stay marked after they are seen.
+  const [fresh, setFresh] = useState<Set<string> | null>(null)
+  if (items && !fresh) setFresh(new Set(items.filter((i) => i.unread).map((i) => i.id)))
+  const anyFresh = Boolean(fresh?.size)
+  useEffect(() => {
+    if (anyFresh) void markSeen()
+  }, [anyFresh, markSeen])
+  if (!items?.length) return null
+  return (
+    <section className="app-feedback-history" aria-labelledby={headingId}>
+      <h3 id={headingId}>Your feedback</h3>
+      <ol>
+        {items.map((item) => (
+          <li key={item.id} data-status={item.status} data-fresh={fresh?.has(item.id) || undefined}>
+            <p className="app-feedback-history-meta">
+              {fresh?.has(item.id) ? <span className="app-feedback-new">New</span> : null}
+              <span className="app-feedback-status">
+                {item.status === 'done' && item.category === 'bug'
+                  ? 'Fixed'
+                  : STATUS_LABELS[item.status]}
+              </span>
+              <span className="app-muted">
+                {new Date(item.createdAt).toLocaleDateString('en-GB', {
+                  day: 'numeric',
+                  month: 'short',
+                })}
+              </span>
+            </p>
+            <p className="app-feedback-history-message">{item.message}</p>
+            {item.reply ? (
+              <p className="app-feedback-reply">
+                <strong>Barry:</strong> {item.reply}
+              </p>
+            ) : null}
+            {item.giftRuns ? (
+              <p className="app-feedback-gift">
+                +{item.giftRuns} free {item.giftRuns === 1 ? 'run' : 'runs'} as thanks
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
 
@@ -149,7 +264,7 @@ function FeedbackDialog({ prefill, onClose }: { prefill: FeedbackPrefill; onClos
           <p role="status">
             {receipt.duplicate
               ? 'We already had this from you, so nothing new was sent.'
-              : 'Your feedback is saved. We read every message.'}{' '}
+              : 'Your feedback is saved. I read every message, and answers show up here and by email.'}{' '}
             Reference <span className="tabular">{receipt.id.slice(-8)}</span>.
           </p>
           <div className="app-gate-actions">
@@ -258,6 +373,7 @@ function FeedbackDialog({ prefill, onClose }: { prefill: FeedbackPrefill; onClos
           </div>
         </form>
       )}
+      {state === 'editing' && !prefill.assistant ? <YourFeedback /> : null}
     </dialog>
   )
 }

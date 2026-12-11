@@ -61,6 +61,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 const { AppHome } = await import('./app-pages')
+const { FeedbackProvider } = await import('./feedback')
 
 const HOUR = 3_600_000
 // 11 Nov 2026, 18:00 UTC.
@@ -152,7 +153,11 @@ function dashboard(over: Record<string, unknown> = {}) {
 function show({ data = dashboard(), user = viewer() } = {}) {
   queries.set('users:viewer', user)
   queries.set('automations:dashboard', data)
-  return render(<AppHome />)
+  return render(
+    <FeedbackProvider>
+      <AppHome />
+    </FeedbackProvider>,
+  )
 }
 
 beforeEach(() => {
@@ -457,5 +462,16 @@ describe('an automation row', () => {
       }),
     })
     expect(screen.getByText('Research returned nothing usable.')).toBeTruthy()
+  })
+})
+
+describe('the feedback ask', () => {
+  it('asks once after the first post and can be put off', async () => {
+    queries.set('feedback:prompts', { unread: 0, ask: true })
+    show()
+    expect(screen.getByRole('heading', { name: /first post is out/ })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Not now' }))
+    expect(spyFor('feedback:dismissAsk')).toHaveBeenCalled()
+    queries.delete('feedback:prompts')
   })
 })

@@ -1,3 +1,4 @@
+import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import type { Doc, Id } from './_generated/dataModel'
 import {
@@ -7,6 +8,7 @@ import {
   query,
   type MutationCtx,
 } from './_generated/server'
+import { internal } from './_generated/api'
 import { automationOf, viewerId } from './automations'
 
 export const FEEDBACK_LIMITS = {
@@ -109,6 +111,10 @@ export const submit = mutation({
         'You have sent a lot of feedback today, thank you. Please try again tomorrow.',
       )
 
+    // Any feedback answers the one-time ask on home.
+    const user = await ctx.db.get(userId)
+    if (user && !user.feedbackAskedAt) await ctx.db.patch(userId, { feedbackAskedAt: now })
+
     const id = await ctx.db.insert('feedback', {
       userId,
       requestId: args.requestId,
@@ -132,6 +138,7 @@ export const mine = query({
   args: {},
   handler: async (ctx) => {
     const userId = await viewerId(ctx)
+    const seen = (await ctx.db.get(userId))?.feedbackSeenAt ?? 0
     const rows = await ctx.db
       .query('feedback')
       .withIndex('by_user', (q) => q.eq('userId', userId))
@@ -143,8 +150,60 @@ export const mine = query({
       message: row.message,
       automationName: row.automationName ?? null,
       status: row.status,
+      reply: row.reply ?? null,
+      giftRuns: row.giftRuns ?? null,
+      answeredAt: row.answeredAt ?? null,
+      /** Answered since the person last opened the form. */
+      unread: (row.answeredAt ?? 0) > seen,
       createdAt: row.createdAt,
     }))
+  },
+})
+
+/**
+ * What the side bar and home need: how many answers the person has not seen yet, and whether to
+ * ask how their first post went (once, after it reaches Buffer, unless they already wrote in).
+ */
+export const prompts = query({
+  args: {},
+  returns: v.object({ unread: v.number(), ask: v.boolean() }),
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx)
+    const user = userId ? await ctx.db.get(userId) : null
+    if (!user) return { unread: 0, ask: false }
+    const seen = user.feedbackSeenAt ?? 0
+    const rows = await ctx.db
+      .query('feedback')
+      .withIndex('by_user', (q) => q.eq('userId', user._id))
+      .order('desc')
+      .take(20)
+    return {
+      unread: rows.filter((row) => (row.answeredAt ?? 0) > seen).length,
+      ask: Boolean(user.firstPostAt) && !user.feedbackAskedAt,
+    }
+  },
+})
+
+/** Opening the form shows every answer, so they stop counting as new. */
+export const markSeen = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const userId = await viewerId(ctx)
+    await ctx.db.patch(userId, { feedbackSeenAt: Date.now() })
+    return null
+  },
+})
+
+/** "Not now" on the home ask: it is asked once only. */
+export const dismissAsk = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const userId = await viewerId(ctx)
+    const user = await ctx.db.get(userId)
+    if (user && !user.feedbackAskedAt) await ctx.db.patch(userId, { feedbackAskedAt: Date.now() })
+    return null
   },
 })
 
@@ -184,6 +243,70 @@ export const setStatus = internalMutation({
       updatedAt: Date.now(),
     })
     return null
+  },
+})
+
+export const FEEDBACK_GIFT_MAX_RUNS = 200
+
+/**
+ * Owner answer: sets the status, shows the reply in the person's app, gives thanks runs and
+ * emails them. Runs are given once per feedback; answering again only tops up to the new figure.
+ * `npx convex run --prod feedback:answer '{"id":"…","status":"done","reply":"Shipped today.","giftRuns":20}'`
+ */
+export const answer = internalMutation({
+  args: {
+    id: v.id('feedback'),
+    status,
+    reply: v.optional(v.string()),
+    giftRuns: v.optional(v.number()),
+    /** Set false to answer quietly, without an email. */
+    email: v.optional(v.boolean()),
+  },
+  returns: v.object({ bonusRuns: v.number(), emailed: v.boolean() }),
+  handler: async (ctx, args) => {
+    const row = await ctx.db.get(args.id)
+    if (!row) throw new ConvexError('Feedback not found')
+    const reply = args.reply?.trim().slice(0, 2_000) || row.reply
+    const wanted = Math.floor(args.giftRuns ?? row.giftRuns ?? 0)
+    if (wanted < 0 || wanted > FEEDBACK_GIFT_MAX_RUNS)
+      throw new ConvexError(`Give 0–${FEEDBACK_GIFT_MAX_RUNS} runs.`)
+    const added = Math.max(0, wanted - (row.giftRuns ?? 0))
+    const user = await ctx.db.get(row.userId)
+    if (!user) throw new ConvexError('That person no longer has an account')
+    const bonusRuns = (user.bonusRuns ?? 0) + added
+    if (added) await ctx.db.patch(user._id, { bonusRuns })
+    const now = Date.now()
+    await ctx.db.patch(row._id, {
+      status: args.status,
+      reply,
+      giftRuns: wanted || undefined,
+      answeredAt: now,
+      updatedAt: now,
+    })
+    const emailed = args.email !== false && Boolean(user.email)
+    if (emailed)
+      await ctx.scheduler.runAfter(0, internal.email.sendFeedbackAnswer, {
+        feedbackId: row._id,
+        addedRuns: added,
+      })
+    return { bonusRuns, emailed }
+  },
+})
+
+/** What the answer email needs. */
+export const forAnswerEmail = internalQuery({
+  args: { feedbackId: v.id('feedback') },
+  handler: async (ctx, { feedbackId }) => {
+    const row = await ctx.db.get(feedbackId)
+    const user = row ? await ctx.db.get(row.userId) : null
+    if (!row || !user?.email) return null
+    return {
+      email: user.email,
+      category: row.category,
+      message: row.message,
+      status: row.status,
+      reply: row.reply ?? null,
+    }
   },
 })
 

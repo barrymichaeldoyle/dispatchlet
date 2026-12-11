@@ -26,6 +26,12 @@ type AllowanceUser = {
   planRunsUsed?: number
   planDryRunsUsed?: number
   planWindowStart?: number
+  bonusRuns?: number
+}
+
+/** Runs given as thanks, spent after the free or plan runs; they count toward runsLeft. */
+export function bonusRunsOf(user: AllowanceUser): number {
+  return Math.max(0, Math.floor(user.bonusRuns ?? 0))
 }
 
 const DAY_MS = 86_400_000
@@ -103,22 +109,23 @@ export function allowanceFor(user: AllowanceUser, now = Date.now()): Allowance {
       dryRunsLeft: null,
       runsAllowed: 0,
     }
+  const bonus = bonusRunsOf(user)
   if (hasLivePlan(user, now)) {
     const used = planUsage(user, now)
     return {
       ownKey: false,
       plan: true,
-      runsLeft: Math.max(0, planRunsPerMonth() - used.runsUsed),
+      runsLeft: Math.max(0, planRunsPerMonth() - used.runsUsed) + bonus,
       dryRunsLeft: Math.max(0, planDryRunsPerMonth() - used.dryRunsUsed),
-      runsAllowed: planRunsPerMonth(),
+      runsAllowed: planRunsPerMonth() + bonus,
     }
   }
   return {
     ownKey: false,
     plan: false,
-    runsLeft: Math.max(0, freeRunsPerUser() - (user.freeRunsUsed ?? 0)),
+    runsLeft: Math.max(0, freeRunsPerUser() - (user.freeRunsUsed ?? 0)) + bonus,
     dryRunsLeft: Math.max(0, num('FREE_DRY_RUNS_PER_USER', 3) - (user.freeDryRunsUsed ?? 0)),
-    runsAllowed: freeRunsPerUser(),
+    runsAllowed: freeRunsPerUser() + bonus,
   }
 }
 

@@ -2695,37 +2695,200 @@
   justify-items: start;
 }
 
-/* Feedback: a nav entry that looks like its sibling links, and the form in a dialog. */
-.app-nav-button {
-  padding: 0;
-  border: 0;
-  background: none;
+/* Feedback: an invitation card at the foot of the side bar, and the form in a dialog. */
+.app-feedback-invite {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--color-pine) 22%, transparent);
+  border-radius: 10px;
+  background: var(--color-tint);
+  color: var(--color-ink);
   font: inherit;
+  text-align: start;
   cursor: pointer;
+  transition:
+    border-color 120ms ease-out,
+    transform 120ms ease-out;
 }
 
-.app-nav .app-nav-button {
-  padding: 4px 0;
+.app-feedback-invite:hover {
+  border-color: var(--color-pine);
+}
+
+.app-feedback-invite:active {
+  transform: translateY(1px);
+}
+
+.app-feedback-invite + .app-side-account {
+  margin-top: 0;
+}
+
+.app-feedback-invite-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-feedback-invite .app-nav-icon {
+  color: var(--color-pine);
+}
+
+.app-feedback-invite-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-pine);
+}
+
+.app-feedback-invite-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-pine);
+  color: var(--color-on-pine);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-feedback-invite[data-unread] .app-feedback-invite-count {
+    animation: app-feedback-ping 2.4s ease-out 3;
+  }
+}
+
+@keyframes app-feedback-ping {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-pine) 45%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+.app-feedback-invite-text {
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--color-muted);
 }
 
-.app-nav .app-nav-button:hover {
-  color: var(--color-ink);
+/* Asked once on home after the first post. */
+.app-feedback-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin: 0 0 24px;
+  padding: 16px 20px;
+  border: 1px solid color-mix(in srgb, var(--color-pine) 22%, transparent);
+  border-radius: var(--radius-card);
+  background: var(--color-tint);
 }
 
-.app-side-nav .app-nav-button {
+.app-feedback-ask h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.app-feedback-ask p {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 14px;
+}
+
+.app-feedback-ask .app-gate-actions {
+  margin: 0;
+}
+
+/* The person's earlier feedback and Barry's answers, under the form. */
+.app-feedback-history {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-rule);
+}
+
+.app-feedback-history h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+
+.app-feedback-history ol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-feedback-history li {
+  padding: 10px 12px;
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.app-feedback-history li[data-fresh] {
+  border-color: var(--color-pine);
+}
+
+.app-feedback-history p {
+  margin: 0;
+}
+
+.app-feedback-history .app-feedback-history-meta {
   display: flex;
   align-items: center;
-  min-height: 36px;
-  padding: 0 10px;
-  margin: 0 -10px;
-  color: var(--color-ink);
-  font-size: 15px;
-  text-align: start;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 12px;
 }
 
-.app-side-nav .app-nav-button:hover {
-  background: var(--color-card);
+.app-feedback-status {
+  font-weight: 600;
+}
+
+.app-feedback-history li[data-status='done'] .app-feedback-status,
+.app-feedback-history li[data-status='planned'] .app-feedback-status {
+  color: var(--color-pine);
+}
+
+.app-feedback-new {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--color-pine);
+  color: var(--color-on-pine);
+  font-weight: 600;
+}
+
+.app-feedback-history-message {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: pre-wrap;
+}
+
+.app-feedback-history .app-feedback-reply {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--color-tint);
+  white-space: pre-wrap;
+}
+
+.app-feedback-history .app-feedback-gift {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-pine);
 }
 
 .app-feedback-dialog {
@@ -2989,8 +3152,7 @@
 }
 
 /* Side navigation icons and Buffer profile pictures. */
-.app-side-nav a,
-.app-side-nav .app-nav-button {
+.app-side-nav a {
   justify-content: flex-start;
   gap: 10px;
 }
@@ -3001,7 +3163,6 @@
 }
 
 .app-side-nav a:hover .app-nav-icon,
-.app-side-nav .app-nav-button:hover .app-nav-icon,
 .app-side-nav a[aria-current='page'] .app-nav-icon {
   color: inherit;
 }
@@ -3318,14 +3479,12 @@
 
 /* Side bar: the current page as a fill with a bar, a focus ring that hugs it, status as a dot. */
 .app-side-nav a,
-.app-side-nav .app-nav-button,
 .app-side-group li a {
   position: relative;
   border-radius: var(--radius-control);
 }
 
 .app-side-nav a:focus-visible,
-.app-side-nav .app-nav-button:focus-visible,
 .app-side-group li a:focus-visible,
 .app-side-small:focus-visible {
   outline-offset: -2px;
@@ -3538,7 +3697,6 @@ a.app-week-count:hover {
   content: none;
 }
 .app-side-nav a,
-.app-side-nav .app-nav-button,
 .app-side-group li a {
   border-radius: 6px;
   transition:
@@ -3546,7 +3704,6 @@ a.app-week-count:hover {
     color 120ms ease-out;
 }
 .app-side-nav a:hover,
-.app-side-nav .app-nav-button:hover,
 .app-side-group li a:hover {
   background: color-mix(in srgb, var(--color-ink) 5%, transparent);
 }
