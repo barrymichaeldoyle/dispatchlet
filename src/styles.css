@@ -559,13 +559,40 @@ html {
   font: inherit;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+  /* The same thin chevron as the app's selects, sized down for the player. */
+  appearance: none;
+  padding-right: 22px;
+  background-image:
+    linear-gradient(
+      45deg,
+      transparent calc(50% - 0.75px),
+      var(--color-muted) calc(50% - 0.75px),
+      var(--color-muted) calc(50% + 0.75px),
+      transparent calc(50% + 0.75px)
+    ),
+    linear-gradient(
+      -45deg,
+      transparent calc(50% - 0.75px),
+      var(--color-muted) calc(50% - 0.75px),
+      var(--color-muted) calc(50% + 0.75px),
+      transparent calc(50% + 0.75px)
+    );
+  background-position:
+    right 13px center,
+    right 8px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
 }
 .flow-dialog .flow-speed {
   font-size: 14px;
 }
 .flow-dialog .flow-speed select {
   min-height: 44px;
-  padding-inline: 10px;
+  padding-inline: 10px 30px;
+  background-position:
+    right 18px center,
+    right 12px center;
+  background-size: 6px 6px;
 }
 /* The narrowest phones need the room for the controls; the status is still announced. */
 @media (max-width: 420px) {
@@ -578,7 +605,10 @@ html {
     white-space: nowrap;
   }
   .flow-dialog .flow-speed select {
-    padding-inline: 4px;
+    padding-inline: 6px 26px;
+    background-position:
+      right 14px center,
+      right 8px center;
   }
 }
 @media (max-width: 680px) {
