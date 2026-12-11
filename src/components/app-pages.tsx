@@ -2,7 +2,8 @@ import { SidebarPrivacySetting } from './sidebar-privacy-setting'
 import { PageSkeleton } from './page-skeleton'
 import { useAuthActions } from '@convex-dev/auth/react'
 import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
-import { useAction, useMutation, useQuery } from 'convex/react'
+import { useAction, useMutation } from 'convex/react'
+import { useQuery } from 'convex-helpers/react/cache'
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
@@ -1005,19 +1006,20 @@ export function AppSettings() {
     tabParam === 'developers' || (!tabParam && DEVELOPER_IDS.has(hash.replace('#', '')))
       ? 'developers'
       : 'general'
-  // Every section's data, asked for here too (Convex shares the subscriptions), so the page
-  // appears once, whole, instead of sections popping in and pushing each other down.
-  const sectionData = [
-    useQuery(api.buffer.myConnection),
-    useQuery(api.users.usage),
-    useQuery(api.push.config),
-    useQuery(api.tokens.list),
-    useQuery(api.webhooks.list),
-    useQuery(api.hooks.list),
-    useQuery(api.automations.list),
+  // Warm only the visible tab. General settings should not wait for developer-only data.
+  const generalData = [
+    useQuery(api.buffer.myConnection, tab === 'general' ? {} : 'skip'),
+    useQuery(api.users.usage, tab === 'general' ? {} : 'skip'),
+    useQuery(api.push.config, tab === 'general' ? {} : 'skip'),
   ]
-  if (!viewer || sectionData.some((value) => value === undefined))
-    return <PageSkeleton figures={false} />
+  const developerData = [
+    useQuery(api.tokens.list, tab === 'developers' ? {} : 'skip'),
+    useQuery(api.webhooks.list, tab === 'developers' ? {} : 'skip'),
+    useQuery(api.hooks.list, tab === 'developers' ? {} : 'skip'),
+    useQuery(api.automations.list, tab === 'developers' ? {} : 'skip'),
+  ]
+  const sectionData = tab === 'general' ? generalData : developerData
+  if (!viewer) return <PageSkeleton figures={false} />
   return (
     <>
       <h1>Settings</h1>
@@ -1045,7 +1047,9 @@ export function AppSettings() {
       <div className="settings-layout">
         <SettingsIndex sections={tab === 'developers' ? DEVELOPER_SECTIONS : generalSections} />
         <div className="settings-main">
-          {tab === 'developers' ? (
+          {sectionData.some((value) => value === undefined) ? (
+            <PageSkeleton figures={false} />
+          ) : tab === 'developers' ? (
             <>
               <p className="app-muted settings-intro">
                 For connecting Dispatchlet to your own tools: API tokens, AI assistants over MCP,

@@ -29,6 +29,11 @@ vi.mock('convex/react', async () => {
   }
 })
 
+vi.mock('convex-helpers/react/cache', async () => {
+  const { useQuery } = await import('convex/react')
+  return { useQuery }
+})
+
 vi.mock('@convex-dev/auth/react', () => ({
   useAuthActions: () => ({ signIn: vi.fn(), signOut: vi.fn() }),
 }))

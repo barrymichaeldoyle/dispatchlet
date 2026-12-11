@@ -1,4 +1,5 @@
-import { useAction, useQuery } from 'convex/react'
+import { useAction } from 'convex/react'
+import { useQuery } from 'convex-helpers/react/cache'
 import { useEffect, useId, useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { errorText } from '../lib/format'

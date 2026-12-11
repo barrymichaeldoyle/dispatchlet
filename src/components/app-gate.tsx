@@ -1,4 +1,4 @@
-import { ConvexQueryCacheProvider } from 'convex-helpers/react/cache'
+import { ConvexQueryCacheProvider, useQuery as useCachedQuery } from 'convex-helpers/react/cache'
 import { ConvexAuthProvider, useAuthActions } from '@convex-dev/auth/react'
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { ConvexReactClient, useConvexAuth, useMutation, useQuery } from 'convex/react'
@@ -98,8 +98,8 @@ function Gate() {
   return (
     <ConvexQueryCacheProvider
       key={viewer.bufferId ?? viewer.email}
-      expiration={120_000}
-      maxIdleEntries={20}
+      expiration={300_000}
+      maxIdleEntries={60}
     >
       <AppShell
         timezone={viewer.timezone}
@@ -260,8 +260,8 @@ function AppShell({
   hideSidebarEmail: boolean
 }) {
   const setTimezone = useMutation(api.users.setTimezone)
-  const automations = useQuery(api.automations.list)
-  const connection = useQuery(api.buffer.myConnection)
+  const automations = useCachedQuery(api.automations.list)
+  const connection = useCachedQuery(api.buffer.myConnection)
   useEffect(() => {
     if (timezone) return
     const detected = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -589,7 +589,7 @@ function GiftArt() {
 
 /** "Give a month, get a month": a present in the side bar, while the referral program is on. */
 function InviteCard() {
-  const invites = useQuery(api.referrals.mine)
+  const invites = useCachedQuery(api.referrals.mine)
   if (!invites?.enabled) return null
   return (
     <Link to="/app/settings" hash="invite" className="app-gift-card">

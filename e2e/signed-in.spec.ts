@@ -104,6 +104,51 @@ test('the week strip opens a day’s run, including the failed one', async ({ pa
   await expect(page).toHaveURL(/\/app\/a\/[^/?]+$/)
 })
 
+test('recent pages reopen from the live cache without a loading flash', async ({ page }) => {
+  await openSignedIn(page)
+  const nav = page.getByRole('navigation', { name: 'App', exact: true })
+  const automation = page.locator('.app-side-group').getByRole('link', { name: /F1 On This Day/ })
+  await automation.click()
+  await expect(page.getByRole('heading', { level: 1, name: 'F1 On This Day' })).toBeVisible()
+  await nav.getByRole('link', { name: 'Settings', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Privacy', exact: true })).toBeVisible()
+  // Freeze the connection after warming these pages. A return visit must work with retained
+  // subscriptions, rather than waiting for a round trip or briefly remounting a skeleton.
+  await page.evaluate(() => {
+    const state = { flashes: 0 }
+    Object.assign(window, { cacheNavigationTest: state })
+    const observer = new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes) {
+          if (
+            node instanceof Element &&
+            (node.matches('.app-skeleton') || node.querySelector('.app-skeleton'))
+          )
+            state.flashes += 1
+        }
+    })
+    observer.observe(document.querySelector('#main-content')!, { childList: true, subtree: true })
+  })
+  await page.context().setOffline(true)
+  try {
+    await nav.getByRole('link', { name: 'Home', exact: true }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Welcome back, Test' })).toBeVisible()
+    await automation.click()
+    await expect(page.getByRole('heading', { level: 1, name: 'F1 On This Day' })).toBeVisible()
+    await nav.getByRole('link', { name: 'Settings', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Privacy', exact: true })).toBeVisible()
+    expect(
+      await page.evaluate(
+        () =>
+          (window as unknown as { cacheNavigationTest: { flashes: number } }).cacheNavigationTest
+            .flashes,
+      ),
+    ).toBe(0)
+  } finally {
+    await page.context().setOffline(false)
+  }
+})
+
 test('pausing from the row stops the schedule, and resuming starts it again', async ({ page }) => {
   await openSignedIn(page)
   const row = page.locator('.app-row', { hasText: 'F1 On This Day' })

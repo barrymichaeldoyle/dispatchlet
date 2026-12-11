@@ -1,6 +1,7 @@
 import { PageSkeleton } from './page-skeleton'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useAction, useMutation, useQuery } from 'convex/react'
+import { useAction, useMutation } from 'convex/react'
+import { useQuery } from 'convex-helpers/react/cache'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { api } from '../../convex/_generated/api'
 import { ChannelMark } from './brand-icons'

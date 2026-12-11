@@ -1,7 +1,8 @@
 import { PageSkeleton } from './page-skeleton'
 import { MissingItem } from './route-error'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ConvexProvider, ConvexReactClient, useAction, useMutation, useQuery } from 'convex/react'
+import { ConvexProvider, ConvexReactClient, useAction, useMutation } from 'convex/react'
+import { ConvexQueryCacheProvider, useQuery } from 'convex-helpers/react/cache'
 import { useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
@@ -93,7 +94,9 @@ export function SharedRun({ token }: { token: string }) {
   if (!publicClient) return null
   return (
     <ConvexProvider client={publicClient}>
-      <SharedRunInner token={token} />
+      <ConvexQueryCacheProvider expiration={300_000} maxIdleEntries={10}>
+        <SharedRunInner token={token} />
+      </ConvexQueryCacheProvider>
     </ConvexProvider>
   )
 }
