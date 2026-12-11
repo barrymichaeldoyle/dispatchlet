@@ -244,6 +244,8 @@ test('the card tab previews a design as it changes, and saves themes', async ({ 
   await theme.getByLabel('Name').fill('Ferrari')
   await theme.getByLabel('Background hex').fill('#a50f15')
   await theme.getByLabel('Keywords').fill('Ferrari, Leclerc')
+  // The test account has no Buffer channels stored, so there is no other network to offer.
+  await expect(page.getByText('This automation posts to no other networks.')).toBeVisible()
   await page.getByRole('button', { name: 'Save design' }).click()
   await expect(page.getByText('Saved. New cards use it from the next run.')).toBeVisible()
   await expect(page.locator('.card-preview')).toHaveAttribute('aria-busy', 'false', {
