@@ -210,6 +210,7 @@ test('the automation tabs and the run page pass accessibility checks', async ({ 
   for (const [path, ready] of [
     [base, '.app-playbook'],
     [`${base}?tab=schedule`, '[role="radiogroup"]'],
+    [`${base}?tab=card`, '.card-preview img'],
     [`${base}?tab=runs`, '.app-runs'],
   ] as const) {
     await page.goto(path)
@@ -227,6 +228,30 @@ test('the automation tabs and the run page pass accessibility checks', async ({ 
   const { violations } = await new AxeBuilder({ page }).analyze()
   failures.push(...violations.map((v) => `run: ${v.id} ${v.nodes.map((n) => n.target).join(', ')}`))
   expect(failures).toEqual([])
+})
+
+test('the card tab previews a design as it changes, and saves themes', async ({ page }) => {
+  await openSignedIn(page)
+  await page.locator('.app-row-title').first().click()
+  await page.goto(`${page.url().split('?')[0]}?tab=card`)
+  const preview = page.locator('.card-preview img')
+  await expect(preview).toBeVisible({ timeout: 20_000 })
+  const first = await preview.getAttribute('src')
+  await page.getByLabel('Band').check()
+  await expect(preview).not.toHaveAttribute('src', first!, { timeout: 20_000 })
+  await page.getByRole('button', { name: 'Add a theme' }).click()
+  const theme = page.locator('.card-theme').last()
+  await theme.getByLabel('Name').fill('Ferrari')
+  await theme.getByLabel('Background hex').fill('#a50f15')
+  await theme.getByLabel('Keywords').fill('Ferrari, Leclerc')
+  await page.getByRole('button', { name: 'Save design' }).click()
+  await expect(page.getByText('Saved. New cards use it from the next run.')).toBeVisible()
+  await expect(page.locator('.card-preview')).toHaveAttribute('aria-busy', 'false', {
+    timeout: 20_000,
+  })
+  await page.locator('.card-preview').screenshot({ path: 'test-results/card-preview.png' })
+  await page.reload()
+  await expect(page.locator('.card-theme legend').filter({ hasText: 'Ferrari' })).toBeVisible()
 })
 
 test('on a phone the Menu opens the whole side bar and gives focus back', async ({ page }) => {

@@ -4618,6 +4618,34 @@ a.app-week-count:hover {
   margin-top: 0;
 }
 
+/* The layout list keeps the shared choice rows, not the form's stacked labels. */
+.card-designer-form .app-choices {
+  margin: 0;
+}
+
+.app-form.card-designer-form .app-choices label {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.app-form.card-designer-form .app-choices label > span {
+  color: inherit;
+}
+
+.app-form.card-designer-form .app-choices label > .app-muted {
+  flex-basis: 100%;
+  padding-left: 24px;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.app-form.card-designer-form .app-choices input {
+  min-height: 0;
+  padding: 0;
+}
+
 .card-designer-preview {
   position: sticky;
   top: 16px;
