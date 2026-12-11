@@ -24,6 +24,15 @@ export const CARD_FONT_NAMES: Record<CardFont, string> = {
   condensed: 'Condensed (Oswald)',
 }
 
+export const CARD_ALIGNS = ['left', 'center'] as const
+export type CardAlign = (typeof CARD_ALIGNS)[number]
+export const CARD_POSITIONS = ['top', 'middle', 'bottom'] as const
+export type CardPosition = (typeof CARD_POSITIONS)[number]
+/** Text size as a percentage of the size that fits on its own. */
+export const CARD_SIZE = { min: 70, max: 130, step: 5 } as const
+/** Line breaks a person may type into a card's text. */
+const MAX_LINES = 8
+
 export type CardTheme = {
   name: string
   /** For the writer: which stories get this theme, in the person's words. */
@@ -46,7 +55,11 @@ export type CardContent = {
   highlight?: string
   source: string
   theme?: string
+  /** One post's changes to how its card is set: everything else follows the design. */
+  style?: CardStyle
 }
+
+export type CardStyle = Infer<typeof cardStyleValidator>
 
 export const MAX_THEMES = 12
 export const LIMITS = {
@@ -92,12 +105,23 @@ export const cardDesignValidator = v.object({
   themes: v.array(themeValidator),
 })
 
+export const cardStyleValidator = v.object({
+  layout: v.optional(v.union(...CARD_LAYOUTS.map((l) => v.literal(l)))),
+  size: v.optional(v.number()),
+  align: v.optional(v.union(...CARD_ALIGNS.map((a) => v.literal(a)))),
+  position: v.optional(v.union(...CARD_POSITIONS.map((p) => v.literal(p)))),
+})
+
 export const cardContentValidator = v.object({
   label: v.optional(v.string()),
   headline: v.string(),
   highlight: v.optional(v.string()),
   theme: v.optional(v.string()),
+  style: v.optional(cardStyleValidator),
 })
+
+/** A card's content with its source, as the renderer takes it. */
+export const cardRenderValidator = v.object({ ...cardContentValidator.fields, source: v.string() })
 
 const HEX = /^#[0-9a-f]{6}$/i
 
@@ -222,18 +246,52 @@ export function sourceLabel(source: string, max = 48): string {
   return `${(space > max / 2 ? head.slice(0, space) : head).trimEnd()}…`
 }
 
+/** Text that may hold line breaks: each line trimmed, blank lines dropped, then cut to `max`. */
+function cutLines(s: string, max: number): string {
+  const lines = s
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+  const kept = [...lines.slice(0, MAX_LINES - 1), lines.slice(MAX_LINES - 1).join(' ')]
+    .filter(Boolean)
+    .join('\n')
+  return [...kept].length <= max
+    ? kept
+    : `${[...kept]
+        .slice(0, max - 1)
+        .join('')
+        .trimEnd()}…`
+}
+
+/** A post's card settings, with only the choices that differ from the design's defaults. */
+export function cleanStyle(style: CardStyle | null | undefined): CardStyle | undefined {
+  if (!style) return undefined
+  const clean: CardStyle = {}
+  if (style.layout) clean.layout = style.layout
+  if (typeof style.size === 'number' && Number.isFinite(style.size)) {
+    const size = Math.round(style.size / CARD_SIZE.step) * CARD_SIZE.step
+    const clamped = Math.min(CARD_SIZE.max, Math.max(CARD_SIZE.min, size))
+    if (clamped !== 100) clean.size = clamped
+  }
+  if (style.align && style.align !== 'left') clean.align = style.align
+  if (style.position && style.position !== 'bottom') clean.position = style.position
+  return Object.keys(clean).length ? clean : undefined
+}
+
 /** Trims what the writer gave for a card to the limits, dropping what is empty. */
 export function cleanContent(content: {
   label?: string | null
   headline: string
   highlight?: string | null
   theme?: string | null
+  style?: CardStyle | null
 }): Omit<CardContent, 'source'> {
   return {
     label: cut(content.label, LIMITS.label),
-    headline: cut(content.headline, LIMITS.headline) ?? '',
+    headline: cutLines(content.headline, LIMITS.headline),
     highlight: cut(content.highlight, LIMITS.highlight),
     theme: content.theme?.trim() || undefined,
+    style: cleanStyle(content.style),
   }
 }
 

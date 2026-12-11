@@ -254,6 +254,43 @@ test('the card tab previews a design as it changes, and saves themes', async ({ 
   await expect(page.locator('.card-theme legend').filter({ hasText: 'Ferrari' })).toBeVisible()
 })
 
+test('a post’s card can be reworded and reset before it leaves', async ({ page }) => {
+  await openSignedIn(page)
+  await page.locator('.app-row-title').first().click()
+  await page.locator('.app-tabs').first().getByRole('link', { name: /^Runs/ }).click()
+  await page.locator('.app-runs li').filter({ hasText: 'Dry run' }).getByRole('link').click()
+  await expect(page).toHaveURL(/\/runs\//)
+  await page.getByRole('button', { name: 'Show the card' }).click()
+  const preview = page.locator('.post-card .card-preview img')
+  await expect(preview).toBeVisible({ timeout: 20_000 })
+  const first = await preview.getAttribute('src')
+  await page.getByRole('button', { name: 'Edit the card' }).click()
+  const headline = page.getByRole('textbox', { name: /^Headline/ })
+  await headline.fill('Mercedes clinch the title')
+  await headline.press('End')
+  await headline.press('Enter')
+  await headline.pressSequentially('as Norris wins')
+  await page.locator('.post-card .app-radio', { hasText: 'Centre' }).click()
+  await page.locator('.post-card .app-radio', { hasText: 'Middle' }).click()
+  await page.getByRole('combobox', { name: /^Layout/ }).selectOption('band')
+  await expect(preview).not.toHaveAttribute('src', first!, { timeout: 20_000 })
+  await expect(page.locator('.post-card .card-preview')).toHaveAttribute('aria-busy', 'false', {
+    timeout: 20_000,
+  })
+  await page.locator('.post-card').screenshot({ path: 'test-results/post-card-editor.png' })
+  await page.getByRole('button', { name: 'Save card' }).click()
+  await expect(page.getByRole('button', { name: 'Edit the card' })).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'Show the card' }).click()
+  await page.getByRole('button', { name: 'Edit the card' }).click()
+  await expect(page.getByRole('textbox', { name: /^Headline/ })).toHaveValue(
+    'Mercedes clinch the title\nas Norris wins',
+  )
+  await expect(page.getByRole('radio', { name: 'Centre' })).toBeChecked()
+  await page.getByRole('button', { name: 'Back to the design’s settings' }).click()
+  await expect(page.getByRole('radio', { name: 'Left' })).toBeChecked()
+})
+
 test('on a phone the Menu opens the whole side bar and gives focus back', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await openSignedIn(page)

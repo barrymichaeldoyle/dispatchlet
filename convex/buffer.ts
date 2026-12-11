@@ -15,6 +15,7 @@ import { isAllowlisted } from './lib/allowlist'
 import {
   cardContentValidator,
   cardDesignValidator,
+  cardRenderValidator,
   cardFromDraft,
   DEFAULT_CARD_DESIGN,
   type CardContent,
@@ -1556,13 +1557,7 @@ export const designPreview = action({
   args: {
     automationId: v.id('automations'),
     design: cardDesignValidator,
-    content: v.object({
-      label: v.optional(v.string()),
-      headline: v.string(),
-      highlight: v.optional(v.string()),
-      theme: v.optional(v.string()),
-      source: v.string(),
-    }),
+    content: cardRenderValidator,
   },
   returns: v.bytes(),
   handler: async (ctx, { automationId, design, content }): Promise<ArrayBuffer> => {

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   cardFromDraft,
   cleanContent,
+  cleanStyle,
   contrast,
   DEFAULT_CARD_DESIGN,
   designProblem,
@@ -175,5 +176,27 @@ describe('the source line on a card', () => {
     expect(label.endsWith('…')).toBe(true)
     expect([...label].length).toBeLessThanOrEqual(48)
     expect(label).toBe('The Very Long Name Of A Motorsport Publication…')
+  })
+})
+
+describe('a post’s own card settings', () => {
+  it('keeps typed line breaks and drops blank lines', () => {
+    expect(
+      cleanContent({ headline: '  Mercedes clinch \n\n  the title  \r\n as Norris wins ' })
+        .headline,
+    ).toBe('Mercedes clinch\nthe title\nas Norris wins')
+  })
+
+  it('joins lines past the limit onto the last one', () => {
+    const headline = cleanContent({ headline: 'a\nb\nc\nd\ne\nf\ng\nh\ni\nj' }).headline
+    expect(headline.split('\n')).toHaveLength(8)
+    expect(headline.endsWith('h i j')).toBe(true)
+  })
+
+  it('keeps only choices that differ from the design', () => {
+    expect(cleanStyle({ align: 'left', position: 'bottom', size: 100 })).toBeUndefined()
+    expect(cleanStyle({ align: 'center', size: 87 })).toEqual({ align: 'center', size: 85 })
+    expect(cleanStyle({ size: 400, layout: 'band' })).toEqual({ size: 130, layout: 'band' })
+    expect(cleanStyle({ size: Number.NaN, position: 'top' })).toEqual({ position: 'top' })
   })
 })

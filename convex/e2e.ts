@@ -206,12 +206,12 @@ async function seed(ctx: MutationCtx, userId: Id<'users'>) {
   })
   await ctx.db.patch(automationId, { playbookVersionId: versionId })
 
-  const run = async (startedAt: number, status: string, note: string) =>
+  const run = async (startedAt: number, status: string, note: string, kind = 'scheduled') =>
     await ctx.db.insert('runs', {
       userId,
       automationId,
       playbookVersionId: versionId,
-      kind: 'scheduled',
+      kind,
       status,
       startedAt,
       finishedAt: startedAt + 60_000,
@@ -272,5 +272,35 @@ async function seed(ctx: MutationCtx, userId: Id<'users'>) {
     status: 'scheduled',
     bufferPostId: 'e2e-scheduled',
     dueAt: nextRunAt,
+  })
+
+  // A dry run from before the week strip, with an Instagram post and the headline card it carries.
+  const dryRun = await run(lastRunAt - 9 * DAY, 'done', 'Done. 1 dry post.', 'dry')
+  const dryStory = await ctx.db.insert('stories', {
+    automationId,
+    runId: dryRun,
+    title: 'Mercedes clinch the constructors’ title in São Paulo as Norris wins',
+    canonicalUrl: 'https://example.com/merc',
+    source: 'example.com (team race report)',
+    publishedAt: '',
+    summary: '',
+    whyItMatters: '',
+    keyFacts: [],
+    confidence: 1,
+    decision: 'dry',
+    reason: '',
+    createdAt: lastRunAt - 9 * DAY,
+  })
+  await ctx.db.insert('posts', {
+    userId,
+    automationId,
+    runId: dryRun,
+    storyId: dryStory,
+    channelId: 'e2e-instagram',
+    service: 'instagram',
+    text: 'Mercedes are constructors’ champions again.',
+    createdAt: lastRunAt - 9 * DAY + 30_000,
+    status: 'dry',
+    card: { headline: 'Mercedes clinch the constructors’ title in São Paulo as Norris wins' },
   })
 }

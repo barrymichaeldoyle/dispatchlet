@@ -7,9 +7,11 @@ import { CARD_FONT_FILES } from './cardFonts'
 import {
   inkOn,
   sourceLabel,
+  type CardAlign,
   type CardContent,
   type CardDesign,
   type CardFont,
+  type CardPosition,
   type CardTheme,
 } from './cardDesign'
 
@@ -109,6 +111,59 @@ export function wrap(
   return lines
 }
 
+/** The paragraphs a person's text holds: their own line breaks, blank ones dropped. */
+function paragraphs(text: string): string[] {
+  return text
+    .split('\n')
+    .map((p) => p.trim())
+    .filter(Boolean)
+}
+
+/** Lines for text with the person's own line breaks kept, each paragraph wrapped to the width. */
+function wrapAll(
+  text: string,
+  font: CardFont,
+  weight: 400 | 600,
+  size: number,
+  width: number,
+  tracking = 0,
+): string[] {
+  return paragraphs(text).flatMap((p) => wrap(p, font, weight, size, width, tracking))
+}
+
+/**
+ * Lines as even as they can be at the same count: the narrowest width that still wraps the
+ * paragraph into as many lines, so a headline does not end on one stranded word.
+ */
+export function balancedLines(
+  text: string,
+  font: CardFont,
+  weight: 400 | 600,
+  size: number,
+  width: number,
+  tracking = 0,
+): string[] {
+  return paragraphs(text).flatMap((p) => {
+    const lines = wrap(p, font, weight, size, width, tracking)
+    if (lines.length < 2) return lines
+    const fits = (w: number) => {
+      const tried = wrap(p, font, weight, size, w, tracking)
+      return (
+        tried.length <= lines.length &&
+        tried.every((line) => measure(line, font, weight, size, tracking) <= w)
+      )
+    }
+    let low = width / lines.length
+    let high = width
+    for (let i = 0; i < 14; i++) {
+      const mid = (low + high) / 2
+      if (fits(mid)) high = mid
+      else low = mid
+    }
+    return wrap(p, font, weight, size, high, tracking)
+  })
+}
+
 /**
  * The largest size, stepping down from `max`, at which the text fits the box: no word wider than
  * it and every line inside its height. `min` when nothing larger fits.
@@ -124,8 +179,15 @@ export function fitSize(
 ): number {
   // A little room spare, since the renderer's line breaks can differ by a word from ours.
   const width = box.width * 0.97
+  // Lines the person broke by hand are kept whole when a size at or above `min` allows it.
+  const typed = paragraphs(text)
+  if (typed.length > 1)
+    for (let size = range.max; size >= range.min; size -= 4) {
+      const widest = Math.max(...typed.map((l) => measure(l, font, weight, size, tracking)))
+      if (widest <= width && typed.length * size * lineHeight <= box.height) return size
+    }
   for (let size = range.max; size > range.min; size -= 4) {
-    const lines = wrap(text, font, weight, size, width, tracking)
+    const lines = wrapAll(text, font, weight, size, width, tracking)
     const widest = Math.max(...lines.map((l) => measure(l, font, weight, size, tracking)))
     if (widest <= width && lines.length * size * lineHeight <= box.height) return size
   }
@@ -138,10 +200,23 @@ function el(type: string, style: Record<string, unknown>, children?: unknown): N
 }
 const present = (nodes: (Node | null)[]): Node[] => nodes.filter((n): n is Node => n !== null)
 
-/** Text in its own box, at the size that fits it. */
+/** How a post's card is set: the design's layout unless the post chose another, and its text. */
+type Setting = { scale: number; align: CardAlign; position: CardPosition }
+
+function alignStyle(align: CardAlign): Record<string, unknown> {
+  return align === 'center'
+    ? { alignItems: 'center', textAlign: 'center', justifyContent: 'center' }
+    : { alignItems: 'flex-start', textAlign: 'left' }
+}
+
+/**
+ * Text in its own box at the size that fits it, scaled by the post's choice, set line by line so
+ * the breaks are the ones measured here (balanced, with the person's own breaks kept).
+ */
 function textBlock(
   text: string,
   design: CardDesign,
+  setting: Setting,
   box: { width: number; height: number },
   range: { max: number; min: number },
   style: Record<string, unknown> = {},
@@ -150,19 +225,45 @@ function textBlock(
 ): Node {
   const lineHeight =
     typeof style.lineHeight === 'number' ? style.lineHeight : LINE_HEIGHT[design.font]
-  const size = fitSize(text, design.font, weight, box, range, tracking, lineHeight)
+  const scaled = { max: range.max * setting.scale, min: range.min * setting.scale }
+  const size = fitSize(text, design.font, weight, box, scaled, tracking, lineHeight)
+  const lines = balancedLines(text, design.font, weight, size, box.width * 0.97, tracking)
   return el(
     'div',
     {
       display: 'flex',
+      flexDirection: 'column',
       width: box.width,
       fontSize: size,
       fontWeight: weight,
       lineHeight,
       letterSpacing: `${tracking}em`,
+      ...alignStyle(setting.align),
       ...style,
     },
-    text,
+    lines.map((line) => el('div', { display: 'flex', whiteSpace: 'nowrap' }, line)),
+  )
+}
+
+/** The part of the card under the top row, holding the text where the post put it. */
+function body(setting: Setting, children: Node[], style: Record<string, unknown> = {}): Node {
+  return el(
+    'div',
+    {
+      display: 'flex',
+      flexDirection: 'column',
+      flexGrow: 1,
+      width: INNER_W,
+      justifyContent:
+        setting.position === 'top'
+          ? 'flex-start'
+          : setting.position === 'middle'
+            ? 'center'
+            : 'flex-end',
+      ...alignStyle(setting.align),
+      ...style,
+    },
+    children,
   )
 }
 
@@ -194,13 +295,20 @@ function topRow(theme: CardTheme, logo: string | undefined, mark = true): Node {
   )
 }
 
-function sourceLine(design: CardDesign, theme: CardTheme, source: string, top = 56): Node | null {
+function sourceLine(
+  design: CardDesign,
+  theme: CardTheme,
+  setting: Setting,
+  source: string,
+  top = 56,
+): Node | null {
   if (!design.showSource || !source.trim()) return null
   return el(
     'div',
     {
       display: 'flex',
       width: INNER_W,
+      justifyContent: setting.align === 'center' ? 'center' : 'flex-start',
       marginTop: top,
       paddingTop: 32,
       borderTop: `2px solid ${theme.accent}`,
@@ -227,7 +335,6 @@ function page(theme: CardTheme, design: CardDesign, children: Node[], pad = true
       height: pad ? INNER_H : CARD_HEIGHT,
       display: 'flex',
       flexDirection: 'column',
-      justifyContent: 'space-between',
       background: theme.background,
       color: theme.text,
       padding: pad ? `${PAD_Y}px ${PAD_X}px` : 0,
@@ -237,24 +344,39 @@ function page(theme: CardTheme, design: CardDesign, children: Node[], pad = true
   )
 }
 
-function headlineLayout(design: CardDesign, theme: CardTheme, card: CardContent, logo?: string) {
-  const height = INNER_H - 72 - 80 - sourceSpace(design, card.source)
+type Parts = {
+  design: CardDesign
+  theme: CardTheme
+  card: CardContent
+  setting: Setting
+  logo?: string
+}
+
+function headlineLayout({ design, theme, card, setting, logo }: Parts) {
+  const gap = 80
+  const height = INNER_H - 72 - gap - sourceSpace(design, card.source)
   return page(theme, design, [
     topRow(theme, logo),
-    el(
-      'div',
-      { display: 'flex', flexDirection: 'column', width: INNER_W },
+    body(
+      setting,
       present([
-        textBlock(card.headline, design, { width: INNER_W, height }, { max: 132, min: 48 }),
-        sourceLine(design, theme, card.source),
+        textBlock(
+          card.headline,
+          design,
+          setting,
+          { width: INNER_W, height },
+          { max: 132, min: 48 },
+        ),
+        sourceLine(design, theme, setting, card.source),
       ]),
+      { paddingTop: gap },
     ),
   ])
 }
 
-function bandLayout(design: CardDesign, theme: CardTheme, card: CardContent, logo?: string) {
+function bandLayout({ design, theme, card, setting, logo }: Parts) {
   const bandHeight = 260
-  const label = (card.label || card.source || ' ').toUpperCase()
+  const label = (card.label || sourceLabel(card.source) || ' ').toUpperCase()
   const ink = inkOn(theme.accent)
   const bodyHeight = CARD_HEIGHT - bandHeight - 2 * PAD_Y
   const headlineHeight = bodyHeight - 40 - sourceSpace(design, card.source, 40)
@@ -278,6 +400,7 @@ function bandLayout(design: CardDesign, theme: CardTheme, card: CardContent, log
           textBlock(
             label,
             design,
+            { ...setting, scale: 1, align: 'left' },
             { width: logo ? INNER_W - 320 : INNER_W, height: 150 },
             { max: 64, min: 32 },
             { color: ink },
@@ -287,45 +410,40 @@ function bandLayout(design: CardDesign, theme: CardTheme, card: CardContent, log
           logoNode(logo),
         ]),
       ),
-      el(
-        'div',
-        {
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'flex-end',
-          width: INNER_W,
-          height: bodyHeight,
-          margin: `${PAD_Y}px ${PAD_X}px`,
-        },
+      body(
+        setting,
         present([
           textBlock(
             card.headline,
             design,
+            setting,
             { width: INNER_W, height: headlineHeight },
             { max: 120, min: 48 },
           ),
-          sourceLine(design, theme, card.source, 40),
+          sourceLine(design, theme, setting, card.source, 40),
         ]),
+        { flexGrow: 0, height: bodyHeight, margin: `${PAD_Y}px ${PAD_X}px` },
       ),
     ],
     false,
   )
 }
 
-function numberLayout(design: CardDesign, theme: CardTheme, card: CardContent, logo?: string) {
-  if (!card.highlight) return headlineLayout(design, theme, card, logo)
+function numberLayout(parts: Parts) {
+  const { design, theme, card, setting, logo } = parts
+  if (!card.highlight) return headlineLayout(parts)
   const numberHeight = 420
   const headlineHeight =
     INNER_H - 72 - numberHeight - 48 - 40 - sourceSpace(design, card.source, 40)
   return page(theme, design, [
     topRow(theme, logo),
-    el(
-      'div',
-      { display: 'flex', flexDirection: 'column', width: INNER_W },
+    body(
+      setting,
       present([
         textBlock(
           card.highlight,
           design,
+          setting,
           { width: INNER_W, height: numberHeight },
           { max: 380, min: 120 },
           { color: theme.accent, lineHeight: 1 },
@@ -334,24 +452,25 @@ function numberLayout(design: CardDesign, theme: CardTheme, card: CardContent, l
         textBlock(
           card.headline,
           design,
+          setting,
           { width: INNER_W, height: headlineHeight },
           { max: 88, min: 44 },
         ),
-        sourceLine(design, theme, card.source, 40),
+        sourceLine(design, theme, setting, card.source, 40),
       ]),
+      { paddingTop: 40 },
     ),
   ])
 }
 
-function quoteLayout(design: CardDesign, theme: CardTheme, card: CardContent, logo?: string) {
+function quoteLayout({ design, theme, card, setting, logo }: Parts) {
   const markHeight = 200
   const byHeight = card.label ? 84 : 0
   const height = INNER_H - 72 - markHeight - byHeight - 40 - sourceSpace(design, card.source, 40)
   return page(theme, design, [
     topRow(theme, logo, false),
-    el(
-      'div',
-      { display: 'flex', flexDirection: 'column', width: INNER_W },
+    body(
+      setting,
       present([
         el(
           'div',
@@ -368,6 +487,7 @@ function quoteLayout(design: CardDesign, theme: CardTheme, card: CardContent, lo
         textBlock(
           card.headline,
           design,
+          setting,
           { width: INNER_W, height },
           { max: 104, min: 44 },
           {},
@@ -386,27 +506,39 @@ function quoteLayout(design: CardDesign, theme: CardTheme, card: CardContent, lo
               `— ${card.label}`,
             )
           : null,
-        sourceLine(design, theme, card.source, 40),
+        sourceLine(design, theme, setting, card.source, 40),
       ]),
+      { paddingTop: 40 },
     ),
   ])
 }
 
-/** A PNG of one card. `logo` is the design's logo as a data URL, when it has one. */
+/**
+ * A PNG of one card. `logo` is the design's logo as a data URL, when it has one. The card's own
+ * style, when it has one, overrides the design's layout and sets its text.
+ */
 export async function renderCard(
   design: CardDesign,
   theme: CardTheme,
   card: CardContent,
   logo?: string,
 ): Promise<Uint8Array> {
+  const style = card.style
+  const setting: Setting = {
+    scale: (style?.size ?? 100) / 100,
+    align: style?.align ?? 'left',
+    position: style?.position ?? 'bottom',
+  }
+  const layout = style?.layout ?? design.layout
+  const parts: Parts = { design: { ...design, layout }, theme, card, setting, logo }
   const tree =
-    design.layout === 'band'
-      ? bandLayout(design, theme, card, logo)
-      : design.layout === 'number'
-        ? numberLayout(design, theme, card, logo)
-        : design.layout === 'quote'
-          ? quoteLayout(design, theme, card, logo)
-          : headlineLayout(design, theme, card, logo)
+    layout === 'band'
+      ? bandLayout(parts)
+      : layout === 'number'
+        ? numberLayout(parts)
+        : layout === 'quote'
+          ? quoteLayout(parts)
+          : headlineLayout(parts)
   const svg = await satori(tree as never, {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,

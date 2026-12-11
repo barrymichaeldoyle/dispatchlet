@@ -3,19 +3,13 @@
 import { v } from 'convex/values'
 import { internalAction } from './_generated/server'
 import { renderCard } from './lib/card'
-import { cardDesignValidator, themeNamed } from './lib/cardDesign'
+import { cardDesignValidator, cardRenderValidator, themeNamed } from './lib/cardDesign'
 
 /** A headline card as PNG bytes, for networks that need an image (Instagram) and for previews. */
 export const render = internalAction({
   args: {
     design: cardDesignValidator,
-    content: v.object({
-      label: v.optional(v.string()),
-      headline: v.string(),
-      highlight: v.optional(v.string()),
-      theme: v.optional(v.string()),
-      source: v.string(),
-    }),
+    content: cardRenderValidator,
   },
   returns: v.bytes(),
   handler: async (ctx, { design, content }) => {

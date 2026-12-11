@@ -4794,3 +4794,68 @@ a.app-week-count:hover {
 .post-card {
   margin: 8px 0;
 }
+
+.post-card[data-editing='true'] {
+  container-type: inline-size;
+  margin: 16px 0;
+}
+
+.post-card[data-editing='true'] .post-card-layout {
+  display: grid;
+  gap: 24px;
+}
+
+.post-card[data-editing='true'] .card-preview img,
+.post-card[data-editing='true'] .card-preview-empty {
+  max-width: 360px;
+}
+
+.post-card-controls {
+  max-width: 460px;
+}
+
+.post-card-controls textarea {
+  resize: vertical;
+}
+
+.card-edit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.card-edit-row > span {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.card-edit-row .app-radio {
+  font-size: 14px;
+}
+
+.card-edit-size input[type='range'] {
+  width: 100%;
+  accent-color: var(--color-pine);
+}
+
+.card-edit-size output {
+  margin-left: 6px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Side by side when the post has the room, so the card stays in view while it changes. */
+@container (min-width: 680px) {
+  .post-card[data-editing='true'] .post-card-layout {
+    grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+
+  .post-card[data-editing='true'] .post-card-preview {
+    position: sticky;
+    top: 16px;
+  }
+}

@@ -4,16 +4,23 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import {
+  CARD_ALIGNS,
   CARD_FONT_NAMES,
   CARD_FONTS,
   CARD_LAYOUT_NAMES,
   CARD_LAYOUTS,
+  CARD_POSITIONS,
+  CARD_SIZE,
   contrast,
   designProblem,
   LIMITS,
   MAX_THEMES,
+  type CardAlign,
   type CardContent,
   type CardDesign,
+  type CardLayout,
+  type CardPosition,
+  type CardStyle,
   type CardTheme,
 } from '../../convex/lib/cardDesign'
 import { errorText } from '../lib/format'
@@ -636,10 +643,57 @@ export function CardDesigner({ a }: { a: Automation }) {
 type PostCard = {
   _id: Id<'posts'>
   status: string
-  card: { label?: string; headline: string; highlight?: string; theme?: string } | null
+  card: {
+    label?: string
+    headline: string
+    highlight?: string
+    theme?: string
+    style?: CardStyle
+  } | null
 }
 
 const CARD_EDITABLE = new Set(['dry', 'held', 'draft'])
+
+const ALIGN_NAMES: Record<CardAlign, string> = { left: 'Left', center: 'Centre' }
+const POSITION_NAMES: Record<CardPosition, string> = {
+  top: 'Top',
+  middle: 'Middle',
+  bottom: 'Bottom',
+}
+
+/** A row of choices that reads as one control, like Left and Centre. */
+function Segments<T extends string>({
+  label,
+  name,
+  options,
+  value,
+  onChange,
+}: {
+  label: string
+  name: string
+  options: readonly T[]
+  value: T
+  onChange: (value: T) => void
+}) {
+  return (
+    <div className="card-edit-row">
+      <span id={`${name}-label`}>{label}</span>
+      <div className="app-field app-segments" role="radiogroup" aria-labelledby={`${name}-label`}>
+        {options.map((option) => (
+          <label key={option} className="app-radio" data-checked={value === option}>
+            <input
+              type="radio"
+              name={name}
+              checked={value === option}
+              onChange={() => onChange(option)}
+            />
+            {option}
+          </label>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 /** The card under an Instagram post on the run page, editable until the post leaves. */
 export function PostCardEditor({
@@ -661,12 +715,16 @@ export function PostCardEditor({
   const changed = JSON.stringify(card) !== JSON.stringify(initial)
   const image = useCardImage(shown ? JSON.stringify(card) : '', () =>
     shown
-      ? draw({ postId: post._id, card: card.headline ? card : undefined })
+      ? draw({ postId: post._id, card: card.headline.trim() ? card : undefined })
       : Promise.resolve(null),
   )
-  const layout = automation?.cardDesign.layout
-  const themes = automation?.cardDesign.themes ?? []
+  const design = automation?.cardDesign
+  const style = card.style ?? {}
+  const layout = style.layout ?? design?.layout
+  const themes = design?.themes ?? []
   const editable = CARD_EDITABLE.has(post.status)
+  const setStyle = (next: CardStyle) => setCard({ ...card, style: { ...style, ...next } })
+  const size = style.size ?? 100
   if (!shown)
     return (
       <p className="app-story-actions">
@@ -677,98 +735,167 @@ export function PostCardEditor({
       </p>
     )
   return (
-    <div className="post-card">
-      <CardImage {...image} alt="The headline card posted with this caption" />
-      {editable && !open ? (
-        <button type="button" className="app-link" onClick={() => setOpen(true)}>
-          Edit the card
-        </button>
-      ) : null}
-      {open ? (
-        <div className="app-form">
-          <label>
-            <span>Headline{layout === 'quote' ? ' or quote' : ''}</span>
-            <textarea
-              rows={2}
-              value={card.headline}
-              maxLength={LIMITS.headline}
-              onChange={(e) => setCard({ ...card, headline: e.target.value })}
-            />
-          </label>
-          {layout === 'band' || layout === 'quote' ? (
-            <label>
-              <span>{layout === 'quote' ? 'Who said it' : 'Label'}</span>
-              <input
-                value={card.label ?? ''}
-                maxLength={LIMITS.label}
-                onChange={(e) => setCard({ ...card, label: e.target.value || undefined })}
-              />
-            </label>
+    <div className="post-card" data-editing={open}>
+      <div className="post-card-layout">
+        <div className="post-card-preview">
+          <CardImage {...image} alt="The headline card posted with this caption" />
+          {editable && !open ? (
+            <button type="button" className="app-link" onClick={() => setOpen(true)}>
+              Edit the card
+            </button>
           ) : null}
-          {layout === 'number' ? (
+        </div>
+        {open ? (
+          <div className="app-form post-card-controls">
             <label>
-              <span>Big number</span>
-              <input
-                value={card.highlight ?? ''}
-                maxLength={LIMITS.highlight}
-                onChange={(e) => setCard({ ...card, highlight: e.target.value || undefined })}
+              <span>{layout === 'quote' ? 'Quote' : 'Headline'}</span>
+              <textarea
+                rows={4}
+                value={card.headline}
+                maxLength={LIMITS.headline}
+                onChange={(e) => setCard({ ...card, headline: e.target.value })}
               />
+              <span className="app-muted">Press Enter to break a line where you want it.</span>
             </label>
-          ) : null}
-          {themes.length > 1 ? (
+            {layout === 'band' || layout === 'quote' ? (
+              <label>
+                <span>{layout === 'quote' ? 'Who said it' : 'Label'}</span>
+                <input
+                  value={card.label ?? ''}
+                  maxLength={LIMITS.label}
+                  onChange={(e) => setCard({ ...card, label: e.target.value || undefined })}
+                />
+              </label>
+            ) : null}
+            {layout === 'number' ? (
+              <label>
+                <span>Big number</span>
+                <input
+                  value={card.highlight ?? ''}
+                  maxLength={LIMITS.highlight}
+                  onChange={(e) => setCard({ ...card, highlight: e.target.value || undefined })}
+                />
+                {card.highlight ? null : (
+                  <span className="app-muted">
+                    Without one, this card uses the Headline layout.
+                  </span>
+                )}
+              </label>
+            ) : null}
             <label>
-              <span>Theme</span>
+              <span>Layout</span>
               <select
-                value={card.theme ?? themes[0]!.name}
-                onChange={(e) => setCard({ ...card, theme: e.target.value })}
+                value={layout ?? 'headline'}
+                onChange={(e) => setStyle({ layout: e.target.value as CardLayout })}
               >
-                {themes.map((t) => (
-                  <option key={t.name} value={t.name}>
-                    {t.name}
+                {CARD_LAYOUTS.map((l) => (
+                  <option key={l} value={l}>
+                    {CARD_LAYOUT_NAMES[l].name}
+                    {l === design?.layout ? ' (the design’s)' : ''}
                   </option>
                 ))}
               </select>
             </label>
-          ) : null}
-          <div className="app-gate-actions">
-            <button
-              type="button"
-              className="app-gate-primary"
-              disabled={!changed || busy || !card.headline.trim()}
-              onClick={() => {
-                setBusy(true)
-                setError(null)
-                update({ postId: post._id, card })
-                  .then(() => setOpen(false))
-                  .catch((reason: unknown) => setError(errorText(reason, 'Not saved. Try again.')))
-                  .finally(() => setBusy(false))
-              }}
-            >
-              <BusyLabel
-                busy={busy}
-                idle={post.status === 'draft' ? 'Save and update Buffer' : 'Save card'}
-                working="Saving"
+            {themes.length > 1 ? (
+              <label>
+                <span>Theme</span>
+                <select
+                  value={card.theme ?? themes[0]!.name}
+                  onChange={(e) => setCard({ ...card, theme: e.target.value })}
+                >
+                  {themes.map((t) => (
+                    <option key={t.name} value={t.name}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <label className="card-edit-size">
+              <span>
+                Text size <output>{size === 100 ? 'Auto' : `${size}%`}</output>
+              </span>
+              <input
+                type="range"
+                min={CARD_SIZE.min}
+                max={CARD_SIZE.max}
+                step={CARD_SIZE.step}
+                value={size}
+                onChange={(e) => setStyle({ size: Number(e.target.value) })}
               />
-            </button>
-            <button
-              type="button"
-              className="app-gate-secondary"
-              onClick={() => {
-                setCard(initial)
-                setOpen(false)
-                setError(null)
-              }}
-            >
-              Cancel
-            </button>
+              <span className="app-muted">
+                Auto is the largest size that fits. Larger only grows text that has room.
+              </span>
+            </label>
+            <Segments
+              label="Align"
+              name={`card-align-${post._id}`}
+              options={CARD_ALIGNS.map((a) => ALIGN_NAMES[a])}
+              value={ALIGN_NAMES[style.align ?? 'left']}
+              onChange={(name) =>
+                setStyle({ align: CARD_ALIGNS.find((a) => ALIGN_NAMES[a] === name) })
+              }
+            />
+            <Segments
+              label="Position"
+              name={`card-position-${post._id}`}
+              options={CARD_POSITIONS.map((p) => POSITION_NAMES[p])}
+              value={POSITION_NAMES[style.position ?? 'bottom']}
+              onChange={(name) =>
+                setStyle({ position: CARD_POSITIONS.find((p) => POSITION_NAMES[p] === name) })
+              }
+            />
+            <div className="app-gate-actions">
+              <button
+                type="button"
+                className="app-gate-primary"
+                disabled={!changed || busy || !card.headline.trim()}
+                onClick={() => {
+                  setBusy(true)
+                  setError(null)
+                  update({ postId: post._id, card })
+                    .then(() => setOpen(false))
+                    .catch((reason: unknown) =>
+                      setError(errorText(reason, 'Not saved. Try again.')),
+                    )
+                    .finally(() => setBusy(false))
+                }}
+              >
+                <BusyLabel
+                  busy={busy}
+                  idle={post.status === 'draft' ? 'Save and update Buffer' : 'Save card'}
+                  working="Saving"
+                />
+              </button>
+              <button
+                type="button"
+                className="app-gate-secondary"
+                onClick={() => {
+                  setCard(initial)
+                  setOpen(false)
+                  setError(null)
+                }}
+              >
+                Cancel
+              </button>
+              {card.style ? (
+                <button
+                  type="button"
+                  className="app-link"
+                  onClick={() => setCard({ ...card, style: undefined })}
+                >
+                  Back to the design’s settings
+                </button>
+              ) : null}
+            </div>
+            {error ? (
+              <p className="app-connection-error" role="alert">
+                {error}
+              </p>
+            ) : null}
           </div>
-          {error ? (
-            <p className="app-connection-error" role="alert">
-              {error}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   )
 }
