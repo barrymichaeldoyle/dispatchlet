@@ -310,8 +310,19 @@ function ThemeEditor({
 type Automation = {
   _id: Id<'automations'>
   cardDesign: CardDesign
+  cardDesignSaved: boolean
   cardLogoUrl: string | null
   cardsAllowed: boolean
+}
+
+const suggestedKey = (id: string) => `dispatchlet:card-themes-suggested:${id}`
+
+function suggestedBefore(id: string): boolean {
+  try {
+    return window.localStorage.getItem(suggestedKey(id)) !== null
+  } catch {
+    return true
+  }
 }
 
 /** The Card tab: how this automation's headline cards look, with a live preview. */
@@ -320,7 +331,8 @@ export function CardDesigner({ a }: { a: Automation }) {
   const uploadUrl = useMutation(api.automations.cardLogoUploadUrl)
   const preview = useAction(api.buffer.designPreview)
   const suggestThemes = useAction(api.cardThemes.suggest)
-  const [suggesting, setSuggesting] = useState(false)
+  const [suggestOnOpen] = useState(() => !a.cardDesignSaved && !suggestedBefore(a._id))
+  const [suggesting, setSuggesting] = useState(suggestOnOpen)
   const [suggested, setSuggested] = useState<string | null>(null)
   const [design, setDesign] = useState<CardDesign>(a.cardDesign)
   const [logoSrc, setLogoSrc] = useState<string | null>(a.cardLogoUrl)
@@ -344,6 +356,37 @@ export function CardDesigner({ a }: { a: Automation }) {
   const image = useCardImage(JSON.stringify([design, content]), () =>
     problem ? Promise.resolve(null) : preview({ automationId: a._id, design, content }),
   )
+  const fetchSuggestions = (first: boolean) =>
+    suggestThemes({ id: a._id })
+      .then((themes) => {
+        setDesign((current) => ({ ...current, themes }))
+        setPreviewTheme(Math.min(1, themes.length - 1))
+        setSuggested(
+          first
+            ? `To start you off: ${themes.length} themes from the playbook. Check the colours and keywords, then save, or discard them.`
+            : `${themes.length} themes suggested from the playbook. Check the colours and keywords, then save, or discard them.`,
+        )
+      })
+      .catch((reason: unknown) =>
+        setSuggested(first ? null : errorText(reason, 'No suggestions came back. Try again.')),
+      )
+      .finally(() => setSuggesting(false))
+  const runSuggest = () => {
+    setSuggesting(true)
+    setSuggested(null)
+    void fetchSuggestions(false)
+  }
+  // A design never saved starts from suggestions, once per automation in this browser.
+  const suggestFirst = useEffectEvent(() => {
+    if (!suggestOnOpen) return
+    try {
+      window.localStorage.setItem(suggestedKey(a._id), '1')
+    } catch {
+      // Without storage the tab may suggest again next time, which is harmless.
+    }
+    void fetchSuggestions(true)
+  })
+  useEffect(() => suggestFirst(), [])
   const setTheme = (i: number, next: CardTheme) =>
     setDesign({ ...design, themes: design.themes.map((t, j) => (j === i ? next : t)) })
 
@@ -484,22 +527,7 @@ export function CardDesigner({ a }: { a: Automation }) {
                 type="button"
                 className="app-gate-secondary"
                 disabled={suggesting}
-                onClick={() => {
-                  setSuggesting(true)
-                  setSuggested(null)
-                  suggestThemes({ id: a._id })
-                    .then((themes) => {
-                      setDesign({ ...design, themes })
-                      setPreviewTheme(Math.min(1, themes.length - 1))
-                      setSuggested(
-                        `${themes.length} themes suggested from the playbook. Check the colours and keywords, then save, or discard them.`,
-                      )
-                    })
-                    .catch((reason: unknown) =>
-                      setSuggested(errorText(reason, 'No suggestions came back. Try again.')),
-                    )
-                    .finally(() => setSuggesting(false))
-                }}
+                onClick={runSuggest}
               >
                 <BusyLabel
                   busy={suggesting}

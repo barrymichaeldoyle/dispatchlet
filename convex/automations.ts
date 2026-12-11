@@ -347,6 +347,8 @@ export async function getFor(ctx: QueryCtx, userId: Id<'users'>, id: Id<'automat
       cardsAllowed: user ? cardsAllowed(user) : false,
       /** How its headline cards look, with the logo's address for showing it. */
       cardDesign: (a.cardDesign ?? DEFAULT_CARD_DESIGN) as CardDesign,
+      /** False until the person saves a design, so the card tab can offer themes to start from. */
+      cardDesignSaved: Boolean(a.cardDesign),
       cardLogoUrl: a.cardDesign?.logo ? await ctx.storage.getUrl(a.cardDesign.logo) : null,
       /** Sources that would not open on recent runs, for the page to suggest removing. */
       failingSources: (a.sourceIssues ?? [])

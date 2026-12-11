@@ -4,6 +4,7 @@ import { internal } from './_generated/api'
 import type { DataModel, Id } from './_generated/dataModel'
 import { internalMutation, type MutationCtx } from './_generated/server'
 import { renderPlaybook, type Playbook } from './lib/playbook'
+import { DEFAULT_CARD_DESIGN } from './lib/cardDesign'
 
 /**
  * A sign-in for the browser tests, so screens behind Buffer sign-in can be tested end to end.
@@ -191,6 +192,8 @@ async function seed(ctx: MutationCtx, userId: Id<'users'>) {
     timezone: 'UTC',
     postingMode: 'draft',
     maxPostsPerRun: 1,
+    // Saved, so the card tab opens on it rather than asking for suggested themes.
+    cardDesign: DEFAULT_CARD_DESIGN,
     consecutiveFailures: 0,
     nextRunAt,
     createdAt: now - 10 * DAY,
