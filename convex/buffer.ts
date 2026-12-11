@@ -121,8 +121,13 @@ export async function saveBufferConnection(
       existing?.bufferAccountId === grant.bufferAccountId ? existing.ratePartition : undefined,
     updatedAt: Date.now(),
   }
-  if (existing) await ctx.db.replace(existing._id, fields)
-  else {
+  if (existing) {
+    await ctx.db.replace(existing._id, fields)
+    // A reconnect that grants something new (the upload grant Instagram cards need) changes which
+    // channels can be used, so the stored channels are re-read rather than left saying reconnect.
+    if (existing.scope !== grant.scope)
+      await ctx.scheduler.runAfter(0, internal.buffer.syncAfterReconnect, { userId })
+  } else {
     await ctx.db.insert('bufferConnections', fields)
     await funnelEvent(ctx, 'buffer_connected')
   }
@@ -609,6 +614,20 @@ export const syncChannels = action({
   args: {},
   returns: v.object({ channels: v.number() }),
   handler: async (ctx) => await syncChannelsFor(ctx, await allowlistedUser(ctx)),
+})
+
+/** Re-reads channels after a reconnect changed the grant. A failure leaves the Sync button. */
+export const syncAfterReconnect = internalAction({
+  args: { userId: v.id('users') },
+  returns: v.null(),
+  handler: async (ctx, { userId }) => {
+    try {
+      await syncChannelsFor(ctx, userId)
+    } catch (error) {
+      console.warn('Channel sync after reconnect failed', error)
+    }
+    return null
+  },
 })
 
 /** Reads the person's organizations and text channels from Buffer and stores them. */
