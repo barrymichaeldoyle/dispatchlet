@@ -24,7 +24,10 @@ vi.mock('convex/react', async () => {
   return {
     useQuery: (ref: unknown, args?: unknown) =>
       args === 'skip' ? undefined : queries.get(getFunctionName(ref as never)),
-    useMutation: (ref: unknown) => spyFor(getFunctionName(ref as never)),
+    useMutation: (ref: unknown) =>
+      Object.assign(spyFor(getFunctionName(ref as never)), {
+        withOptimisticUpdate: () => spyFor(getFunctionName(ref as never)),
+      }),
     useAction: (ref: unknown) => spyFor(getFunctionName(ref as never)),
   }
 })

@@ -105,6 +105,104 @@ test('the week strip opens a day’s run, including the failed one', async ({ pa
   await expect(page).toHaveURL(/\/app\/a\/[^/?]+$/)
 })
 
+test('unfinished setup restores its answers and step after navigation and refresh', async ({
+  page,
+}) => {
+  await openSignedIn(page, '/app/new')
+  await page.locator('.setup-answer textarea').fill('Local food stories for our community')
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Where should it post?' })).toBeVisible()
+  await expect(
+    page.getByText('Draft saved in this browser for seven days.', { exact: true }),
+  ).toBeVisible()
+  const nav = page.getByRole('navigation', { name: 'App', exact: true })
+  await nav.getByRole('link', { name: 'Home', exact: true }).click()
+  await nav.getByRole('link', { name: 'New automation', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Where should it post?' })).toBeVisible()
+  await expect(page.locator('.setup-answers')).toContainText('Local food stories for our community')
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Where should it post?' })).toBeVisible()
+  await expect(page.getByText('Draft restored.', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.locator('.setup-answer textarea')).toHaveValue(
+    'Local food stories for our community',
+  )
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('button', { name: 'Start over', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Keep my answers' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Where should it post?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Start over', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Start over', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'What should it research?' })).toBeVisible()
+  await expect(page.locator('.setup-answer textarea')).toHaveValue('')
+  await page.reload()
+  await expect(page.locator('.setup-answer textarea')).toHaveValue('')
+})
+
+test('a refused pause rolls back the row and sidebar and explains the failure', async ({
+  page,
+}) => {
+  let rejectPause: (() => void) | undefined
+  await page.routeWebSocket(/convex\.cloud/, (socket) => {
+    const server = socket.connectToServer()
+    socket.onMessage((message) => {
+      const payload = JSON.parse(String(message))
+      if (payload.type === 'Mutation' && payload.udfPath === 'automations:setStatus') {
+        rejectPause = () =>
+          socket.send(
+            JSON.stringify({
+              type: 'MutationResponse',
+              requestId: payload.requestId,
+              success: false,
+              result: 'This change was refused.',
+              logLines: [],
+            }),
+          )
+      } else server.send(message)
+    })
+  })
+  await openSignedIn(page)
+  const row = page.locator('.app-row', { hasText: 'F1 On This Day' })
+  const side = page.locator('.app-side-group li', { hasText: 'F1 On This Day' })
+  await row.getByRole('button', { name: /^Pause/ }).click()
+  await expect(row).toContainText('paused')
+  await expect(side).toContainText('paused')
+  await expect.poll(() => Boolean(rejectPause)).toBe(true)
+  rejectPause!()
+  await expect(row.getByRole('button', { name: /^Pause/ })).toBeEnabled()
+  await expect(row.getByRole('alert')).toContainText('This change was refused.')
+  await expect(side).not.toContainText('paused')
+})
+
+test('pause updates immediately offline, stays labelled unsaved, and confirms on reconnect', async ({
+  page,
+}) => {
+  await openSignedIn(page)
+  const row = page.locator('.app-row', { hasText: 'F1 On This Day' })
+  const side = page.locator('.app-side-group li', { hasText: 'F1 On This Day' })
+  await page.context().setOffline(true)
+  try {
+    await expect(page.getByRole('status', { name: 'Connection status' })).toContainText(
+      'You’re offline.',
+    )
+    await row.getByRole('button', { name: /^Pause/ }).click()
+    await expect(row).toContainText('paused')
+    await expect(side).toContainText('paused')
+    await expect(page.getByRole('status', { name: 'Connection status' })).toContainText(
+      'Your changes are waiting to save.',
+    )
+    await page.screenshot({
+      path: test.info().outputPath('offline-pending.png'),
+      animations: 'disabled',
+    })
+  } finally {
+    await page.context().setOffline(false)
+  }
+  await expect(row.getByRole('button', { name: /^Resume/ })).toBeEnabled({ timeout: 15_000 })
+  await expect(page.getByRole('status', { name: 'Connection status' })).toHaveCount(0)
+})
+
 test('app analytics sends an opaque account and excludes test traffic without leaking URLs', async ({
   page,
 }) => {

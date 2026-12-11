@@ -14,6 +14,7 @@ import { registerServiceWorker } from '../lib/service-worker'
 import { BusyLabel } from './busy-label'
 import { setLeaving, useLeaving } from '../lib/leaving'
 import { FeedbackInvite, FeedbackProvider } from './feedback'
+import { ConnectionStatus } from './connection-status'
 import { AppAnalytics } from './app-analytics'
 import { setAnalyticsIdentity, track } from '../integrations/posthog/track'
 import { AppLoading } from './app-loading'
@@ -543,6 +544,7 @@ function AppShell({
                 Menu
               </button>
             </header>
+            <ConnectionStatus />
             <ConnectionBanner />
             <Outlet />
           </div>

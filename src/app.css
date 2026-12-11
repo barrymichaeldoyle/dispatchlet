@@ -5832,3 +5832,49 @@ input.app-select {
   padding-top: 16px;
   border-top: 1px solid var(--color-rule);
 }
+
+.setup-draft-notice {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.app-gate .setup-draft-notice p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.setup-draft-notice .app-link {
+  flex-shrink: 0;
+  font-size: 13px;
+}
+
+.app-gate .app-sync-status {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.app-sync-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.app-gate .app-sync-status[data-state='offline'],
+.app-gate .app-sync-status[data-state='reconnecting'] {
+  color: var(--color-ink);
+}

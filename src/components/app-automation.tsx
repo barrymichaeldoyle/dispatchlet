@@ -1,3 +1,4 @@
+import { useAutomationStatus } from '../lib/automation-status'
 import { CardDesigner } from './app-card'
 import { PageSkeleton } from './page-skeleton'
 import { usePageTitle } from '../lib/use-page-title'
@@ -59,7 +60,7 @@ export function AutomationPage({ id }: { id: Id<'automations'> }) {
   const runs = useQuery(api.runs.listByAutomation, { automationId: id })
   const perf = useQuery(api.automations.performance, { id })
   const insights = useQuery(api.buffer.myConnection)?.insights ?? 'off'
-  const setStatus = useMutation(api.automations.setStatus)
+  const setStatus = useAutomationStatus()
   const trigger = useMutation(api.runs.trigger)
   const regenerate = useMutation(api.automations.regenerate)
   const remove = useMutation(api.automations.remove)

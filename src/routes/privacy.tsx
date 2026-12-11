@@ -42,7 +42,9 @@ function Privacy() {
       <p>
         If you choose light or dark mode or a demo playback speed, that choice is saved in your
         browser and never leaves your device. If you sign in, your session is kept in your browser
-        until you sign out.
+        until you sign out. Unfinished automation setup answers are saved in this browser for seven
+        days so you can return to them. They are scoped to your account and cleared when you create
+        the automation or choose Start over.
       </p>
 
       <h2>The app</h2>

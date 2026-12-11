@@ -1,3 +1,11 @@
+import { ConfirmDialog } from './confirm-dialog'
+import {
+  clearSetupDraft,
+  readSetupDraft,
+  saveSetupDraft,
+  START_ANSWERS as START,
+  type SetupAnswers as Answers,
+} from '../lib/setup-draft'
 import { PageSkeleton } from './page-skeleton'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useAction, useMutation } from 'convex/react'
@@ -21,32 +29,6 @@ const WEEKDAYS = [
   ['sat', 'Saturday'],
   ['sun', 'Sunday'],
 ] as const
-
-type Answers = {
-  research: string
-  channelIds: string[]
-  avoid: string
-  sources: string
-  onlyTheseSources: boolean
-  preset: 'daily' | 'weekly'
-  time: string
-  weekday: (typeof WEEKDAYS)[number][0]
-  maxStories: number
-  postingMode: 'draft' | 'queue'
-}
-
-const START: Answers = {
-  research: '',
-  channelIds: [],
-  avoid: '',
-  sources: '',
-  onlyTheseSources: false,
-  preset: 'daily',
-  time: '08:00',
-  weekday: 'mon',
-  maxStories: 1,
-  postingMode: 'draft',
-}
 
 /** A big square option, a checkbox or a radio under the hood (SPEC §40). */
 function Block({
@@ -130,6 +112,15 @@ function parseSources(text: string): string[] {
 
 /** The seven setup questions, one at a time, with the answers filling in beside them. */
 export function NewAutomation() {
+  const viewer = useQuery(api.users.viewer)
+  return viewer ? (
+    <NewAutomationForm key={viewer.analyticsId} accountId={viewer.analyticsId} />
+  ) : (
+    <PageSkeleton />
+  )
+}
+
+function NewAutomationForm({ accountId }: { accountId: string }) {
   const connection = useQuery(api.buffer.myConnection)
   const create = useMutation(api.automations.create)
   const sync = useAction(api.buffer.syncChannels)
@@ -153,8 +144,15 @@ export function NewAutomation() {
     syncedOnce.current = true
     runSync()
   })
-  const [a, setA] = useState<Answers>(START)
-  const [index, setIndex] = useState(0)
+  const [initialDraft] = useState(() => readSetupDraft(accountId))
+  const [a, setA] = useState<Answers>(initialDraft?.answers ?? START)
+  const [index, setIndex] = useState(initialDraft?.index ?? 0)
+  const [restored, setRestored] = useState(Boolean(initialDraft))
+  const [draftState, setDraftState] = useState<'saved' | 'failed' | 'empty'>(
+    initialDraft ? 'saved' : 'empty',
+  )
+  const [confirmReset, setConfirmReset] = useState(false)
+  const created = useRef(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const id = useId()
@@ -165,7 +163,41 @@ export function NewAutomation() {
     ...new Set(blocked.filter((c) => c.problem === 'unsupported').map((c) => c.service)),
   ]
   // Answers the person has given themselves. An example fills in the rest, never these.
-  const [touched, setTouched] = useState<ReadonlySet<keyof Answers>>(new Set())
+  const [touched, setTouched] = useState<ReadonlySet<keyof Answers>>(
+    new Set(initialDraft?.touched ?? []),
+  )
+  useEffect(() => {
+    if (created.current) return
+    const empty = index === 0 && JSON.stringify(a) === JSON.stringify(START)
+    const saved = empty
+      ? clearSetupDraft(accountId)
+      : saveSetupDraft(accountId, { answers: a, index, touched: [...touched] })
+    // The write is synchronous; publish its result after the browser has handled this input.
+    const timer = window.setTimeout(
+      () => setDraftState(empty ? 'empty' : saved ? 'saved' : 'failed'),
+      0,
+    )
+    return () => window.clearTimeout(timer)
+  }, [a, index, touched, accountId])
+  useEffect(() => {
+    if (draftState !== 'failed') return
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [draftState])
+  if (connection !== undefined && a.channelIds.length) {
+    const available = new Set(
+      (connection?.channels ?? []).filter((c) => c.usable).map((c) => c.channelId),
+    )
+    const selected = a.channelIds.filter((channelId) => available.has(channelId))
+    if (selected.length !== a.channelIds.length) {
+      setA({ ...a, channelIds: selected })
+      if (index > 1) setIndex(1)
+    }
+  }
   const [ideasOpen, setIdeasOpen] = useState(false)
   const set = <K extends keyof Answers>(key: K, value: Answers[K]) => {
     setA((prev) => ({ ...prev, [key]: value }))
@@ -508,7 +540,11 @@ export function NewAutomation() {
         postingMode: a.postingMode,
       },
     })
-      .then((automationId) => navigate({ to: '/app/a/$id', params: { id: automationId } }))
+      .then((automationId) => {
+        created.current = true
+        clearSetupDraft(accountId)
+        return navigate({ to: '/app/a/$id', params: { id: automationId } })
+      })
       .catch((reason: unknown) => {
         setPending(false)
         setError(errorText(reason, 'It did not save. Try again.'))
@@ -521,6 +557,47 @@ export function NewAutomation() {
       <p className="app-crumbs">
         <Link to="/app">Home</Link>
       </p>
+      {draftState !== 'empty' ? (
+        <div className="setup-draft-notice">
+          <p
+            className={draftState === 'failed' ? 'app-connection-error' : 'app-muted'}
+            role="status"
+          >
+            {draftState === 'failed'
+              ? 'Your draft could not be saved in this browser. Keep this tab open to avoid losing your answers.'
+              : restored
+                ? 'Draft restored. Your answers are saved in this browser for seven days.'
+                : 'Draft saved in this browser for seven days.'}
+          </p>
+          <button
+            className="app-link"
+            type="button"
+            disabled={pending}
+            onClick={() => setConfirmReset(true)}
+          >
+            Start over
+          </button>
+        </div>
+      ) : null}
+      {confirmReset ? (
+        <ConfirmDialog
+          title="Start a new setup?"
+          confirmLabel="Start over"
+          workingLabel="Starting over"
+          cancelLabel="Keep my answers"
+          busy={false}
+          onCancel={() => setConfirmReset(false)}
+          onConfirm={() => {
+            setA(START)
+            setIndex(0)
+            setTouched(new Set())
+            setRestored(false)
+            setConfirmReset(false)
+          }}
+        >
+          <p>This clears the answers saved in this browser for this setup.</p>
+        </ConfirmDialog>
+      ) : null}
       <form
         className="setup-form"
         onSubmit={(e) => {

@@ -1,3 +1,4 @@
+import { useAutomationStatus } from '../lib/automation-status'
 import { SidebarPrivacySetting } from './sidebar-privacy-setting'
 import { PageSkeleton } from './page-skeleton'
 import { useAuthActions } from '@convex-dev/auth/react'
@@ -727,7 +728,7 @@ function AutomationRow({ a, timezone }: { a: Dashboard['automations'][number]; t
 /** Run now and pause or resume, right on the row, so the common jobs skip the automation page. */
 function RowActions({ a }: { a: Dashboard['automations'][number] }) {
   const trigger = useMutation(api.runs.trigger)
-  const setStatus = useMutation(api.automations.setStatus)
+  const setStatus = useAutomationStatus()
   const navigate = useNavigate()
   const [busy, setBusy] = useState<'run' | 'status' | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -777,7 +778,7 @@ function RowActions({ a }: { a: Dashboard['automations'][number] }) {
         <BusyLabel
           busy={busy === 'status'}
           idle={on ? 'Pause' : a.status === 'ready' ? 'Turn on' : 'Resume'}
-          working={on ? 'Pausing' : 'Turning on'}
+          working="Saving"
         />
         <span className="visually-hidden"> {a.name}</span>
       </button>
