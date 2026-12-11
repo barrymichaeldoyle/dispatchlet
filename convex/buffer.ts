@@ -15,6 +15,7 @@ import { isAllowlisted } from './lib/allowlist'
 import {
   cardContentValidator,
   cardDesignValidator,
+  cardAltText,
   cardRenderValidator,
   cardFromDraft,
   DEFAULT_CARD_DESIGN,
@@ -1144,16 +1145,29 @@ function b64(value: string): string {
  * Renders the story's headline card and uploads it to Buffer in one tus request, which answers
  * with a ready asset. Returns the asset id to attach. Needs the assets:write scope.
  */
+/** The image input a card becomes in Buffer: drawn, uploaded, and described for screen readers. */
+type CardAsset = { image: { id: string; metadata: { altText: string } } }
+
 async function uploadCard(
   ctx: ActionCtx,
   userId: Id<'users'>,
   post: Pick<CreatePostInput, 'card' | 'organizationId' | 'service'>,
-): Promise<string> {
+): Promise<CardAsset> {
   if (!post.card || !post.organizationId)
     throw new BufferPostError(`A ${post.service} post needs its story for the image.`, 'invalid')
-  const content = await cardContentFor(ctx, post.card)
-  const png = await ctx.runAction(internal.cards.render, { design: post.card.design, content })
-  return await uploadImage(ctx, userId, post.organizationId, png)
+  return await cardAsset(ctx, userId, post.organizationId, post.card)
+}
+
+async function cardAsset(
+  ctx: ActionCtx,
+  userId: Id<'users'>,
+  organizationId: string,
+  card: NonNullable<CreatePostInput['card']>,
+): Promise<CardAsset> {
+  const content = await cardContentFor(ctx, card)
+  const png = await ctx.runAction(internal.cards.render, { design: card.design, content })
+  const id = await uploadImage(ctx, userId, organizationId, png)
+  return { image: { id, metadata: { altText: cardAltText(content) } } }
 }
 
 /** What a card says, with its story's source; made from the story when the post has none. */
@@ -1210,11 +1224,11 @@ export async function createBufferPost(
   post: CreatePostInput,
 ): Promise<CreatedPost> {
   const metadata = postMetadata(post)
-  const assetId = IMAGE_SERVICES.has(post.service) ? await uploadCard(ctx, userId, post) : null
+  const asset = IMAGE_SERVICES.has(post.service) ? await uploadCard(ctx, userId, post) : null
   const input: Record<string, unknown> = {
     channelId: post.channelId,
     text: post.text,
-    ...(assetId ? { assets: [{ image: { id: assetId } }] } : {}),
+    ...(asset ? { assets: [asset] } : {}),
     schedulingType: 'automatic',
     aiAssisted: true,
     source: 'dispatchlet',
@@ -1266,9 +1280,7 @@ export async function replaceBufferCard(
   text: string,
   card: NonNullable<CreatePostInput['card']>,
 ): Promise<void> {
-  const content = await cardContentFor(ctx, card)
-  const png = await ctx.runAction(internal.cards.render, { design: card.design, content })
-  const assetId = await uploadImage(ctx, userId, organizationId, png)
+  const asset = await cardAsset(ctx, userId, organizationId, card)
   const { editPost } = await bufferCallFor<{
     editPost: MutationPayload & { post?: { id: string } }
   }>(
@@ -1286,7 +1298,7 @@ export async function replaceBufferCard(
         id: bufferPostId,
         text,
         saveToDraft: true,
-        assets: [{ image: { id: assetId } }],
+        assets: [asset],
       },
     },
     'interactive',

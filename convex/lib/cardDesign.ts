@@ -278,6 +278,22 @@ export function cleanStyle(style: CardStyle | null | undefined): CardStyle | und
   return Object.keys(clean).length ? clean : undefined
 }
 
+/**
+ * What a screen reader hears for a card: what it says, in reading order, and where it is from.
+ * The caption carries the rest, so this stays short.
+ */
+export function cardAltText(card: CardContent): string {
+  const headline = card.headline.replace(/\s+/g, ' ').trim()
+  const parts = [
+    card.highlight?.trim(),
+    card.label?.trim() && card.label.trim() !== headline ? card.label.trim() : undefined,
+    headline,
+  ].filter(Boolean)
+  const source = card.source.trim() ? ` From ${sourceLabel(card.source)}.` : ''
+  const said = parts.join('. ').replace(/[.!?…]?$/, (end) => end || '.')
+  return `Headline card: ${said}${source}`
+}
+
 /** Trims what the writer gave for a card to the limits, dropping what is empty. */
 export function cleanContent(content: {
   label?: string | null

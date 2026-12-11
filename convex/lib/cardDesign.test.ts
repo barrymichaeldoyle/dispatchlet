@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  cardAltText,
   cardFromDraft,
   cleanContent,
   cleanStyle,
@@ -198,5 +199,23 @@ describe('a post’s own card settings', () => {
     expect(cleanStyle({ align: 'center', size: 87 })).toEqual({ align: 'center', size: 85 })
     expect(cleanStyle({ size: 400, layout: 'band' })).toEqual({ size: 130, layout: 'band' })
     expect(cleanStyle({ size: Number.NaN, position: 'top' })).toEqual({ position: 'top' })
+  })
+})
+
+describe('the alt text a card carries', () => {
+  it('reads the card in order and names the source', () => {
+    expect(
+      cardAltText({
+        headline: 'Mercedes clinch the title\nas Norris wins',
+        highlight: 'P1',
+        source: 'mercedesamgf1.com (race report)',
+      }),
+    ).toBe('Headline card: P1. Mercedes clinch the title as Norris wins. From mercedesamgf1.com.')
+  })
+
+  it('keeps the headline’s own ending', () => {
+    expect(cardAltText({ headline: 'Is this the end?', source: '' })).toBe(
+      'Headline card: Is this the end?',
+    )
   })
 })
