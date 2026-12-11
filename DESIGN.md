@@ -108,12 +108,11 @@ components:
     padding: '0 24px 0 10px'
     height: '56px'
   award-credential:
-    backgroundColor: '{colors.card}'
-    textColor: '{colors.muted}'
+    backgroundColor: '#18211d'
+    textColor: '#b9c3bd'
     typography: '{typography.small}'
     rounded: '{rounded.none}'
-    padding: '8px 14px 8px 10px'
-    height: '44px'
+    padding: '10px 18px 10px 14px'
   board-column:
     backgroundColor: '{colors.paper}'
     rounded: '{rounded.none}'
@@ -128,11 +127,11 @@ components:
     backgroundColor: 'transparent'
     textColor: '{colors.muted}'
   channel-chip:
-    backgroundColor: '{colors.tint}'
-    textColor: '{colors.pine}'
+    backgroundColor: '{colors.paper}'
+    textColor: '{colors.ink}'
     typography: '{typography.caption}'
     rounded: '{rounded.none}'
-    padding: '2px 6px'
+    padding: '2px 7px 2px 5px'
   post-preview:
     backgroundColor: '{colors.card}'
     textColor: '{colors.ink}'
@@ -173,7 +172,7 @@ A near-neutral paper palette with one green ink; colour carries meaning (kept, i
 ### Primary
 
 - **Pine** (#0f6e56; dark #5cc9a8): the one accent. Primary buttons, links, focus rings, the wordmark's mark and "let", the In Buffer count, draft card borders and labels, the featured plan's border, the FAQ disclosure marker.
-- **Pine Tint** (#e3f0eb; dark #16302a): the quiet fill behind pine content: channel chips, the award's icon well, selected and hovered launch panels.
+- **Pine Tint** (#e3f0eb; dark #16302a): the quiet fill behind pine content: channel chips, selected and hovered launch panels.
 - **On Pine** (#f4f4f1; dark #121614): text and icons on pine fills.
 
 ### Tertiary
@@ -183,7 +182,7 @@ A near-neutral paper palette with one green ink; colour carries meaning (kept, i
 ### Neutral
 
 - **Paper** (#f4f4f1; dark #121614): page ground and board columns.
-- **Card White** (#ffffff; dark #1a201d): story cards, post previews, the award credential, the featured plan.
+- **Card White** (#ffffff; dark #1a201d): story cards, post previews, the featured plan.
 - **Ink** (#1a1a1a; dark #ecefec): text, the secondary button's border, the top rule of the pricing row, and the hover fill of every button.
 - **Muted** (#6a6a66; dark #98a29d): secondary text, column labels, captions, struck stories, FAQ answers.
 - **Rule** (#dad9d3; dark #28302c): every hairline, border and board gutter.
@@ -262,7 +261,7 @@ Square, solid and decisive; each inverts to ink on hover.
 
 ### Award Credential (signature)
 
-A bordered, linked credential above the headline (`.commit-award`): card fill, 1px rule border, square, 44px min height, a 28px square pine-tint icon well holding a stroked rosette, the award name in ink 500 and the detail in muted (the detail hides under 680px). Hover: border turns pine and the name underlines. It links to Buffer's own announcement so the claim can be checked.
+The one place the page leaves its own palette on purpose (`.commit-award`). It is a small piece of Buffer Commit's identity, so it reads as Buffer's prize and not as Dispatchlet's claim, and it looks the same in light and dark. It has Commit's dark ground (#18211d), a white hairline at 22% and Buffer's own Commit lockup (`public/buffer-commit-lockup.svg`, copied unchanged from buffer.com) behind a hairline divider. A gold trophy (#f5cf7a) is drawn in the line style of Commit's artwork, with "Commit Award winner" in white 500 and the detail in #b9c3bd. On hover the border turns Commit mint (#b0ec9c). It links to Buffer's announcement so the claim can be checked. Buffer's contest terms ask entrants not to suggest Dispatchlet is a Buffer product, so keep "Not a Buffer product" in the footer.
 
 ### The Board (signature)
 
@@ -274,7 +273,7 @@ One run on four ruled columns: Found, Skipped, Written, In Buffer.
 - **Struck state** (a found story later skipped): text goes muted and a 1.5px danger line draws across the title at 58% height.
 - **Skipped state:** transparent fill, muted text, title already struck, the reason in danger red beneath.
 - **Draft state:** pine border, pine label.
-- **Channel chips:** pine on tint, caption type, 2px 6px, square.
+- **Channel chips:** neutral (paper fill, rule border, ink label, caption type, square). The network's logo in its official colour carries the meaning: LinkedIn #0a66c2, Facebook #0866ff, Bluesky #1185fe, Mastodon #6364ff, Instagram's gradient, and X and Threads in ink. These colours live on `.brand-mark[data-brand]` and apply wherever a channel mark appears.
 - **Foot:** right-aligned small text with the skip reason in danger and a pine replay link.
 
 ### Post Preview
