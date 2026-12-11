@@ -6,7 +6,7 @@ import { PostPreview } from './post-preview'
 import { NextDay } from './next-day'
 import { SetupAnswers, SetupQuestions } from './setup-form'
 import { StepArt, type StepArtKind } from './step-art'
-import { CANDIDATES, PREVIOUS_POST, RULES, STORIES } from '../lib/example-run'
+import { ACCOUNT, CANDIDATES, PREVIOUS_POST, RULES, STORIES } from '../lib/example-run'
 import { useOnceInView } from '../lib/use-once-in-view'
 
 /**
@@ -52,7 +52,7 @@ function PlaybookFragment() {
   return (
     <div className="flow-playbook step-playbook">
       <div className="flow-document-title">
-        <span>Good News Today</span>
+        <span>{ACCOUNT.name}</span>
         <span className="flow-tag">Playbook</span>
       </div>
       <p className="flow-playbook-note">The instructions it follows on every run.</p>
@@ -214,7 +214,7 @@ const STEPS: {
   {
     art: 'research',
     title: 'It finds new stories and skips repeats.',
-    text: 'Before it picks anything, it checks what you’ve already posted and skips repeats. It also skips what you asked it to avoid, like company PR.',
+    text: 'Before it picks anything, it checks what you’ve already posted and skips repeats. It also skips what you asked it to avoid, like brand sales.',
     figure: <ResearchFragment />,
     wide: true,
   },

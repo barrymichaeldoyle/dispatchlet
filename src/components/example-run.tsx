@@ -24,7 +24,15 @@ import { NextDay } from './next-day'
 import { SetupAnswers, SetupQuestions } from './setup-form'
 import { StreamText } from './stream-text'
 import { useScrollable } from '../lib/use-scrollable'
-import { CANDIDATES, PREVIOUS_POST, RULES, STORIES, TIMING, resolveAt } from '../lib/example-run'
+import {
+  ACCOUNT,
+  CANDIDATES,
+  PREVIOUS_POST,
+  RULES,
+  STORIES,
+  TIMING,
+  resolveAt,
+} from '../lib/example-run'
 
 const {
   CURSOR_START,
@@ -61,7 +69,7 @@ const TOTAL_SECONDS = DURATION / 1000
 const SPEEDS = [0.5, 0.75, 1, 1.5, 2]
 const SPEED_KEY = 'dispatchlet-demo-speed'
 // The sources named in the playbook, as the agent reads them.
-const SOURCE_TILES = ['Positive News', 'Good News Network', 'BBC', 'Guardian']
+const SOURCE_TILES = ['road.cc', 'Cycling Weekly', 'BBC', 'Guardian']
 const STAGES = ['Your answers', 'The playbook', 'Research', 'Your posts', 'In Buffer']
 const STARTS = [0, PLAYBOOK, RESEARCH, POSTS, BUFFER]
 const TITLES = [
@@ -80,11 +88,7 @@ const NOTES = [
   'Three stories, three hours apart. This one runs daily. Yours can run weekly instead.',
 ]
 const EVENTS = [
-  [
-    EVENT_STARTS[0],
-    'Searching trusted sources',
-    'Looking for new conservation and community reporting.',
-  ],
+  [EVENT_STARTS[0], 'Searching trusted sources', 'Looking for new cycling news around the city.'],
   [EVENT_STARTS[1], 'Reading the sources', '4 pages read, original reporting verified.'],
   [
     EVENT_STARTS[2],
@@ -429,8 +433,8 @@ export function ExampleRun({ ref }: { ref?: Ref<ExampleRunHandle> }) {
           <Icon kind={complete ? 'replay' : 'play'} />
         </span>
         <span id="flow-launch-description" className="flow-launch-copy">
-          <strong>Good News Today</strong>
-          <span>A good-news account on X and LinkedIn, from setup to its second day.</span>
+          <strong>{ACCOUNT.name}</strong>
+          <span>{ACCOUNT.blurb}</span>
         </span>
         <button
           type="button"
@@ -494,7 +498,7 @@ export function ExampleRun({ ref }: { ref?: Ref<ExampleRunHandle> }) {
         <header className="flow-focus-header">
           <div className="flow-focus-brand">
             <Wordmark />
-            <p className="flow-focus-account">Good News Today</p>
+            <p className="flow-focus-account">{ACCOUNT.name}</p>
           </div>
           <div className="flow-focus-tools">
             <ThemeToggle name="demo-theme" ref={themeGroup} />
@@ -653,7 +657,7 @@ export function ExampleRun({ ref }: { ref?: Ref<ExampleRunHandle> }) {
                 >
                   <div className="flow-playbook">
                     <div className="flow-document-title">
-                      <span>Good News Today</span>
+                      <span>{ACCOUNT.name}</span>
                       <span className="flow-tag">Playbook</span>
                     </div>
                     <p className="flow-playbook-note">The instructions it follows on every run.</p>
@@ -771,7 +775,7 @@ export function ExampleRun({ ref }: { ref?: Ref<ExampleRunHandle> }) {
                               onClick={(event) =>
                                 event.currentTarget.focus({ preventScroll: true })
                               }
-                              aria-label="The urban garden story: why it was skipped"
+                              aria-label="The bike lane plan is approved: why it was skipped"
                             >
                               {title}
                             </button>
@@ -856,7 +860,7 @@ export function ExampleRun({ ref }: { ref?: Ref<ExampleRunHandle> }) {
                       data-revealed={elapsed >= MATCH}
                       aria-hidden={elapsed < MATCH || undefined}
                     >
-                      You’ve already posted the urban garden story, so it’s skipped.
+                      You’ve already posted the bike lane plan, so it’s skipped.
                     </p>
                   </div>
                 </div>

@@ -2163,37 +2163,6 @@ html:has(.landing-header) {
     display: none;
   }
 }
-/* The rest of the run behind the hero's post: the schedule it filled. */
-.landing-proof-day {
-  margin-top: 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--color-rule);
-  background: var(--color-card);
-}
-.landing-proof-receipt {
-  margin: 0 0 10px;
-  color: var(--color-pine);
-  font-size: var(--type-small);
-  font-weight: 500;
-}
-.landing-proof-day ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.landing-proof-day li {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  gap: 8px;
-  padding: 8px 0;
-  border-top: 1px solid var(--color-rule);
-  font-size: var(--type-small);
-  line-height: 1.4;
-}
-.landing-proof-day time {
-  color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
-}
 .landing-main {
   width: 100%;
   max-width: 1160px;
@@ -2202,19 +2171,35 @@ html:has(.landing-header) {
   flex: 1;
 }
 .landing-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 72px;
-  align-items: start;
-  padding: 64px 0 48px;
+  padding: 48px 0 40px;
   border-bottom: 1px solid var(--color-rule);
 }
+/* The message at the left; the action at the right, level with the end of the lede. */
+.landing-hero-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+  gap: 32px 56px;
+  align-items: end;
+  margin-bottom: 36px;
+}
+.landing-hero-top > .landing-message {
+  grid-column: 1 / -1;
+}
+.landing-hero-top > .landing-description {
+  margin: 0;
+}
+.landing-act .landing-actions {
+  margin-top: 0;
+}
+.landing-act .landing-notice {
+  margin-top: 14px;
+}
 .landing-message h1 {
-  max-width: 19ch;
+  max-width: 28ch;
   margin: 0;
   font-size: var(--type-display);
   line-height: 1.1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
   font-weight: 500;
   text-wrap: balance;
 }
@@ -2223,232 +2208,6 @@ html:has(.landing-header) {
   margin: 24px 0 0;
   font-size: var(--type-body);
   line-height: 1.65;
-}
-.landing-control {
-  max-width: 54ch;
-  margin: 16px 0 0;
-  color: var(--color-muted);
-  font-size: var(--type-ui);
-  line-height: 1.6;
-}
-/* One post it wrote, so the outcome shows before anyone scrolls. */
-.landing-proof {
-  margin: 8px 0 0;
-}
-.landing-proof .flow-post-preview {
-  padding: 12px 14px 13px;
-}
-.landing-proof .flow-post-preview p {
-  margin: 10px 0 0;
-  font-size: 14px;
-  line-height: 1.5;
-}
-.landing-proof figcaption {
-  margin-top: 10px;
-  color: var(--color-muted);
-  font-size: var(--type-small);
-  line-height: 1.5;
-}
-/*
- * The hero's run plays once as it comes into view: stories arrive, each is checked, the two it
- * won't post are struck through, then the post is written and its LinkedIn twin slides out. Every
- * part holds its final space throughout, so nothing around it moves. The resting state is the
- * finished run, which is what shows without JavaScript or with reduced motion.
- */
-.hero-run {
-  --hero-ease: cubic-bezier(0.16, 1, 0.3, 1);
-}
-.hero-run-status {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 4px 12px;
-  margin: 0 0 10px;
-  font-size: var(--type-small);
-  font-weight: 500;
-  line-height: 1.4;
-}
-.hero-run-status > span:not(.hero-run-when) {
-  grid-area: 1 / 1;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  color: var(--color-muted);
-  opacity: 0;
-  transition: opacity 180ms ease-out;
-}
-.hero-run-status > span[data-active] {
-  opacity: 1;
-  transition-delay: 120ms;
-}
-/* Work in progress carries a beating dot; the finished receipt doesn't. */
-.hero-run-status > span:not(:nth-last-child(2))::before {
-  content: '';
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-pine);
-  translate: 0 -1px;
-}
-.hero-run-status > span:nth-last-child(2) {
-  color: var(--color-pine);
-}
-.hero-run-when {
-  grid-area: 1 / 2;
-  color: var(--color-muted);
-  font-size: var(--type-caption);
-  font-weight: 400;
-}
-.hero-run-card li {
-  transition:
-    opacity 360ms ease-out,
-    translate 520ms var(--hero-ease);
-}
-.hero-run-slot {
-  color: var(--color-muted);
-  font-size: var(--type-small);
-  transition: opacity 240ms ease-out;
-}
-.hero-run-card li[data-kind='skipped'] .hero-run-slot {
-  font-size: var(--type-caption);
-  line-height: 20px;
-}
-.hero-run-story {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-/*
- * The strike is drawn left to right through the words. It sits on the inline text, so on a title
- * that wraps it runs along the first line, then the next.
- */
-.hero-run-title {
-  transition: color 300ms ease-out;
-}
-.hero-run-title > span {
-  background: linear-gradient(var(--color-danger), var(--color-danger)) no-repeat 0 58% / 0% 1.5px;
-  transition: background-size 420ms cubic-bezier(0.65, 0, 0.35, 1);
-}
-.hero-run-card li[data-kind='skipped'][data-resolved='true'] .hero-run-title {
-  color: var(--color-muted);
-}
-.hero-run-card li[data-kind='skipped'][data-resolved='true'] .hero-run-title > span {
-  background-size: 100% 1.5px;
-}
-.hero-run-meta {
-  color: var(--color-muted);
-  font-size: var(--type-caption);
-}
-.hero-run-reason {
-  transition: opacity 240ms ease-out 200ms;
-}
-.hero-run-card li[data-resolved='false'] :is(.hero-run-slot, .hero-run-reason) {
-  opacity: 0;
-  transition-delay: 0s;
-}
-.hero-run-card li[data-in='false'] {
-  opacity: 0;
-  translate: 0 6px;
-}
-/* The posts, with the LinkedIn version tucked behind the X one. */
-.hero-run-posts {
-  position: relative;
-  isolation: isolate;
-  margin-top: 33px;
-  transition:
-    opacity 300ms ease-out,
-    translate 600ms var(--hero-ease);
-}
-/* Until it's written, the post is an empty draft waiting for its words. */
-.hero-run-posts[data-in='false'] {
-  opacity: 0.45;
-}
-.hero-run-twin {
-  position: absolute;
-  z-index: -1;
-  top: -21px;
-  inset-inline: 8px;
-  height: 64px;
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  padding: 3px 10px;
-  border: 1px solid var(--color-rule);
-  background: var(--color-card);
-  color: var(--color-muted);
-  font-size: 11px;
-  line-height: 14px;
-  white-space: nowrap;
-  transition: translate 600ms var(--hero-ease);
-}
-.hero-run-twin svg {
-  flex: none;
-  color: var(--color-ink);
-  translate: 0 1px;
-}
-.hero-run-twin span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.hero-run-twin[data-in='false'] {
-  translate: 0 21px;
-}
-.hero-run figcaption {
-  margin-top: 12px;
-}
-.hero-run-replay {
-  padding: 0;
-  background: none;
-  color: var(--color-pine);
-  font-size: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.hero-run-replay:hover {
-  text-decoration-thickness: 2px;
-}
-/* Holds its place in the caption until there's a run to replay, so nothing shifts when it shows. */
-.hero-run-replay[data-available='false'] {
-  visibility: hidden;
-}
-/* Before the run starts (set before first paint), everything that arrives is held back. */
-.hero-run[data-phase='idle'] :is(.hero-run-card li, .hero-run-status > span) {
-  opacity: 0;
-  transition: none;
-}
-.hero-run[data-phase='idle'] .hero-run-posts {
-  opacity: 0.45;
-  transition: none;
-}
-.hero-run[data-phase='idle'] :is(.hero-run-posts p, .hero-run-posts .flow-count) {
-  visibility: hidden;
-}
-.hero-run[data-phase='idle'] .hero-run-twin {
-  translate: 0 21px;
-  transition: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hero-run-status > span:not(:nth-last-child(2))::before {
-    animation: hero-run-beat 1s ease-in-out infinite;
-  }
-  /* A kept story's slot lights as it's booked. */
-  .hero-run:not([data-phase='done'])
-    .hero-run-card
-    li[data-kind='kept'][data-resolved='true']
-    .hero-run-slot {
-    animation: hero-run-book 1.2s ease-out;
-  }
-}
-@keyframes hero-run-beat {
-  50% {
-    opacity: 0.3;
-  }
-}
-@keyframes hero-run-book {
-  from {
-    color: var(--color-pine);
-  }
 }
 
 /* Start first, the demo beside it: one row of actions under the copy. */
@@ -2702,9 +2461,9 @@ html:has(.landing-header) {
   }
 }
 @media (max-width: 900px) {
-  .landing-hero {
-    gap: 40px;
-    grid-template-columns: minmax(0, 1fr) 300px;
+  .landing-hero-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
   }
   .landing-message h1 {
     font-size: 42px;
@@ -2731,20 +2490,34 @@ html:has(.landing-header) {
   .landing-main {
     padding-inline: 20px;
   }
+  /* Phones: the board follows the buttons straight away, and the prices follow the board. */
   .landing-hero {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 36px;
-    padding-block: 40px;
+    display: flex;
+    flex-direction: column;
+    padding-block: 28px 32px;
+  }
+  .landing-hero-top,
+  .landing-act {
+    display: contents;
+  }
+  .landing-hero-top > .landing-description {
+    margin-top: 16px;
+  }
+  .landing-act .landing-actions {
+    margin: 20px 0 20px;
+  }
+  .hero-board {
+    order: 1;
+  }
+  .landing-act .landing-notice {
+    order: 2;
+    margin-top: 16px;
   }
   .landing-message h1 {
     font-size: clamp(34px, 8.5vw, 42px);
   }
   .landing-description {
     margin-top: 20px;
-  }
-  .landing-control {
-    margin-top: 12px;
-    font-size: var(--type-small);
   }
   .landing-header-actions {
     gap: 12px;
@@ -3493,19 +3266,6 @@ html:has(.landing-header) {
   .commit-award-detail {
     display: none;
   }
-}
-
-/* Buffer Commit context: a quiet line in the hero, links in the section further down. */
-.landing-commit-line a {
-  display: inline-block;
-  padding-block: 6px;
-}
-.landing-commit-line {
-  max-width: 52ch;
-  margin: 8px 0 0;
-  color: var(--color-muted);
-  font-size: var(--type-small);
-  line-height: 1.6;
 }
 .landing-commit-links {
   display: flex;
@@ -4891,5 +4651,284 @@ html:has(.landing-header) {
   }
   .landing-header-actions {
     gap: 8px;
+  }
+}
+
+/* The header's links to the page's parts; on phones only the sign-in stays. */
+.landing-nav {
+  display: flex;
+  gap: 28px;
+  margin-left: auto;
+  margin-right: 8px;
+  font-size: var(--type-ui);
+}
+.landing-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.landing-nav a:hover {
+  color: var(--color-pine);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 900px) {
+  .landing-nav {
+    display: none;
+  }
+}
+
+/*
+ * The editor's desk: one run's stories across four ruled columns. Found keeps the record, struck
+ * through where a story was skipped; Skipped says why; pine marks what reached Buffer.
+ */
+.hero-board {
+  margin: 0;
+}
+.hero-board-cols {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--color-rule);
+  border: 1px solid var(--color-rule);
+}
+.hero-board-col {
+  min-width: 0;
+  padding: 14px 14px 18px;
+  background: var(--color-paper);
+}
+.hero-board-col h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 12px;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.hero-board-col h2 > em {
+  font-style: normal;
+}
+.hero-board-col h2 > span {
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.hero-board-col[data-kind='buffer'] h2 > span {
+  color: var(--color-pine);
+}
+.hero-board-col ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hero-board-card {
+  padding: 10px 12px 11px;
+  border: 1px solid var(--color-rule);
+  background: var(--color-card);
+  font-size: var(--type-small);
+  line-height: 1.4;
+  transition:
+    opacity 600ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 600ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 300ms;
+}
+.hero-board-card small {
+  display: block;
+  margin-top: 3px;
+  color: var(--color-muted);
+  font-size: var(--type-caption);
+}
+.hero-board-card p {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.hero-board-title {
+  background: linear-gradient(var(--color-danger), var(--color-danger)) no-repeat 0 58% / 0 1.5px;
+  transition: background-size 450ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hero-board-card[data-struck] {
+  color: var(--color-muted);
+}
+.hero-board-card[data-struck] .hero-board-title {
+  background-size: 100% 1.5px;
+}
+.hero-board-card[data-kind='skipped'] {
+  background: transparent;
+  color: var(--color-muted);
+}
+.hero-board-card[data-kind='skipped'] .hero-board-title {
+  background-size: 100% 1.5px;
+}
+.hero-board-card[data-kind='skipped'] small {
+  color: var(--color-danger);
+}
+.hero-board-card[data-kind='draft'] {
+  border-color: var(--color-pine);
+}
+.hero-board-card[data-kind='draft'] small {
+  color: var(--color-pine);
+}
+.hero-board-channels {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.hero-board-channels > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  background: var(--color-tint);
+  color: var(--color-pine);
+  font-size: var(--type-caption);
+}
+.hero-board-card[data-in='false'],
+.hero-board[data-idle] .hero-board-card {
+  opacity: 0;
+  transform: translateY(8px);
+}
+/* A skip arrives from the Found side, so it reads as the same story crossing over. */
+.hero-board-card[data-kind='skipped'][data-in='false'],
+.hero-board[data-idle] .hero-board-card[data-kind='skipped'] {
+  transform: translateX(-32px);
+}
+/* Says whose run this is before anything else: a made-up account, labelled as one. */
+.hero-board-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-rule);
+  border-bottom: 0;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+@media (max-width: 680px) {
+  .hero-board-label > span {
+    display: none;
+  }
+}
+.hero-board-foot {
+  margin: 10px 0 0;
+  font-size: var(--type-small);
+  text-align: right;
+}
+.hero-board-reason {
+  color: var(--color-danger);
+}
+.hero-board-replay {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-pine);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.hero-board-replay:disabled {
+  visibility: hidden;
+}
+/* Phones: the desk scrolls sideways, a column at a time, with the next one showing at the edge. */
+@media (max-width: 760px) {
+  .hero-board-cols {
+    grid-template-columns: repeat(4, 78%);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    contain: paint;
+  }
+  .hero-board-col {
+    scroll-snap-align: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-board-card,
+  .hero-board-title {
+    transition: none;
+  }
+}
+
+/* Pricing: three ways to pay, one ruled row, the plan marked in pine. */
+.landing-pricing {
+  padding: 72px 0;
+  border-top: 1px solid var(--color-rule);
+}
+.landing-pricing h2 {
+  margin: 0 0 28px;
+  font-size: var(--type-section);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.landing-plans {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--color-ink);
+}
+.landing-plan {
+  padding: 20px 24px 24px 0;
+}
+.landing-plan + .landing-plan {
+  padding-left: 24px;
+  border-left: 1px solid var(--color-rule);
+}
+.landing-plan[data-featured='true'] {
+  margin-top: -1px;
+  padding-left: 24px;
+  border: 1px solid var(--color-pine);
+  background: var(--color-card);
+}
+.landing-price {
+  margin: 0 0 12px;
+  font-size: var(--type-display-sm);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.landing-price span {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-muted);
+  font-size: var(--type-body);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.landing-plan p:not(.landing-price) {
+  margin: 0;
+  max-width: 36ch;
+  font-size: var(--type-ui);
+  line-height: 1.6;
+}
+.landing-pricing-note {
+  margin: 20px 0 0;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+@media (max-width: 760px) {
+  .landing-pricing {
+    padding: 48px 0;
+  }
+  .landing-plans {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landing-plan,
+  .landing-plan + .landing-plan {
+    padding: 18px 0 20px;
+    border-left: 0;
+    border-top: 1px solid var(--color-rule);
+  }
+  .landing-plan[data-featured='true'] {
+    padding-inline: 16px;
+    border: 1px solid var(--color-pine);
   }
 }

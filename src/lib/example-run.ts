@@ -1,4 +1,7 @@
-/** The Good News Today example, shared by the demo player, its poster and the step sections. */
+/**
+ * The Northside Cycles example, a made-up local bike shop, shared by the landing board, the demo
+ * player, its poster and the step sections. It is always labelled as an example.
+ */
 
 /**
  * The run's timeline in milliseconds. The written answers and the posts are typed; everything
@@ -76,14 +79,22 @@ export function resolveAt(index: number): number {
   return MATCH + MATCH_HOLD + RESOLVE_INTERVAL
 }
 
-/** The setup questions, answered for Good News Today. */
+/** The made-up account every example on the landing page belongs to. */
+export const ACCOUNT = {
+  name: 'Northside Cycles',
+  handle: '@northsidecycles',
+  initials: 'NC',
+  blurb: 'A local bike shop on X and LinkedIn, from setup to its second day.',
+} as const
+
+/** The setup questions, answered for Northside Cycles. */
 export const ANSWERS = {
-  topic: 'Positive stories about conservation and communities',
+  topic: 'Cycling news for riders around the city: routes, races and bike lanes',
   channels: ['X', 'LinkedIn'],
   /** Every text channel Dispatchlet supports, offered in the setup; this account picks two. */
   allChannels: ['X', 'LinkedIn', 'Threads', 'Bluesky', 'Mastodon'],
-  avoid: 'Company PR and politics',
-  sources: ['positive.news', 'goodnewsnetwork.org', 'bbc.co.uk', 'theguardian.com'],
+  avoid: 'Brand sales and press releases',
+  sources: ['road.cc', 'cyclingweekly.com', 'bbc.co.uk', 'theguardian.com'],
   time: '08:00',
   stories: 3,
 } as const
@@ -101,61 +112,61 @@ export const ANSWER_ROWS = [
 
 export const RULES = [
   ['Sources', 'Your 4 sites, plus other reliable outlets.'],
-  ['Voice', 'Warm and factual, no hype.'],
-  ['Rules', 'Verify the source. Skip company PR, politics and repeats.'],
+  ['Voice', 'Friendly and local, no hype.'],
+  ['Rules', 'Verify the source. Skip brand sales, press releases and repeats.'],
   ['Delivery', 'From 09:00, 3 hours apart.'],
 ]
 export const STORIES = [
   {
-    title: 'Wildlife makes a comeback',
-    source: 'BBC',
+    title: 'A coastal gravel route opens',
+    source: 'road.cc',
     time: '09:00',
     posts: [
       [
         'X',
-        'Wildlife is making a comeback after a decade of habitat restoration. Patient conservation pays off. bbc.co.uk/news/…',
+        'A new 40 km gravel route along the coast opens this weekend, mostly traffic-free. Our pick for a Sunday ride. road.cc/…',
       ],
       [
         'LinkedIn',
-        'A decade of local conservation work is helping wildlife recover. A reminder that long-term investment in restoring habitats can make a difference. bbc.co.uk/news/…',
+        'A new 40 km coastal gravel route opens this weekend. More traffic-free riding close to home is good news for every rider, new or experienced. road.cc/…',
       ],
     ],
   },
   {
-    title: 'A repair café brings neighbours together',
-    source: 'Positive News',
+    title: 'The city adds 12 km of bike lanes',
+    source: 'BBC',
     time: '12:00',
     posts: [
       [
         'X',
-        'A repair café keeps everyday things in use and brings neighbours together. Less waste, more connection. positive.news/…',
+        'The city is adding 12 km of protected bike lanes this year, including two routes into the centre. bbc.co.uk/news/…',
       ],
       [
         'LinkedIn',
-        'A neighbourhood repair café turns everyday repairs into community connections. Volunteers share their skills, keeping useful things out of landfill. positive.news/…',
+        'The city will build 12 km of protected bike lanes this year. Safer routes into the centre make cycling a real option for more commuters. bbc.co.uk/news/…',
       ],
     ],
   },
   {
-    title: 'Community solar funds local projects',
-    source: 'The Guardian',
+    title: 'A tour stage comes through town',
+    source: 'Cycling Weekly',
     time: '15:00',
     posts: [
       [
         'X',
-        'Community solar that pays back locally: its proceeds fund neighbourhood projects. theguardian.com/…',
+        'Stage 4 of the national tour comes through town on Thursday. Best spot to watch: the climb out of the high street. cyclingweekly.com/…',
       ],
       [
         'LinkedIn',
-        'Community-owned solar can do more than generate power. This project reinvests its proceeds in the neighbourhood’s own priorities. theguardian.com/…',
+        'The national tour’s fourth stage passes through town on Thursday, with roads closed from midday. A good day to leave the car at home. cyclingweekly.com/…',
       ],
     ],
   },
 ]
 export const CANDIDATES = [
   ...STORIES.map(({ title, source }) => [title, 'New, selected', source]),
-  ['The urban garden story', 'Already posted, skipped', 'Good News Network'],
-  ['A company’s new product launch', 'Company PR, skipped', 'Press release'],
+  ['The bike lane plan is approved', 'Already posted, skipped', 'The Guardian'],
+  ['A chain store’s spring sale', 'Brand sale, skipped', 'Press release'],
 ]
 
 /**
@@ -163,11 +174,11 @@ export const CANDIDATES = [
  * other outlets, so they are skipped. With only two worth posting, it schedules fewer.
  */
 export const NEXT_DAY = [
-  ['Bees return to a city park', 'New, goes out at 09:00', 'BBC'],
-  ['A library lends tools to its town', 'New, goes out at 12:00', 'Positive News'],
-  ['Wildlife makes a comeback', 'Already posted, skipped', 'The Guardian'],
-  ['A repair café brings neighbours together', 'Already posted, skipped', 'Good News Network'],
+  ['A bike library opens at the station', 'New, goes out at 09:00', 'BBC'],
+  ['Summer night rides return', 'New, goes out at 12:00', 'road.cc'],
+  ['A coastal gravel route opens', 'Already posted, skipped', 'Cycling Weekly'],
+  ['The city adds 12 km of bike lanes', 'Already posted, skipped', 'The Guardian'],
 ]
 
 export const PREVIOUS_POST =
-  'A neighbourhood garden is turning an unused plot into a place for neighbours to grow food together.'
+  'The council has approved its plan for protected bike lanes across the city. We’ll share the routes as soon as they’re out.'

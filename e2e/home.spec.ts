@@ -11,7 +11,7 @@ test('home page loads with the tagline and a way to start', async ({ page }) => 
     'href',
     '/app?signin',
   )
-  await expect(page.getByText('Your first 10 runs are free, and no card is needed.')).toBeVisible()
+  await expect(page.getByText('First 10 runs free, no card needed.')).toBeVisible()
   await expect(
     page.locator('.landing-header').getByRole('link', { name: 'Sign in' }),
   ).toHaveAttribute('href', '/app?signin')

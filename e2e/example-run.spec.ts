@@ -45,7 +45,7 @@ test('full-screen walkthrough plays from brief to scheduled posts, pauses, and r
   }
   await playTo(T.TYPE_START + 1000)
   const brief = demo.getByLabel('Example question').locator('.flow-stream').first()
-  await expect(brief).toContainText('Positive stories')
+  await expect(brief).toContainText('Cycling news')
   await expect(brief).not.toContainText('and communities')
   await demo.getByRole('button', { name: 'Pause walkthrough', exact: true }).click()
   const pausedBrief = await brief.textContent()
@@ -363,12 +363,12 @@ test('research skips previous coverage and spreads three fresh stories across bo
   const demo = page.getByRole('dialog')
   await pausePlayback(page)
   const candidates = demo.locator('.flow-candidates')
-  const garden = candidates.locator('li').filter({ hasText: 'The urban garden story' })
+  const garden = candidates.locator('li').filter({ hasText: 'The bike lane plan is approved' })
   // The repeat pauses on its match before it is skipped.
   await page.clock.runFor(T.MATCH + 300)
   await expect(garden).toHaveAttribute('data-state', 'matching')
   await expect(garden.locator('[data-active="true"]')).toHaveText('Matches an earlier post')
-  await expect(candidates).toContainText('You’ve already posted the urban garden story')
+  await expect(candidates).toContainText('You’ve already posted the bike lane plan')
   await page.clock.runFor(resolveAt(4) + 300 - (T.MATCH + 300))
   await expect(candidates.locator('li')).toHaveCount(5)
   await expect(candidates.locator('.is-selected')).toHaveCount(3)
@@ -376,7 +376,7 @@ test('research skips previous coverage and spreads three fresh stories across bo
   await page.clock.runFor(T.WRITING_SETTLED + 500 - (resolveAt(4) + 300))
   await expect(demo.locator('.flow-post[data-selected="true"]')).toHaveCount(1)
   await expect(demo.locator('.flow-post[data-selected="true"]')).toContainText(
-    'Wildlife makes a comeback',
+    'A coastal gravel route opens',
   )
   const selectedPost = demo.locator('.flow-post[data-selected="true"]')
   await expect(selectedPost.locator('.flow-channel [role="img"]')).toHaveCount(2)
@@ -395,7 +395,7 @@ test('research skips previous coverage and spreads three fresh stories across bo
   await demo.getByRole('button', { name: 'In Buffer', exact: true }).click()
   await expect(demo.locator('.flow-schedule time')).toHaveText(['09:00', '12:00', '15:00'])
   await expect(demo.locator('.flow-schedule li')).toHaveCount(3)
-  await expect(demo.locator('.flow-schedule')).not.toContainText('urban garden')
+  await expect(demo.locator('.flow-schedule')).not.toContainText('bike lane plan')
   await expect(demo.locator('.flow-schedule')).not.toContainText('company')
   await expect(demo.locator('.flow-receipt')).toContainText('Scheduled 6 posts.')
 })
@@ -423,7 +423,7 @@ test('restart begins a fresh run from playing, paused and partially typed states
   await expect(demo.getByLabel('Example question').locator('.flow-stream').first()).toBeEmpty()
   await page.clock.runFor(2000)
   await expect(demo.getByLabel('Example question').locator('.flow-stream').first()).toContainText(
-    'Positive stories',
+    'Cycling news',
   )
   await restart.press('Enter')
   await expect(progress).toHaveAttribute('aria-valuenow', '0')
@@ -628,10 +628,10 @@ test('desktop story inspection pauses, links the workspace and keeps every previ
   await page.clock.fastForward(T.POSTS_READY)
   await demo
     .locator('.flow-candidates')
-    .getByRole('button', { name: 'Community solar funds local projects' })
+    .getByRole('button', { name: 'A tour stage comes through town' })
     .click()
   const active = demo.locator('.flow-post[data-selected="true"]')
-  await expect(active).toContainText('Community-owned solar')
+  await expect(active).toContainText('The national tour’s fourth stage')
   await expect(demo.locator('.flow-player')).toContainText(/paused/i)
   const progress = await demo
     .getByRole('slider', { name: 'Walkthrough progress' })
@@ -645,9 +645,9 @@ test('desktop story inspection pauses, links the workspace and keeps every previ
   const previews = demo.locator('.flow-post-previews')
   const original = await previews.boundingBox()
   for (const name of [
-    'Wildlife makes a comeback',
-    'A repair café brings neighbours together',
-    'Community solar funds local projects',
+    'A coastal gravel route opens',
+    'The city adds 12 km of bike lanes',
+    'A tour stage comes through town',
   ]) {
     await demo.locator('.flow-schedule').getByRole('button', { name, exact: true }).click()
     await expect(active).toHaveAttribute('aria-label', `${name} posts`)
@@ -677,26 +677,26 @@ test('phone story previews are keyboard accessible and resume the original examp
   await demo.getByRole('button', { name: 'In Buffer', exact: true }).click()
   const story = demo
     .locator('.flow-schedule')
-    .getByRole('button', { name: 'Community solar funds local projects' })
+    .getByRole('button', { name: 'A tour stage comes through town' })
   await story.focus()
   await story.press('Enter')
   const active = demo.locator('.flow-post[data-selected="true"]')
   await expect(active).toBeFocused()
-  await expect(active).toContainText('Community-owned solar')
+  await expect(active).toContainText('The national tour’s fourth stage')
   await expect(
     demo.getByRole('heading', { name: 'It writes a post for each channel.' }),
   ).toBeVisible()
   await active.getByRole('button', { name: 'First story' }).click()
   await expect(active).toBeFocused()
-  await expect(active).toContainText('Wildlife makes a comeback')
+  await expect(active).toContainText('A coastal gravel route opens')
   await demo.getByRole('button', { name: 'Your posts', exact: true }).click()
   await demo
     .locator('.flow-story-results')
-    .getByRole('button', { name: 'A repair café brings neighbours together' })
+    .getByRole('button', { name: 'The city adds 12 km of bike lanes' })
     .click()
-  await expect(active).toContainText('Volunteers share their skills')
+  await expect(active).toContainText('Safer routes into the centre')
   await demo.getByRole('button', { name: 'Resume walkthrough', exact: true }).click()
-  await expect(active).toContainText('Wildlife makes a comeback')
+  await expect(active).toContainText('A coastal gravel route opens')
   await expect(demo.locator('.flow-player')).toContainText(/playing/i)
 })
 
@@ -708,12 +708,14 @@ test('duplicate evidence pauses playback and Escape returns to the same run', as
   const demo = page.getByRole('dialog', { name: 'Dispatchlet walkthrough' })
   await pausePlayback(page)
   await page.clock.fastForward(resolveAt(3) + 300)
-  const trigger = demo.getByRole('button', { name: 'The urban garden story: why it was skipped' })
+  const trigger = demo.getByRole('button', {
+    name: 'The bike lane plan is approved: why it was skipped',
+  })
   await trigger.click()
   const detail = page.getByRole('dialog', { name: 'Already shared. Skipped this time.' })
   await expect(detail).toBeVisible()
   await expect(detail).toContainText('Previous post, illustrative example')
-  await expect(detail).toContainText('A neighbourhood garden')
+  await expect(detail).toContainText('The council has approved its plan')
   await expect(detail.getByRole('button', { name: 'Close duplicate explanation' })).toBeFocused()
   const progress = await demo
     .getByRole('slider', { name: 'Walkthrough progress' })

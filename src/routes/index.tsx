@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { ExampleRun, type ExampleRunHandle } from '../components/example-run'
-import { HeroRun } from '../components/hero-run'
+import { HeroBoard } from '../components/hero-board'
 import { BrandText } from '../components/brand-text'
 import { BufferMark } from '../components/brand-icons'
 import { COMMIT_AWARD_URL, CommitAward } from '../components/commit-award'
@@ -163,6 +163,12 @@ function Home() {
       <header className="landing-header">
         <div className="landing-header-inner">
           <Wordmark size="md" />
+          <nav className="landing-nav" aria-label="On this page">
+            <a href="#run">How it works</a>
+            <a href="#pricing">Pricing</a>
+            <a href="#developers">For developers</a>
+            <a href="/docs">Docs</a>
+          </nav>
           <div className="landing-header-actions">
             <ThemeToggle name="theme" />
             {/* Sign in for returning users; once the hero's button is gone, the same link becomes it. */}
@@ -188,9 +194,11 @@ function Home() {
 
       <main id="main-content" tabIndex={-1} className="landing-main">
         <section className="landing-hero" aria-labelledby="product-title">
-          <div className="landing-message">
-            <CommitAward />
-            <h1 id="product-title">Fresh posts on your topic, researched and written for you.</h1>
+          <div className="landing-hero-top">
+            <div className="landing-message">
+              <CommitAward />
+              <h1 id="product-title">Fresh posts on your topic, researched and written for you.</h1>
+            </div>
             <p className="landing-description">
               <BrandText>
                 Dispatchlet finds new stories, skips anything you’ve already posted, and writes a
@@ -198,45 +206,36 @@ function Home() {
                 schedules them once you trust it.
               </BrandText>
             </p>
-            <p className="landing-control">
-              Made for accounts that share news about a topic, like a local food page, an F1 fan
-              account or a software changelog.
-            </p>
-            <div className="landing-actions">
-              <a
-                href="/app?signin"
-                id="start"
-                className="landing-start"
-                data-enhanced={mounted ? 'true' : undefined}
-              >
-                <BufferMark size={16} />
-                Continue with Buffer
-              </a>
-              <a
-                href="#run"
-                className="landing-demo-link"
-                onClick={playDemo}
-                aria-haspopup={mounted ? 'dialog' : undefined}
-              >
-                <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="m6 3 15 9-15 9Z" fill="currentColor" />
-                </svg>
-                Watch the demo
-              </a>
+            <div className="landing-act">
+              <div className="landing-actions">
+                <a
+                  href="/app?signin"
+                  id="start"
+                  className="landing-start"
+                  data-enhanced={mounted ? 'true' : undefined}
+                >
+                  <BufferMark size={16} />
+                  Continue with Buffer
+                </a>
+                <a
+                  href="#run"
+                  className="landing-demo-link"
+                  onClick={playDemo}
+                  aria-haspopup={mounted ? 'dialog' : undefined}
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m6 3 15 9-15 9Z" fill="currentColor" />
+                  </svg>
+                  Watch the demo
+                </a>
+              </div>
+              <p className="landing-notice">
+                First 10 runs free, no card needed. Then $12 a month, or about $0.07 a run with your
+                own Anthropic key. <a href="#pricing">Pricing</a>
+              </p>
             </div>
-            <p className="landing-notice" aria-live="polite">
-              Your first 10 runs are free, and no card is needed. After that, use your own Anthropic
-              key, about $0.07 a run.
-            </p>
-            <p className="landing-commit-line">
-              <BrandText>
-                Try a dry run first, so nothing reaches Buffer until you’ve seen it. Built on
-                Buffer’s public API.
-              </BrandText>{' '}
-              <a href={SOURCE_URL}>Read the source</a>
-            </p>
           </div>
-          <HeroRun />
+          <HeroBoard />
         </section>
 
         <ExampleRun ref={demo} />
@@ -263,6 +262,126 @@ function Home() {
           </ul>
         </section>
 
+        <section className="landing-origin" id="developers" aria-labelledby="tools-title">
+          <h2 id="tools-title">Works with Claude and your other tools</h2>
+          <div>
+            <p>
+              Anything you can do in Dispatchlet, you can do from somewhere else. Connect it to
+              claude.ai or Claude Code and ask what it posted this week, or tell it to approve a
+              draft. Buffer’s own connector works in the same chat, so it can check your queue too.
+            </p>
+            <figure className="landing-chat" aria-label="An example conversation with Claude">
+              <p data-who="you">
+                <span>You</span>What did Northside Cycles post this week?
+              </p>
+              <p data-who="claude">
+                <span>Claude</span>Ten posts about five stories, each on X and LinkedIn. Its second
+                run skipped two stories it had already posted.
+              </p>
+              <p data-who="you">
+                <span>You</span>Skip pro race results from now on.
+              </p>
+              <p data-who="claude">
+                <span>Claude</span>Added to its Skip rules. The next run will leave them out.
+              </p>
+            </figure>
+            <ul className="landing-tools">
+              <li>
+                <a href="/docs/mcp">An MCP server</a> for claude.ai, Claude Code, Cursor and other
+                assistants.
+              </li>
+              <li>
+                <a href="/docs/api">An API</a> with personal tokens, for scripts and no-code tools.
+              </li>
+              <li>
+                <a href="/docs/webhooks">Webhooks</a> when a run finishes, a draft is approved or
+                Buffer publishes a post.
+              </li>
+              <li>
+                <a href="/docs/hooks">A URL that starts a run</a>, so a GitHub release can become a
+                post.
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section className="landing-origin" aria-labelledby="origin-title">
+          <h2 id="origin-title">Why I built it</h2>
+          <div>
+            <p>
+              I run <a href="https://grandprixpicks.com">GrandPrixPicks</a>, an F1 predictions game.
+              Keeping its X account current meant the same research again and again: checking what
+              had happened, whether we’d already posted it, and whether it was worth a post at all.
+              So I wrote a script to do it for me.
+            </p>
+            <p>
+              <BrandText>
+                Dispatchlet is that script, rebuilt for Buffer Commit, Buffer’s first contest for
+                apps built on its API, so anyone with a Buffer account can set it up with a few
+                questions. In December Buffer named it one of 16 Commit Award winners. It now posts
+                for GrandPrixPicks too.
+              </BrandText>
+            </p>
+            <figure className="landing-real-post flow-writing">
+              <PostPreview
+                channel="X"
+                // X counts every link as 23 characters, whatever its length.
+                length={GRANDPRIXPICKS_POST.replace(/https?:\/\/\S+/g, 'x'.repeat(23)).length}
+                author={{ name: 'GrandPrixPicks', handle: '@GrandPrixPicks', initials: 'GP' }}
+              >
+                {GRANDPRIXPICKS_POST}
+              </PostPreview>
+              <figcaption>
+                <BrandText>
+                  A real post: researched, written and sent through Buffer by Dispatchlet on 11
+                  November 2026, the centenary of her birth.
+                </BrandText>{' '}
+                <a href={GRANDPRIXPICKS_X_URL}>See it on X</a>
+              </figcaption>
+            </figure>
+            <p className="landing-commit-links">
+              <a href={COMMIT_AWARD_URL}>Read Buffer’s announcement</a>
+              <a href={COMMITS_URL}>See every commit</a>
+              <a href={SOURCE_URL}>Read the source</a>
+            </p>
+            <p className="landing-origin-name">Barry Michael Doyle</p>
+          </div>
+        </section>
+
+        <section className="landing-pricing" id="pricing" aria-labelledby="pricing-title">
+          <h2 id="pricing-title">Pricing</h2>
+          <div className="landing-plans">
+            <div className="landing-plan">
+              <h3 className="landing-price">
+                Free <span>for 10 runs</span>
+              </h3>
+              <p>Your first 10 runs and 3 dry runs, with no card. Every feature is included.</p>
+            </div>
+            <div className="landing-plan" data-featured="true">
+              <h3 className="landing-price">
+                $12 <span>a month</span>
+              </h3>
+              <p>
+                Or $120 a year. 60 runs and 10 dry runs a month, with the AI included. Nothing else
+                to set up.
+              </p>
+            </div>
+            <div className="landing-plan">
+              <h3 className="landing-price">
+                ~$0.07 <span>a run, with your own key</span>
+              </h3>
+              <p>
+                Add an Anthropic API key and pay Anthropic directly for what your runs use, with no
+                limit on runs. About $2 a month if it runs daily.{' '}
+                <a href="/blog/cost-per-run">What a run costs</a>
+              </p>
+            </div>
+          </div>
+          <p className="landing-pricing-note">
+            Start free, then subscribe or add a key in settings. Cancel any time.
+          </p>
+        </section>
+
         <section className="landing-questions" aria-labelledby="questions-title">
           <h2 id="questions-title">Questions before you start</h2>
           <div>
@@ -280,15 +399,11 @@ function Home() {
             <details>
               <summary>What does it cost?</summary>
               <p>
-                Your first 10 runs are free, with no card. After that, you add your own Anthropic
-                API key. Anthropic makes Claude, the AI that does the research and writing, so you
-                pay Anthropic directly for what your runs use. That’s about $0.07 a run, or roughly
-                $2 a month if it runs daily.{' '}
+                Your first 10 runs are free, with no card. After that, subscribe for $12 a month
+                ($120 a year), which covers 60 runs a month and the AI they use. Or add your own
+                Anthropic API key: Anthropic makes Claude, the AI that does the research and
+                writing, so you pay them directly, about $0.07 a run.{' '}
                 <a href="/blog/cost-per-run">See what a run’s cost is made of.</a>
-              </p>
-              <p>
-                If you’d rather not manage a key, a paid plan that covers the AI for you is coming.
-                If anything changes for accounts using their own key, you’ll hear about it first.
               </p>
             </details>
             <details>
@@ -330,8 +445,9 @@ function Home() {
               <summary>Which channels does it support?</summary>
               <p>
                 <BrandText>
-                  X, LinkedIn, Threads, Bluesky, Mastodon and Facebook Pages, through your Buffer
-                  account. Other networks, such as Instagram and TikTok, are not supported yet.
+                  X, LinkedIn, Threads, Bluesky, Mastodon, Facebook Pages and Instagram business
+                  accounts, through your Buffer account. On Instagram each post is a headline card.
+                  TikTok is not supported yet.
                 </BrandText>
               </p>
             </details>
@@ -349,107 +465,6 @@ function Home() {
                 collected and who handles it.
               </p>
             </details>
-          </div>
-        </section>
-
-        <section className="landing-origin" aria-labelledby="origin-title">
-          <h2 id="origin-title">Why I built it</h2>
-          <div>
-            <p>
-              I run <a href="https://grandprixpicks.com">GrandPrixPicks</a>, an F1 predictions game.
-              Keeping its X account current meant the same research twice a day: checking what had
-              happened, whether we’d already posted it, and whether it was worth a post at all. So I
-              wrote a script to do it for me.
-            </p>
-            <p>
-              <BrandText>
-                Dispatchlet is that script, rebuilt so anyone with a Buffer account can set it up
-                with a few questions and have it run on their own schedule. It now posts for
-                GrandPrixPicks too.
-              </BrandText>
-            </p>
-            <figure className="landing-real-post flow-writing">
-              <PostPreview
-                channel="X"
-                // X counts every link as 23 characters, whatever its length.
-                length={GRANDPRIXPICKS_POST.replace(/https?:\/\/\S+/g, 'x'.repeat(23)).length}
-                author={{ name: 'GrandPrixPicks', handle: '@GrandPrixPicks', initials: 'GP' }}
-              >
-                {GRANDPRIXPICKS_POST}
-              </PostPreview>
-              <figcaption>
-                <BrandText>
-                  Researched, written and sent through Buffer by Dispatchlet on 11 November 2026,
-                  the centenary of her birth.
-                </BrandText>{' '}
-                <a href={GRANDPRIXPICKS_X_URL}>See it on X</a>
-              </figcaption>
-            </figure>
-            <p className="landing-origin-name">Barry Michael Doyle</p>
-          </div>
-        </section>
-
-        <section className="landing-origin" aria-labelledby="tools-title">
-          <h2 id="tools-title">Works with Claude and your other tools</h2>
-          <div>
-            <p>
-              Anything you can do in Dispatchlet, you can do from somewhere else. Connect it to
-              claude.ai or Claude Code and ask what it posted this week, or tell it to approve a
-              draft. Buffer’s own connector works in the same chat, so it can check your queue too.
-            </p>
-            <figure className="landing-chat" aria-label="An example conversation with Claude">
-              <p data-who="you">
-                <span>You</span>What did Good News Today post this week?
-              </p>
-              <p data-who="claude">
-                <span>Claude</span>Ten posts about five stories, each on X and LinkedIn. Its second
-                run skipped two stories it had already posted.
-              </p>
-              <p data-who="you">
-                <span>You</span>Skip celebrity charity stories from now on.
-              </p>
-              <p data-who="claude">
-                <span>Claude</span>Added to its Skip rules. The next run will leave them out.
-              </p>
-            </figure>
-            <ul className="landing-tools">
-              <li>
-                <a href="/docs/mcp">An MCP server</a> for claude.ai, Claude Code, Cursor and other
-                assistants.
-              </li>
-              <li>
-                <a href="/docs/api">An API</a> with personal tokens, for scripts and no-code tools.
-              </li>
-              <li>
-                <a href="/docs/webhooks">Webhooks</a> when a run finishes, a draft is approved or
-                Buffer publishes a post.
-              </li>
-              <li>
-                <a href="/docs/hooks">A URL that starts a run</a>, so a GitHub release can become a
-                post.
-              </li>
-            </ul>
-          </div>
-        </section>
-
-        <section className="landing-origin" aria-labelledby="commit-title">
-          <h2 id="commit-title">Won a Buffer Commit Award</h2>
-          <div>
-            <p>
-              I built Dispatchlet for Buffer Commit, Buffer’s first contest for apps built on its
-              API. The build window ran from 28 October to 13 November 2026, and in December Buffer
-              named it one of 16 Commit Award winners. It only uses Buffer’s public API: you sign in
-              with Buffer, and your posts go to your own queue or drafts.
-            </p>
-            <p>
-              The repository is tagged where the hackathon started, so you can see exactly what was
-              built during it.
-            </p>
-            <p className="landing-commit-links">
-              <a href={COMMIT_AWARD_URL}>Read Buffer’s announcement</a>
-              <a href={COMMITS_URL}>See every commit</a>
-              <a href={BUILD_LOG_URL}>Follow the build on X</a>
-            </p>
           </div>
         </section>
 

@@ -70,13 +70,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
       ).toBe(true)
     }
     await demo.getByRole('button', { name: 'Research', exact: true }).click()
-    await demo.getByRole('button', { name: 'The urban garden story: why it was skipped' }).click()
+    await demo
+      .getByRole('button', { name: 'The bike lane plan is approved: why it was skipped' })
+      .click()
     expect((await audit()).violations, `duplicate explanation in ${colorScheme} mode`).toEqual([])
     await page.keyboard.press('Escape')
     await demo.getByRole('button', { name: 'In Buffer', exact: true }).click()
     await demo
       .locator('.flow-schedule')
-      .getByRole('button', { name: 'Community solar funds local projects' })
+      .getByRole('button', { name: 'A tour stage comes through town' })
       .click()
     expect((await audit()).violations, `selected story in ${colorScheme} mode`).toEqual([])
     await demo.getByRole('button', { name: 'Read instead' }).click()
