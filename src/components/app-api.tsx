@@ -95,7 +95,7 @@ function useBusy() {
 export function Automate({ timezone }: { timezone: string }) {
   const [latestToken, setLatestToken] = useState<string | null>(null)
   return (
-    <>
+    <div className="settings-dev">
       <div id="api" className="settings-anchor">
         <ApiTokens timezone={timezone} onCreated={setLatestToken} />
       </div>
@@ -108,7 +108,7 @@ export function Automate({ timezone }: { timezone: string }) {
       <div id="hooks" className="settings-anchor">
         <InboundHooks timezone={timezone} />
       </div>
-    </>
+    </div>
   )
 }
 
@@ -341,13 +341,13 @@ function AssistantConnect({ token }: { token: string | null }) {
           </button>
         ))}
       </div>
-      <pre className="app-snippet" tabIndex={0}>
-        {snippets[host]}
-      </pre>
-      <p className="app-share">
+      <p className="app-muted app-snippet-where">{where[host]}</p>
+      <div className="app-snippet-box">
+        <pre className="app-snippet" tabIndex={0}>
+          {snippets[host]}
+        </pre>
         <CopyButton text={snippets[host]} label="Copy the snippet" />
-        <span className="app-muted">{where[host]}</span>
-      </p>
+      </div>
     </section>
   )
 }

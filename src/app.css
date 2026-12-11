@@ -5330,6 +5330,12 @@ a.app-week-count:hover {
   background-repeat: no-repeat;
   cursor: pointer;
 }
+/* Text boxes share the select's box but not its arrow: free text is typed, not picked. */
+input.app-select {
+  padding-right: 12px;
+  background-image: none;
+  cursor: text;
+}
 .app-select:hover,
 .app-form select:hover {
   border-color: color-mix(in srgb, var(--color-ink) 75%, var(--color-card));
@@ -5338,4 +5344,128 @@ a.app-week-count:hover {
 .app-form select:disabled {
   cursor: not-allowed;
   opacity: 0.6;
+}
+
+/*
+ * Settings → Developers, 11 Dec: read like a reference page, not a wall. Each section's note is
+ * small and muted under its heading (the controls are what you came for), the event choices sit in
+ * two plain columns, the copy button lives on the snippet it copies, and the controls run a size
+ * down on a desk. Phones keep the 44px touch height.
+ */
+.app-gate .settings-intro {
+  max-width: 64ch;
+  margin: 0 0 24px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.app-gate .settings-dev .app-section > p {
+  margin-bottom: 16px;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.app-gate .settings-dev .app-section > p :is(strong, code) {
+  color: var(--color-ink);
+}
+
+.app-gate .settings-dev .app-section > p code {
+  font-size: 13px;
+}
+
+@media (pointer: fine) {
+  .settings-dev .app-field .app-select,
+  .settings-dev .app-field .app-gate-secondary {
+    min-height: 40px;
+  }
+}
+
+.app-gate .settings-dev .app-choices-compact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+  margin: 4px 0 16px;
+}
+
+.app-gate .settings-dev .app-choices-compact li,
+.app-gate .settings-dev .app-choices-compact li[data-checked='true'] {
+  border-bottom: 0;
+  background: none;
+}
+
+.app-gate .settings-dev .app-choices-compact label {
+  min-height: 32px;
+  padding: 4px 0;
+  column-gap: 8px;
+  row-gap: 0;
+  font-size: 14px;
+}
+
+.app-gate .settings-dev .app-event-name {
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .app-gate .settings-dev .app-choices-compact {
+    grid-template-columns: 1fr;
+  }
+}
+
+.app-gate .settings-dev .app-tabs.is-small {
+  margin-bottom: 4px;
+}
+
+.app-gate .settings-dev .app-snippet-where {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.app-snippet-box {
+  position: relative;
+}
+
+.app-gate .app-snippet-box .app-snippet {
+  margin: 0;
+  padding-right: 132px;
+  border-radius: var(--radius-control);
+}
+
+.app-snippet-box > .app-link {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--color-card);
+  font-size: 13px;
+}
+
+.app-snippet-box > .app-link:hover:not(:disabled) {
+  background: var(--color-tint);
+}
+
+@media (max-width: 640px) {
+  /* The host tabs scroll sideways in one row rather than drop "Other" onto a line of its own. */
+  .app-gate .settings-dev .app-tabs.is-small {
+    flex-wrap: nowrap;
+    gap: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .app-gate .settings-dev .app-tabs.is-small button {
+    flex: none;
+  }
+  /* An event's name follows its label on the line, wrapping under it only when it must. */
+  .app-gate .settings-dev .app-choices-compact label:has(> :nth-child(3).app-muted:last-child) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+/* On touch, each event row keeps a finger's height. */
+@media (pointer: coarse) {
+  .app-gate .settings-dev .app-choices-compact label {
+    min-height: 40px;
+  }
 }

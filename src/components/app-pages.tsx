@@ -1044,7 +1044,7 @@ export function AppSettings() {
         <div className="settings-main">
           {tab === 'developers' ? (
             <>
-              <p className="app-muted">
+              <p className="app-muted settings-intro">
                 For connecting Dispatchlet to your own tools: API tokens, AI assistants over MCP,
                 webhooks out and hooks in. <a href="/docs/api">The API docs</a>.
               </p>
