@@ -156,6 +156,39 @@ test('missing pages return a real 404 and are not indexed', async ({ page }) => 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Fresh posts on your topic')
 })
 
+test('blog article metadata matches its visible content without JavaScript', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  const response = await page.goto('/blog/cost-per-run')
+  expect(response?.status()).toBe(200)
+  const headline = await page.getByRole('heading', { level: 1 }).textContent()
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    'https://dispatchlet.com/blog/cost-per-run',
+  )
+  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article')
+  await expect(page.locator('meta[property="article:published_time"]')).toHaveAttribute(
+    'content',
+    '2026-10-31',
+  )
+  const article = JSON.parse(
+    (await page.locator('script[type="application/ld+json"]').textContent()) ?? '{}',
+  )
+  expect(article).toMatchObject({
+    '@type': 'BlogPosting',
+    headline,
+    mainEntityOfPage: 'https://dispatchlet.com/blog/cost-per-run',
+    datePublished: '2026-10-31',
+    author: { '@type': 'Person', name: 'Barry Michael Doyle' },
+  })
+  await expect(page.locator('.legal-updated')).toContainText('31 Oct 2026 by Barry Michael Doyle')
+  await page.goto('/docs')
+  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website')
+  await context.close()
+})
+
 test('layout reflows with enlarged text on a narrow viewport', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 900 })
   await page.goto('/')

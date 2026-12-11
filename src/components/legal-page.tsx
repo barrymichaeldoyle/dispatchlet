@@ -8,7 +8,12 @@ const CONTACT_EMAIL = 'barry@dispatchlet.com'
 const OG_IMAGE = 'https://dispatchlet.com/og.png?v=5'
 
 /** Head tags for a legal page, so both pages are described and indexed the same way. */
-export function legalHead(title: string, description: string, path: string) {
+export function legalHead(
+  title: string,
+  description: string,
+  path: string,
+  type: 'website' | 'article' = 'website',
+) {
   const url = `https://dispatchlet.com${path}`
   return {
     meta: [
@@ -18,7 +23,7 @@ export function legalHead(title: string, description: string, path: string) {
       { property: 'og:title', content: `${title} | Dispatchlet` },
       { property: 'og:description', content: description },
       { property: 'og:url', content: url },
-      { property: 'og:type', content: 'article' },
+      { property: 'og:type', content: type },
       { property: 'og:site_name', content: 'Dispatchlet' },
       { property: 'og:image', content: OG_IMAGE },
       { property: 'og:image:width', content: '1200' },

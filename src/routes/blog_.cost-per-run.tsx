@@ -4,24 +4,57 @@ import { LegalPage, legalHead } from '../components/legal-page'
 const BUFFER_COMMIT_URL = 'https://buffer.com/api/commit'
 const BENCHMARK_URL =
   'https://github.com/barrymichaeldoyle/dispatchlet/blob/main/convex/benchmark.ts'
+const TITLE = 'How I tested cheaper AI models to lower my cost per run'
+const DESCRIPTION =
+  'I tested Claude Haiku against Sonnet on 14 test accounts, 3 times each, twice over. Haiku now does the research and Sonnet writes the posts, and a run costs about $0.07.'
+const ARTICLE_URL = 'https://dispatchlet.com/blog/cost-per-run'
+// Only the publication day is known; do not invent a time or a content modification date.
+const DATE_PUBLISHED = '2026-10-31'
 
 export const Route = createFileRoute('/blog_/cost-per-run')({
   component: CostPerRun,
-  head: () =>
-    legalHead(
-      'How I tested cheaper AI models to lower my cost per run',
-      'I tested Claude Haiku against Sonnet on 14 test accounts, 3 times each, twice over. Haiku now does the research and Sonnet writes the posts, and a run costs about $0.07.',
-      '/blog/cost-per-run',
-    ),
+  head: () => {
+    const head = legalHead(TITLE, DESCRIPTION, '/blog/cost-per-run', 'article')
+    return {
+      ...head,
+      meta: [
+        ...head.meta,
+        { property: 'article:published_time', content: DATE_PUBLISHED },
+        { name: 'author', content: 'Barry Michael Doyle' },
+      ],
+      scripts: [
+        {
+          type: 'application/ld+json',
+          children: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'BlogPosting',
+            '@id': `${ARTICLE_URL}#article`,
+            mainEntityOfPage: ARTICLE_URL,
+            url: ARTICLE_URL,
+            headline: TITLE,
+            description: DESCRIPTION,
+            datePublished: DATE_PUBLISHED,
+            inLanguage: 'en',
+            author: {
+              '@type': 'Person',
+              name: 'Barry Michael Doyle',
+              url: 'https://github.com/barrymichaeldoyle',
+            },
+            publisher: {
+              '@type': 'Organization',
+              name: 'Dispatchlet',
+              url: 'https://dispatchlet.com/',
+            },
+          }),
+        },
+      ],
+    }
+  },
 })
 
 function CostPerRun() {
   return (
-    <LegalPage
-      section="blog"
-      title="How I tested cheaper AI models to lower my cost per run"
-      published="31 Oct 2026"
-    >
+    <LegalPage section="blog" title={TITLE} published="31 Oct 2026">
       <p>
         A Dispatchlet run costs $0.065 now, down from about $0.31 when I started. Most of that drop
         came on 28 Oct, when I moved everything to the cheapest Claude model. A test on 31 Oct
