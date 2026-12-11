@@ -697,7 +697,11 @@ function ScheduleEditor({ a }: { a: Loaded }) {
                 />
                 <ChannelMark channel={serviceName(c.service)} size={14} />
                 <span>{c.name}</span>
-                {c.usable ? null : (
+                {c.usable ? (
+                  c.service === 'instagram' && !a.cardsAllowed ? (
+                    <span className="app-muted">Posts here need the paid plan.</span>
+                  ) : null
+                ) : (
                   <span className="app-muted">{channelProblem(c.problem, c.service)}</span>
                 )}
               </label>

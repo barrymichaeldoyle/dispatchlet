@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   cardFromDraft,
   cleanContent,
@@ -89,5 +89,28 @@ describe('a design that can be saved', () => {
     expect(contrast('#777777', '#888888')).toBeLessThan(1.5)
     expect(inkOn('#ff8000')).toBe('#111111')
     expect(inkOn('#00205b')).toBe('#ffffff')
+  })
+})
+
+describe('who gets cards on real posts', () => {
+  const DAY = 86_400_000
+  const now = Date.now()
+  const plan = (status: string, periodEnd = now + 10 * DAY) => ({
+    status,
+    periodStart: now - 20 * DAY,
+    periodEnd,
+  })
+
+  it('is the paid plan, or an address given them', async () => {
+    const { cardsAllowed } = await import('./limits')
+    expect(cardsAllowed({ email: 'a@b.co' }, now)).toBe(false)
+    expect(cardsAllowed({ plan: plan('active') }, now)).toBe(true)
+    expect(cardsAllowed({ plan: plan('canceled') }, now)).toBe(false)
+    expect(cardsAllowed({ plan: plan('active', now - 3 * DAY) }, now)).toBe(false)
+    // An own Anthropic key pays for the AI, not for cards.
+    expect(cardsAllowed({ anthropicKeyEnc: 'k', email: 'a@b.co' }, now)).toBe(false)
+    vi.stubEnv('CARDS_FOR_EMAILS', 'x@y.co, A@B.co')
+    expect(cardsAllowed({ email: 'a@b.co' }, now)).toBe(true)
+    vi.unstubAllEnvs()
   })
 })

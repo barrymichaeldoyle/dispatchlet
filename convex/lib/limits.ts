@@ -41,6 +41,24 @@ export function hasLivePlan(user: AllowanceUser, now = Date.now()): boolean {
 }
 
 /**
+ * Whether real posts may carry headline cards (Instagram): the paid plan, or an address listed in
+ * CARDS_FOR_EMAILS (comma-separated) for accounts given them without a subscription. Designing,
+ * previews and dry runs are free either way.
+ */
+export function cardsAllowed(
+  user: AllowanceUser & { email?: string | null },
+  now = Date.now(),
+): boolean {
+  if (hasLivePlan(user, now)) return true
+  const email = user.email?.trim().toLowerCase()
+  if (!email) return false
+  return (process.env.CARDS_FOR_EMAILS ?? '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .includes(email)
+}
+
+/**
  * The start of the allowance month that contains `now`: the billing period's start, moved on a
  * month at a time. A yearly plan still gets its runs a month at a time.
  */

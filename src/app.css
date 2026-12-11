@@ -4614,6 +4614,14 @@ a.app-week-count:hover {
   align-items: start;
 }
 
+.card-plan-note {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--color-pine);
+  background: var(--color-tint);
+  font-size: 15px;
+}
+
 .card-designer-form {
   margin-top: 0;
 }

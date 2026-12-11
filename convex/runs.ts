@@ -75,7 +75,13 @@ import {
 } from './lib/ai/write'
 import { canonicalUrl, duplicateOf } from './lib/dedupe'
 import { hostOfUrl, limitReason, SOURCE_FAILURES, toolNote, type ToolEvent } from './lib/runLog'
-import { allowanceFor, globalDailyCapUsd, outOfRunsMessage, planUsage } from './lib/limits'
+import {
+  allowanceFor,
+  cardsAllowed,
+  globalDailyCapUsd,
+  outOfRunsMessage,
+  planUsage,
+} from './lib/limits'
 import {
   datedSlots,
   freeSlots,
@@ -827,11 +833,18 @@ export const execute = internalAction({
         })
         return null
       }
-      const usable = channels.filter((c) => c.usable)
+      // Real posts with a headline card are for the paid plan; a dry run shows them to anyone.
+      const needsPlan =
+        dry || cardsAllowed(user)
+          ? []
+          : channels.filter((c) => c.usable && IMAGE_SERVICES.has(c.service))
+      const usable = channels.filter((c) => c.usable && !needsPlan.includes(c))
       if (!usable.length) {
         // Locked or disconnected channels are a Buffer setting, not a broken run: skip without
         // counting a failure (three pause the automation) and give a free run back.
-        const why = channels.map((c) => `${c.name}: ${channelIssue(c)}`).join('. ')
+        const why = channels
+          .map((c) => `${c.name}: ${needsPlan.includes(c) ? PLAN_FOR_CARDS : channelIssue(c)}`)
+          .join('. ')
         if (run.freeRun) await ctx.runMutation(internal.runs.refundFreeRun, { runId })
         await ctx.runMutation(internal.runs.finish, {
           runId,
@@ -842,6 +855,8 @@ export const execute = internalAction({
       }
       for (const c of channels)
         if (!c.usable) await say('channels', `${c.name} skipped: ${channelIssue(c)}.`)
+        else if (needsPlan.includes(c))
+          await say('channels', `${c.name} skipped: ${PLAN_FOR_CARDS}.`)
 
       // A planned batch keeps at most one story per open posting day in the week from this run.
       const planned = automation.postingMode === 'planned'
@@ -2460,6 +2475,10 @@ export const saveCard = internalMutation({
     return null
   },
 })
+
+/** Why an Instagram channel sat out a real run on the free plan. */
+const PLAN_FOR_CARDS =
+  'its posts carry a headline card, which comes with the paid plan. Subscribe in settings, or try it with a dry run'
 
 /** Statuses whose card can still change: in Dispatchlet only, or a draft in Buffer. */
 const CARD_EDITABLE = new Set(['dry', 'held', 'draft'])

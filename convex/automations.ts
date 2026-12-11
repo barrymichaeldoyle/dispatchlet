@@ -16,6 +16,7 @@ import { SERVICE_LIMITS } from './lib/ai/write'
 import {
   allowanceFor,
   automationCap,
+  cardsAllowed,
   generationsPerDay,
   outOfRunsMessage,
   runsPerMinute,
@@ -341,6 +342,8 @@ export async function getFor(ctx: QueryCtx, userId: Id<'users'>, id: Id<'automat
           problem: c.problem ?? null,
         })),
       allowance: user ? allowanceFor(user) : null,
+      /** Whether real posts may carry headline cards (the paid plan); previews are free. */
+      cardsAllowed: user ? cardsAllowed(user) : false,
       /** How its headline cards look, with the logo's address for showing it. */
       cardDesign: (a.cardDesign ?? DEFAULT_CARD_DESIGN) as CardDesign,
       cardLogoUrl: a.cardDesign?.logo ? await ctx.storage.getUrl(a.cardDesign.logo) : null,

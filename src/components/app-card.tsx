@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useAction, useMutation, useQuery } from 'convex/react'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { api } from '../../convex/_generated/api'
@@ -303,6 +304,7 @@ type Automation = {
   _id: Id<'automations'>
   cardDesign: CardDesign
   cardLogoUrl: string | null
+  cardsAllowed: boolean
 }
 
 /** The Card tab: how this automation's headline cards look, with a live preview. */
@@ -366,6 +368,15 @@ export function CardDesigner({ a }: { a: Automation }) {
         Instagram posts go out under a card made from the story. Design it once here: the text sizes
         itself to fit, and each story gets the theme that matches it.
       </p>
+      {a.cardsAllowed ? null : (
+        <p className="card-plan-note">
+          Cards on real posts come with the paid plan.{' '}
+          <Link to="/app/settings" hash="plan">
+            Subscribe
+          </Link>{' '}
+          to post them to Instagram. Designing them is free, and a dry run shows each story’s card.
+        </p>
+      )}
       <div className="card-designer-grid">
         <div className="app-form card-designer-form">
           <fieldset>
