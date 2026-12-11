@@ -25,7 +25,17 @@ import {
   createBufferIdea,
   createBufferPost,
   ensureTag,
+  IMAGE_SERVICES,
+  replaceBufferCard,
 } from './buffer'
+import {
+  cardContentValidator,
+  cardFromDraft,
+  cleanContent,
+  DEFAULT_CARD_DESIGN,
+  themeNamed,
+  type CardDesign,
+} from './lib/cardDesign'
 import { BufferApiError } from './lib/buffer'
 import {
   anthropicClient,
@@ -479,6 +489,7 @@ export const savePost = internalMutation({
     externalLink: v.optional(v.string()),
     dueAt: v.optional(v.number()),
     plannedFor: v.optional(v.number()),
+    card: v.optional(cardContentValidator),
   },
   returns: v.id('posts'),
   handler: async (ctx, args) => {
@@ -876,6 +887,7 @@ export const execute = internalAction({
       // planned week. Without a plan, each story is scheduled on its own date at the channel's
       // Buffer queue times, so the dates are the ones posts go out on before the next run.
       const researchMode = automation.researchMode ?? 'recent'
+      const design: CardDesign = automation.cardDesign ?? DEFAULT_CARD_DESIGN
       const today = localDate(Date.now(), automation.timezone)
       const dated = researchMode === 'anniversary' && !plan
       const queues = dated
@@ -1155,6 +1167,7 @@ export const execute = internalAction({
             targets,
             proven,
             plan ? { timezone: automation.timezone, at: tentative } : undefined,
+            design,
           ),
           schema: WriteResult,
           deadline,
@@ -1352,7 +1365,11 @@ export const execute = internalAction({
           continue
         }
         const checked = checkPost(draft, channel, playbook, storyUrls)
+        const card = IMAGE_SERVICES.has(channel.service)
+          ? cardFromDraft(design, story, checked.post.card)
+          : undefined
         const base = {
+          card,
           userId: user._id,
           automationId: automation._id,
           runId,
@@ -1436,7 +1453,7 @@ export const execute = internalAction({
           const created = await createBufferPost(ctx, user._id, {
             channelId: channel.channelId,
             organizationId: row.organizationId,
-            storyId: story._id,
+            card: { design, content: card, storyId: story._id },
             service: channel.service,
             text: checked.post.text,
             thread: checked.post.thread ?? undefined,
@@ -1708,7 +1725,11 @@ export const sendHeld = internalAction({
         const created = await createBufferPost(ctx, automation.userId, {
           channelId: post.channelId,
           organizationId: row.organizationId,
-          storyId: post.storyId,
+          card: {
+            design: automation.cardDesign ?? DEFAULT_CARD_DESIGN,
+            content: post.card,
+            storyId: post.storyId,
+          },
           service: post.service,
           text: post.text,
           thread: post.thread,
@@ -2009,6 +2030,7 @@ export async function runView(
         plannedFor: p.plannedFor ?? null,
         sentAt: p.sentAt ?? null,
         metrics: p.metrics ?? null,
+        card: p.card ?? null,
       })),
     }
   }
@@ -2406,5 +2428,69 @@ export const automationState = internalQuery({
   handler: async (ctx, { automationId }) => {
     const a = await ctx.db.get(automationId)
     return a ? { status: a.status, deletedAt: a.deletedAt ?? null } : null
+  },
+})
+
+/** A post whose card may be edited: the caller's own, on an image network, not yet out. */
+export const cardEditContext = internalQuery({
+  args: { userId: v.id('users'), postId: v.id('posts') },
+  handler: async (ctx, { userId, postId }) => {
+    const post = await ctx.db.get(postId)
+    if (!post || post.userId !== userId || !IMAGE_SERVICES.has(post.service)) return null
+    const automation = await ctx.db.get(post.automationId)
+    if (!automation) return null
+    const channel = await ctx.db
+      .query('bufferChannels')
+      .withIndex('by_user', (q) => q.eq('userId', userId))
+      .filter((q) => q.eq(q.field('channelId'), post.channelId))
+      .first()
+    return {
+      post,
+      design: (automation.cardDesign ?? DEFAULT_CARD_DESIGN) as CardDesign,
+      organizationId: channel?.organizationId ?? null,
+    }
+  },
+})
+
+export const saveCard = internalMutation({
+  args: { postId: v.id('posts'), card: cardContentValidator },
+  returns: v.null(),
+  handler: async (ctx, { postId, card }) => {
+    await ctx.db.patch(postId, { card })
+    return null
+  },
+})
+
+/** Statuses whose card can still change: in Dispatchlet only, or a draft in Buffer. */
+const CARD_EDITABLE = new Set(['dry', 'held', 'draft'])
+
+/**
+ * Changes what a post's headline card says, or its theme. A draft already in Buffer gets the new
+ * image there too, so what is approved is what was seen.
+ */
+export const updatePostCard = action({
+  args: { postId: v.id('posts'), card: cardContentValidator },
+  returns: v.null(),
+  handler: async (ctx, { postId, card }): Promise<null> => {
+    const userId = await getAuthUserId(ctx)
+    if (!userId) throw new ConvexError('Not signed in')
+    const found = await ctx.runQuery(internal.runs.cardEditContext, { userId, postId })
+    if (!found) throw new ConvexError('Post not found')
+    const { post, design, organizationId } = found
+    if (!CARD_EDITABLE.has(post.status))
+      throw new ConvexError('This post has left Dispatchlet, so its card can no longer change.')
+    const clean = cleanContent(card)
+    if (!clean.headline) throw new ConvexError('The card needs a headline.')
+    const content = { ...clean, theme: themeNamed(design, clean.theme).name }
+    if (post.bufferPostId && post.status === 'draft') {
+      if (!organizationId) throw new ConvexError('Sync your Buffer channels first.')
+      await replaceBufferCard(ctx, userId, post.bufferPostId, organizationId, post.text, {
+        design,
+        content,
+        storyId: post.storyId,
+      })
+    }
+    await ctx.runMutation(internal.runs.saveCard, { postId, card: content })
+    return null
   },
 })

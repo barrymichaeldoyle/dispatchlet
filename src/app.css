@@ -4606,13 +4606,149 @@ a.app-week-count:hover {
   margin-top: calc((1lh - 16px) / 2);
 }
 
-/* The headline card under an Instagram caption, at a quarter of its real size. */
-.run-post-card {
-  display: block;
-  width: 270px;
-  max-width: 100%;
-  height: auto;
+/* Headline cards: the design tab and the card under an Instagram post. */
+.card-designer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 32px;
+  align-items: start;
+}
+
+.card-designer-form {
+  margin-top: 0;
+}
+
+.card-designer-preview {
+  position: sticky;
+  top: 16px;
+}
+
+.card-designer-preview .app-form {
+  margin-top: 12px;
+}
+
+@media (max-width: 860px) {
+  .card-designer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card-designer-preview {
+    position: static;
+    order: -1;
+  }
+}
+
+.card-preview {
   margin: 8px 0;
+}
+
+.card-preview img,
+.card-preview-empty {
+  display: block;
+  width: 100%;
+  max-width: 324px;
+  height: auto;
+  aspect-ratio: 4 / 5;
   border: 1px solid var(--color-rule);
   border-radius: 6px;
+}
+
+.card-preview-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-card);
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.card-preview[aria-busy='true'] img {
+  opacity: 0.6;
+  transition: opacity 150ms;
+}
+
+.card-theme legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-theme-swatch {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--color-rule);
+  border-radius: 4px;
+}
+
+.card-theme-swatch > span {
+  width: 12px;
+  height: 16px;
+}
+
+.card-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.app-form label.card-color {
+  flex: 1 1 140px;
+}
+
+.card-color-inputs {
+  display: flex;
+  gap: 6px;
+}
+
+.app-form .card-color-inputs input[type='color'] {
+  width: 44px;
+  padding: 2px;
+  cursor: pointer;
+}
+
+.app-form .card-color-inputs input:not([type='color']) {
+  width: 100%;
+  min-width: 0;
+}
+
+.app-form label.card-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-form label.card-check > span {
+  color: inherit;
+}
+
+.app-form .card-check input {
+  min-height: 0;
+}
+
+.card-logo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.card-logo img {
+  max-width: 160px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.app-form label.card-logo-upload {
+  display: inline-flex;
+  flex-direction: row;
+  cursor: pointer;
+}
+
+.card-designer-save {
+  align-items: center;
+  margin-top: 24px;
+}
+
+.post-card {
+  margin: 8px 0;
 }

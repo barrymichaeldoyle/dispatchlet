@@ -1,3 +1,4 @@
+import { CardDesigner } from './app-card'
 import { PageSkeleton } from './page-skeleton'
 import { usePageTitle } from '../lib/use-page-title'
 import { MissingItem } from './route-error'
@@ -32,7 +33,7 @@ import {
 
 type LeaveGuard = (proceed: () => void) => void
 
-const TABS = ['playbook', 'schedule', 'runs'] as const
+const TABS = ['playbook', 'schedule', 'card', 'runs'] as const
 type Tab = (typeof TABS)[number]
 
 const STATUS_WORDS: Record<string, string> = {
@@ -448,7 +449,9 @@ export function AutomationPage({ id }: { id: Id<'automations'> }) {
               ? 'Playbook'
               : t === 'schedule'
                 ? 'Schedule'
-                : `Runs${runs?.length ? ` (${runs.length})` : ''}`}
+                : t === 'card'
+                  ? 'Card'
+                  : `Runs${runs?.length ? ` (${runs.length})` : ''}`}
           </Link>
         ))}
       </nav>
@@ -489,6 +492,7 @@ export function AutomationPage({ id }: { id: Id<'automations'> }) {
         )
       ) : null}
       {tab === 'schedule' ? <ScheduleEditor a={a} /> : null}
+      {tab === 'card' ? <CardDesigner key={id} a={a} /> : null}
       {tab === 'runs' ? (
         <section className="app-section">
           {runs && runs.length ? (

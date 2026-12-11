@@ -32,6 +32,12 @@ import {
   setupValidator,
 } from './schema'
 import { draftName } from './lib/draftName'
+import {
+  cardDesignValidator,
+  DEFAULT_CARD_DESIGN,
+  designProblem,
+  type CardDesign,
+} from './lib/cardDesign'
 import { funnelEvent } from './funnel'
 
 /**
@@ -335,6 +341,9 @@ export async function getFor(ctx: QueryCtx, userId: Id<'users'>, id: Id<'automat
           problem: c.problem ?? null,
         })),
       allowance: user ? allowanceFor(user) : null,
+      /** How its headline cards look, with the logo's address for showing it. */
+      cardDesign: (a.cardDesign ?? DEFAULT_CARD_DESIGN) as CardDesign,
+      cardLogoUrl: a.cardDesign?.logo ? await ctx.storage.getUrl(a.cardDesign.logo) : null,
       /** Sources that would not open on recent runs, for the page to suggest removing. */
       failingSources: (a.sourceIssues ?? [])
         .filter((i) => !i.dismissed && i.failures >= SOURCE_FAILURES_TO_FLAG)
@@ -578,6 +587,50 @@ export function cadenceProblem(cadence: Doc<'automations'>['cadence']): string |
   }
   return null
 }
+
+/** Saves how the automation's headline cards look. A logo that is replaced is deleted. */
+export const setCardDesign = mutation({
+  args: { id: v.id('automations'), design: cardDesignValidator },
+  returns: v.null(),
+  handler: async (ctx, { id, design }) => {
+    const automation = await automationOf(ctx, await viewerId(ctx), id)
+    const clean: CardDesign = {
+      ...design,
+      themes: design.themes.map((t) => ({
+        ...t,
+        name: t.name.trim(),
+        when: t.when.trim(),
+        keywords: [...new Set(t.keywords.map((k) => k.trim()).filter(Boolean))],
+        background: t.background.toLowerCase(),
+        text: t.text.toLowerCase(),
+        accent: t.accent.toLowerCase(),
+      })),
+    }
+    const problem = designProblem(clean)
+    if (problem) throw new ConvexError(problem)
+    if (clean.logo && clean.logo !== automation.cardDesign?.logo) {
+      const meta = await ctx.db.system.get(clean.logo)
+      if (!meta) throw new ConvexError('The logo did not upload. Try again.')
+      if (!['image/png', 'image/jpeg'].includes(meta.contentType ?? ''))
+        throw new ConvexError('Use a PNG or JPEG logo.')
+      if (meta.size > 1_000_000) throw new ConvexError('Use a logo under 1 MB.')
+    }
+    const old = automation.cardDesign?.logo
+    if (old && old !== clean.logo) await ctx.storage.delete(old)
+    await ctx.db.patch(id, { cardDesign: clean, updatedAt: Date.now() })
+    return null
+  },
+})
+
+/** Where the app uploads a card logo before saving it with setCardDesign. */
+export const cardLogoUploadUrl = mutation({
+  args: { id: v.id('automations') },
+  returns: v.string(),
+  handler: async (ctx, { id }) => {
+    await automationOf(ctx, await viewerId(ctx), id)
+    return await ctx.storage.generateUploadUrl()
+  },
+})
 
 export const setStatus = mutation({
   args: { id: v.id('automations'), status: v.union(v.literal('active'), v.literal('paused')) },

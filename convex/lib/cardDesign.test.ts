@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest'
+import {
+  cardFromDraft,
+  cleanContent,
+  contrast,
+  DEFAULT_CARD_DESIGN,
+  designProblem,
+  inkOn,
+  pickTheme,
+  type CardDesign,
+} from './cardDesign'
+
+const theme = (name: string, keywords: string[] = []) => ({
+  name,
+  when: `${name} stories`,
+  keywords,
+  background: '#111111',
+  text: '#ffffff',
+  accent: '#ff0000',
+})
+
+const f1: CardDesign = {
+  ...DEFAULT_CARD_DESIGN,
+  layout: 'number',
+  themes: [
+    theme('Default'),
+    theme('Ferrari', ['Ferrari', 'Leclerc', 'Hamilton']),
+    theme('McLaren', ['McLaren', 'Norris', 'Piastri']),
+  ],
+}
+
+describe('choosing a card theme', () => {
+  it('lets keywords decide, the most mentions winning, as whole words', () => {
+    expect(pickTheme(f1, 'Leclerc beats Norris and Piastri to pole').name).toBe('McLaren')
+    expect(pickTheme(f1, 'Hamilton says Ferrari found pace').name).toBe('Ferrari')
+    // "Norrisville" is not Norris.
+    expect(pickTheme(f1, 'A race in Norrisville').name).toBe('Default')
+  })
+
+  it("falls back to the writer's choice, then the first theme", () => {
+    expect(pickTheme(f1, 'The calendar grows to 25 races', 'mclaren').name).toBe('McLaren')
+    expect(pickTheme(f1, 'The calendar grows to 25 races', 'Williams').name).toBe('Default')
+    expect(pickTheme(f1, 'Leclerc on pole', 'McLaren').name).toBe('Ferrari')
+  })
+})
+
+describe('what a card says', () => {
+  const story = {
+    title: 'Russell wins in Las Vegas from pole',
+    summary: 'George Russell converted P1 into victory.',
+    keyFacts: ['Russell started P1', 'Margin of 4.2 seconds'],
+  }
+
+  it('keeps a big number only when the story has it', () => {
+    expect(
+      cardFromDraft(f1, story, { headline: 'Russell wins', highlight: 'P1', theme: null }),
+    ).toMatchObject({ highlight: 'P1' })
+    expect(
+      cardFromDraft(f1, story, { headline: 'Russell wins', highlight: '12s', theme: null })
+        .highlight,
+    ).toBeUndefined()
+  })
+
+  it("uses the story's title when the writer gave no card", () => {
+    expect(cardFromDraft(f1, story)).toMatchObject({
+      headline: 'Russell wins in Las Vegas from pole',
+      theme: 'Default',
+    })
+  })
+
+  it('trims text to the limits and drops what is empty', () => {
+    const long = cleanContent({ headline: 'word '.repeat(60), label: '  ', highlight: null })
+    expect([...long.headline].length).toBeLessThanOrEqual(140)
+    expect(long.headline.endsWith('…')).toBe(true)
+    expect(long.label).toBeUndefined()
+  })
+})
+
+describe('a design that can be saved', () => {
+  it('needs named themes with real colours', () => {
+    expect(designProblem(f1)).toBeNull()
+    expect(designProblem({ ...f1, themes: [] })).toMatch(/at least one/)
+    expect(designProblem({ ...f1, themes: [theme('A'), theme('a')] })).toMatch(/Two themes/)
+    expect(designProblem({ ...f1, themes: [{ ...theme('A'), text: 'red' }] })).toMatch(/colour/)
+  })
+
+  it('reads contrast the way WCAG does', () => {
+    expect(contrast('#000000', '#ffffff')).toBeCloseTo(21)
+    expect(contrast('#777777', '#888888')).toBeLessThan(1.5)
+    expect(inkOn('#ff8000')).toBe('#111111')
+    expect(inkOn('#00205b')).toBe('#ffffff')
+  })
+})

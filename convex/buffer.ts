@@ -12,6 +12,14 @@ import {
   type MutationCtx,
 } from './_generated/server'
 import { isAllowlisted } from './lib/allowlist'
+import {
+  cardContentValidator,
+  cardDesignValidator,
+  cardFromDraft,
+  DEFAULT_CARD_DESIGN,
+  type CardContent,
+  type CardDesign,
+} from './lib/cardDesign'
 import type { QueueSchedule } from './lib/plan'
 import {
   BufferApiError,
@@ -1021,10 +1029,13 @@ export async function channelQueues(
 
 export type CreatePostInput = {
   channelId: string
-  /** Needed with storyId on image networks: the card is uploaded to this organization. */
+  /** Needed on image networks: the card is uploaded to this organization. */
   organizationId?: string
-  /** The story a headline card is made from, on networks that need an image. */
-  storyId?: Id<'stories'>
+  /**
+   * The headline card, on networks that need an image: the automation's design, what the card
+   * says (made from the story when absent) and the story, for its source.
+   */
+  card?: { design: CardDesign; content?: Omit<CardContent, 'source'>; storyId: Id<'stories'> }
   service: string
   text: string
   thread?: string[]
@@ -1091,7 +1102,14 @@ export const storyCard = internalQuery({
   args: { storyId: v.id('stories') },
   handler: async (ctx, { storyId }) => {
     const story = await ctx.db.get(storyId)
-    return story ? { title: story.title, source: story.source } : null
+    return story
+      ? {
+          title: story.title,
+          source: story.source,
+          summary: story.summary,
+          keyFacts: story.keyFacts,
+        }
+      : null
   },
 })
 
@@ -1109,13 +1127,32 @@ function b64(value: string): string {
 async function uploadCard(
   ctx: ActionCtx,
   userId: Id<'users'>,
-  post: Pick<CreatePostInput, 'storyId' | 'organizationId' | 'service'>,
+  post: Pick<CreatePostInput, 'card' | 'organizationId' | 'service'>,
 ): Promise<string> {
-  if (!post.storyId || !post.organizationId)
+  if (!post.card || !post.organizationId)
     throw new BufferPostError(`A ${post.service} post needs its story for the image.`, 'invalid')
-  const story = await ctx.runQuery(internal.buffer.storyCard, { storyId: post.storyId })
+  const content = await cardContentFor(ctx, post.card)
+  const png = await ctx.runAction(internal.cards.render, { design: post.card.design, content })
+  return await uploadImage(ctx, userId, post.organizationId, png)
+}
+
+/** What a card says, with its story's source; made from the story when the post has none. */
+async function cardContentFor(
+  ctx: ActionCtx,
+  card: NonNullable<CreatePostInput['card']>,
+): Promise<CardContent> {
+  const story = await ctx.runQuery(internal.buffer.storyCard, { storyId: card.storyId })
   if (!story) throw new BufferPostError('The story for this post is gone.', 'invalid')
-  const png = await ctx.runAction(internal.cards.render, story)
+  return { ...(card.content ?? cardFromDraft(card.design, story)), source: story.source }
+}
+
+/** Uploads a PNG to Buffer in one tus request, which answers with a ready asset; its id. */
+async function uploadImage(
+  ctx: ActionCtx,
+  userId: Id<'users'>,
+  organizationId: string,
+  png: ArrayBuffer,
+): Promise<string> {
   const { token } = await accessTokenFor(ctx, userId)
   const response = await fetch(BUFFER_UPLOADS, {
     method: 'POST',
@@ -1124,7 +1161,7 @@ async function uploadCard(
       'Tus-Resumable': '1.0.0',
       'Content-Type': 'application/offset+octet-stream',
       'Upload-Length': String(png.byteLength),
-      'Upload-Metadata': `filename ${b64('dispatchlet-card.png')},organizationId ${b64(post.organizationId)}`,
+      'Upload-Metadata': `filename ${b64('dispatchlet-card.png')},organizationId ${b64(organizationId)}`,
     },
     body: png,
   })
@@ -1195,6 +1232,47 @@ export async function createBufferPost(
         ? 'invalid'
         : 'other'
   throw new BufferPostError(createPost.message ?? `Buffer returned ${createPost.__typename}`, kind)
+}
+
+/**
+ * Puts a new headline card on a draft already in Buffer: the card is drawn and uploaded, then the
+ * draft's image is replaced. The text goes too, since Buffer reads an edit without it as empty.
+ */
+export async function replaceBufferCard(
+  ctx: ActionCtx,
+  userId: Id<'users'>,
+  bufferPostId: string,
+  organizationId: string,
+  text: string,
+  card: NonNullable<CreatePostInput['card']>,
+): Promise<void> {
+  const content = await cardContentFor(ctx, card)
+  const png = await ctx.runAction(internal.cards.render, { design: card.design, content })
+  const assetId = await uploadImage(ctx, userId, organizationId, png)
+  const { editPost } = await bufferCallFor<{
+    editPost: MutationPayload & { post?: { id: string } }
+  }>(
+    ctx,
+    userId,
+    `mutation DispatchletReplaceCard($input: EditPostInput!) {
+      editPost(input: $input) {
+        __typename
+        ... on PostActionSuccess { post { id } }
+        ... on MutationError { message }
+      }
+    }`,
+    {
+      input: {
+        id: bufferPostId,
+        text,
+        saveToDraft: true,
+        assets: [{ image: { id: assetId } }],
+      },
+    },
+    'interactive',
+  )
+  if (!editPost.post)
+    throw new BufferPostError(editPost.message ?? 'Buffer did not take the new image', 'other')
 }
 
 /**
@@ -1421,26 +1499,67 @@ export async function createBufferIdea(
   throw new ConvexError(createIdea.message ?? 'Buffer did not save the idea. Try again.')
 }
 
-/** The headline card a post's story gets on image networks, if the post is the caller's own. */
+/** A post's card as the run page shows it: the design, what it says and the story's source. */
 export const cardFor = internalQuery({
   args: { userId: v.id('users'), postId: v.id('posts') },
   handler: async (ctx, { userId, postId }) => {
     const post = await ctx.db.get(postId)
     if (!post || post.userId !== userId || !IMAGE_SERVICES.has(post.service)) return null
-    const story = await ctx.db.get(post.storyId)
-    return story ? { title: story.title, source: story.source } : null
+    const [story, automation] = await Promise.all([
+      ctx.db.get(post.storyId),
+      ctx.db.get(post.automationId),
+    ])
+    if (!story || !automation) return null
+    const design = (automation.cardDesign ?? DEFAULT_CARD_DESIGN) as CardDesign
+    return {
+      design,
+      content: { ...(post.card ?? cardFromDraft(design, story)), source: story.source },
+    }
   },
 })
 
-/** A preview of the image an Instagram post carries, made the same way as the one sent. */
+/** The image an Instagram post carries, drawn the same way as the one sent. */
 export const cardPreview = action({
-  args: { postId: v.id('posts') },
+  args: { postId: v.id('posts'), card: v.optional(cardContentValidator) },
   returns: v.union(v.bytes(), v.null()),
-  handler: async (ctx, { postId }): Promise<ArrayBuffer | null> => {
+  handler: async (ctx, { postId, card }): Promise<ArrayBuffer | null> => {
     const userId = await getAuthUserId(ctx)
     if (!userId) throw new ConvexError('Not signed in')
-    const card = await ctx.runQuery(internal.buffer.cardFor, { userId, postId })
-    return card ? await ctx.runAction(internal.cards.render, card) : null
+    const found = await ctx.runQuery(internal.buffer.cardFor, { userId, postId })
+    if (!found) return null
+    const content = card ? { ...card, source: found.content.source } : found.content
+    return await ctx.runAction(internal.cards.render, { design: found.design, content })
+  },
+})
+
+/** Sample cards for the design screen: a design not yet saved, with sample or recent stories. */
+export const designPreview = action({
+  args: {
+    automationId: v.id('automations'),
+    design: cardDesignValidator,
+    content: v.object({
+      label: v.optional(v.string()),
+      headline: v.string(),
+      highlight: v.optional(v.string()),
+      theme: v.optional(v.string()),
+      source: v.string(),
+    }),
+  },
+  returns: v.bytes(),
+  handler: async (ctx, { automationId, design, content }): Promise<ArrayBuffer> => {
+    const userId = await getAuthUserId(ctx)
+    if (!userId) throw new ConvexError('Not signed in')
+    const owned = await ctx.runQuery(internal.buffer.ownsAutomation, { userId, automationId })
+    if (!owned) throw new ConvexError('Automation not found')
+    return await ctx.runAction(internal.cards.render, { design, content })
+  },
+})
+
+export const ownsAutomation = internalQuery({
+  args: { userId: v.id('users'), automationId: v.id('automations') },
+  handler: async (ctx, { userId, automationId }) => {
+    const automation = await ctx.db.get(automationId)
+    return Boolean(automation && automation.userId === userId && !automation.deletedAt)
   },
 })
 
@@ -1457,9 +1576,11 @@ export const probeCard = internalAction({
     storyId: v.id('stories'),
   },
   returns: v.object({ id: v.string(), status: v.string() }),
-  handler: async (ctx, args) => {
-    const created = await createBufferPost(ctx, args.userId, {
-      ...args,
+  handler: async (ctx, { userId, channelId, organizationId, storyId }) => {
+    const created = await createBufferPost(ctx, userId, {
+      channelId,
+      organizationId,
+      card: { design: DEFAULT_CARD_DESIGN, storyId },
       service: 'instagram',
       text: 'Dispatchlet image check. This draft was made to confirm headline cards reach Buffer. Delete me.',
       mode: 'draft',

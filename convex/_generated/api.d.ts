@@ -48,6 +48,7 @@ import type * as lib_apiToken from "../lib/apiToken.js";
 import type * as lib_budget from "../lib/budget.js";
 import type * as lib_buffer from "../lib/buffer.js";
 import type * as lib_card from "../lib/card.js";
+import type * as lib_cardDesign from "../lib/cardDesign.js";
 import type * as lib_cardFonts from "../lib/cardFonts.js";
 import type * as lib_crypto from "../lib/crypto.js";
 import type * as lib_dedupe from "../lib/dedupe.js";
@@ -119,6 +120,7 @@ declare const fullApi: ApiFromModules<{
   "lib/budget": typeof lib_budget;
   "lib/buffer": typeof lib_buffer;
   "lib/card": typeof lib_card;
+  "lib/cardDesign": typeof lib_cardDesign;
   "lib/cardFonts": typeof lib_cardFonts;
   "lib/crypto": typeof lib_crypto;
   "lib/dedupe": typeof lib_dedupe;

@@ -3,6 +3,7 @@ import type { Playbook } from '../playbook'
 import { SERVICE_NAMES } from '../playbook'
 import type { Service } from './setup'
 import { yearsSince, type Candidate } from './research'
+import { CARD_LAYOUT_NAMES, LIMITS, type CardDesign } from '../cardDesign'
 
 /** What each service accepts. X is 280 unless the channel is Premium; Mastodon servers vary. */
 export const SERVICE_LIMITS: Record<
@@ -43,6 +44,16 @@ export const PostDraft = z.object({
     .object({ url: z.string(), title: z.string(), description: z.string() })
     .nullable()
     .describe('A link card for channels that show one, or null'),
+  card: z
+    .object({
+      label: z.string().nullable(),
+      headline: z.string(),
+      highlight: z.string().nullable(),
+      theme: z.string().nullable(),
+    })
+    .nullable()
+    .optional()
+    .describe('The headline card, only for channels posted under one; null elsewhere'),
 })
 export type PostDraft = z.infer<typeof PostDraft>
 
@@ -158,6 +169,8 @@ export function writeUserMessage(
   proven: ProvenPost[] = [],
   /** A planned batch: when each story's posts go out, by canonical URL. */
   schedule?: { timezone: string; at: Map<string, number> },
+  /** How the automation's headline cards look, for channels posted under one. */
+  cards?: CardDesign,
 ): string {
   const lines = [
     `Playbook: ${playbook.name}`,
@@ -232,8 +245,41 @@ export function writeUserMessage(
         `- ${SERVICE_NAMES[p.service as Service] ?? p.service}, ${p.engagements} interactions${p.views ? `, ${p.views} views` : ''}: "${p.text.replaceAll('\n', ' ')}"`,
       )
   }
+  if (cards && channels.some((c) => SERVICE_LIMITS[c.service].noLink))
+    lines.push('', ...cardBrief(cards))
   lines.push('', `Write ${stories.length * channels.length} posts: every story for every channel.`)
   return lines.join('\n')
+}
+
+/** What the writer is told about the headline card, by layout, with the themes to choose from. */
+export function cardBrief(design: CardDesign): string[] {
+  const layout = CARD_LAYOUT_NAMES[design.layout].name
+  const lines = [
+    `Headline cards: posts on channels "posted under an image of the headline" also need \`card\`; give null for every other channel. The card's layout is ${layout}.`,
+    `- headline: what happened, at most ${LIMITS.headline} characters and best under 80. Shorter and punchier than the story's title, with the same facts and nothing added.`,
+  ]
+  if (design.layout === 'band')
+    lines.push(
+      `- label: a one- or two-word kicker for the band, such as Qualifying, Transfer, Results or Breaking, at most ${LIMITS.label} characters.`,
+    )
+  else if (design.layout === 'quote')
+    lines.push(
+      '- headline: when the key facts hold a direct quote, the quote exactly as given there, without quotation marks; otherwise a headline.',
+      '- label: the name of the person quoted, or null when the headline is not a quote.',
+    )
+  else lines.push('- label: null.')
+  lines.push(
+    design.layout === 'number'
+      ? `- highlight: the one figure the story turns on, copied exactly from the key facts, such as P1, 0.084s or £2bn, at most ${LIMITS.highlight} characters; null when there is none.`
+      : '- highlight: null.',
+  )
+  if (design.themes.length > 1) {
+    lines.push(
+      '- theme: the name of the theme that fits the story, from this list, or null when none clearly does:',
+    )
+    for (const t of design.themes) lines.push(`  - ${t.name}: ${t.when || 'no description'}`)
+  } else lines.push('- theme: null.')
+  return lines
 }
 
 /** The host of a story's link without www, such as aljazeera.com, or null if it is not a URL. */

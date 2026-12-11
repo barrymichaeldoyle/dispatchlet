@@ -1,6 +1,7 @@
 import { authTables } from '@convex-dev/auth/server'
 import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
+import { cardContentValidator, cardDesignValidator } from './lib/cardDesign'
 
 export const usageValidator = v.object({
   inputTokens: v.number(),
@@ -221,6 +222,8 @@ export default defineSchema({
     publicationPlan: v.optional(publicationPlanValidator),
     /** Absent means recent news, the behaviour before research modes existed. */
     researchMode: v.optional(researchModeValidator),
+    /** How its headline cards look, for networks that need an image. Absent means the default. */
+    cardDesign: v.optional(cardDesignValidator),
     playbookVersionId: v.optional(v.id('playbookVersions')),
     /** Optimistic concurrency for editorial/configuration edits; absent means revision zero. */
     configurationRevision: v.optional(v.number()),
@@ -460,6 +463,8 @@ export default defineSchema({
     /** dry (never sent), rejected (failed a check), draft, queued, scheduled, sent, failed. */
     status: v.string(),
     reason: v.optional(v.string()),
+    /** What the headline card says, on networks that need an image (Instagram). */
+    card: v.optional(cardContentValidator),
     /** Buffer's help article for a failed post's error, when it has one. */
     errorUrl: v.optional(v.string()),
     bufferPostId: v.optional(v.string()),
