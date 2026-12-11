@@ -944,11 +944,7 @@ function useScrollToHash() {
   }, [])
 }
 
-function SettingsIndex({
-  sections,
-}: {
-  sections: typeof GENERAL_SECTIONS | typeof DEVELOPER_SECTIONS
-}) {
+function SettingsIndex({ sections }: { sections: ReadonlyArray<readonly [string, string]> }) {
   useScrollToHash()
   const ids = useMemo(() => sections.map(([id]) => id), [sections])
   const [current, pick] = useCurrentSection(ids)
@@ -994,6 +990,12 @@ function Anchor({ id, children }: { id: string; children: React.ReactNode }) {
 
 export function AppSettings() {
   const viewer = useQuery(api.users.viewer)
+  // Invites only show once paid plans are open; the index lists what the page shows.
+  const invitesOn = useQuery(api.referrals.mine)?.enabled === true
+  const generalSections = useMemo(
+    () => GENERAL_SECTIONS.filter(([id]) => id !== 'invite' || invitesOn),
+    [invitesOn],
+  )
   // ?tab=developers, or a link straight to one of its sections (/app/settings#api).
   const tabParam = useSearch({ strict: false, select: (search) => search.tab })
   const hash = useLocation({ select: (location) => location.hash })
@@ -1040,7 +1042,7 @@ export function AppSettings() {
         </Link>
       </nav>
       <div className="settings-layout">
-        <SettingsIndex sections={tab === 'developers' ? DEVELOPER_SECTIONS : GENERAL_SECTIONS} />
+        <SettingsIndex sections={tab === 'developers' ? DEVELOPER_SECTIONS : generalSections} />
         <div className="settings-main">
           {tab === 'developers' ? (
             <>
