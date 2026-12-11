@@ -2466,7 +2466,7 @@
  * object that will appear somewhere else. Replaces the 30 Oct cards.
  */
 .app-gate .app-section {
-  margin: 0 0 40px;
+  margin: 0 0 32px;
   padding: 20px 0 0;
   border-top: 1px solid var(--color-rule);
 }
