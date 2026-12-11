@@ -45,6 +45,7 @@
     --color-paper: #121614;
     --color-ink: #ecefec;
     --color-muted: #98a29d;
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75 6 6.25l4.5-4.5' fill='none' stroke='%2398a29d' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --color-rule: #28302c;
     --color-pine: #5cc9a8;
     --color-tint: #16302a;
@@ -58,12 +59,15 @@
 
 :root {
   color-scheme: light;
+  /* The selects' chevron, in the muted ink of each theme. */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75 6 6.25l4.5-4.5' fill='none' stroke='%236a6a66' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 :root[data-theme='dark'] {
   --color-paper: #121614;
   --color-ink: #ecefec;
   --color-muted: #98a29d;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75 6 6.25l4.5-4.5' fill='none' stroke='%2398a29d' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --color-rule: #28302c;
   --color-pine: #5cc9a8;
   --color-tint: #16302a;
@@ -562,25 +566,9 @@ html {
   /* The same thin chevron as the app's selects, sized down for the player. */
   appearance: none;
   padding-right: 22px;
-  background-image:
-    linear-gradient(
-      45deg,
-      transparent calc(50% - 0.75px),
-      var(--color-muted) calc(50% - 0.75px),
-      var(--color-muted) calc(50% + 0.75px),
-      transparent calc(50% + 0.75px)
-    ),
-    linear-gradient(
-      -45deg,
-      transparent calc(50% - 0.75px),
-      var(--color-muted) calc(50% - 0.75px),
-      var(--color-muted) calc(50% + 0.75px),
-      transparent calc(50% + 0.75px)
-    );
-  background-position:
-    right 13px center,
-    right 8px center;
-  background-size: 5px 5px;
+  background-image: var(--select-chevron);
+  background-position: right 7px center;
+  background-size: 10px auto;
   background-repeat: no-repeat;
 }
 .flow-dialog .flow-speed {
@@ -589,10 +577,8 @@ html {
 .flow-dialog .flow-speed select {
   min-height: 44px;
   padding-inline: 10px 30px;
-  background-position:
-    right 18px center,
-    right 12px center;
-  background-size: 6px 6px;
+  background-position: right 11px center;
+  background-size: 12px auto;
 }
 /* The narrowest phones need the room for the controls; the status is still announced. */
 @media (max-width: 420px) {
@@ -606,9 +592,7 @@ html {
   }
   .flow-dialog .flow-speed select {
     padding-inline: 6px 26px;
-    background-position:
-      right 14px center,
-      right 8px center;
+    background-position: right 8px center;
   }
 }
 @media (max-width: 680px) {

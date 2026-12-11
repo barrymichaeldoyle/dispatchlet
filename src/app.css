@@ -5096,32 +5096,16 @@ a.app-week-count:hover {
 }
 
 /*
- * Selects: the native arrow replaced by a thin chevron in the muted ink, inset from the edge,
- * drawn with gradients so it follows the theme. Room on the right so a long value never runs under it.
+ * Selects: the native arrow replaced by a thin chevron in the muted ink (an SVG set per theme in
+ * styles.css), inset from the edge. Room on the right so a long value never runs under it.
  */
 .app-select,
 .app-form select {
   appearance: none;
   padding-right: 40px;
-  background-image:
-    linear-gradient(
-      45deg,
-      transparent calc(50% - 0.75px),
-      var(--color-muted) calc(50% - 0.75px),
-      var(--color-muted) calc(50% + 0.75px),
-      transparent calc(50% + 0.75px)
-    ),
-    linear-gradient(
-      -45deg,
-      transparent calc(50% - 0.75px),
-      var(--color-muted) calc(50% - 0.75px),
-      var(--color-muted) calc(50% + 0.75px),
-      transparent calc(50% + 0.75px)
-    );
-  background-position:
-    right 20px center,
-    right 14px center;
-  background-size: 6px 6px;
+  background-image: var(--select-chevron);
+  background-position: right 13px center;
+  background-size: 12px auto;
   background-repeat: no-repeat;
   cursor: pointer;
 }
