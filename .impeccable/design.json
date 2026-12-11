@@ -1,0 +1,428 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T08:34:44.620106+00:00",
+  "title": "Design System: Dispatchlet",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#f4f4f1",
+        "tonalRamp": [
+          "#262624",
+          "#3d3d3a",
+          "#5a5a56",
+          "#7d7d78",
+          "#a3a39d",
+          "#c9c9c3",
+          "#e3e3de",
+          "#f4f4f1"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1a1a1a",
+        "tonalRamp": [
+          "#1a1a1a",
+          "#333333",
+          "#4d4d4d",
+          "#6a6a6a",
+          "#8a8a8a",
+          "#adadad",
+          "#d1d1d1",
+          "#f0f0f0"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#6a6a66",
+        "tonalRamp": [
+          "#252523",
+          "#3b3b39",
+          "#53534f",
+          "#6a6a66",
+          "#8b8b86",
+          "#ababa6",
+          "#cdcdc8",
+          "#ededea"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#dad9d3",
+        "tonalRamp": [
+          "#262622",
+          "#3e3d38",
+          "#5b5a53",
+          "#7a7970",
+          "#9d9c92",
+          "#bdbcb4",
+          "#dad9d3",
+          "#f1f0ec"
+        ]
+      },
+      "pine": {
+        "role": "primary",
+        "displayName": "Pine",
+        "canonical": "#0f6e56",
+        "tonalRamp": [
+          "#062b21",
+          "#0a4434",
+          "#0f6e56",
+          "#2a8a70",
+          "#4fa78c",
+          "#80c4ad",
+          "#b6dfd0",
+          "#e3f0eb"
+        ]
+      },
+      "tint": {
+        "role": "primary",
+        "displayName": "Pine Tint",
+        "canonical": "#e3f0eb",
+        "tonalRamp": [
+          "#062b21",
+          "#0a4434",
+          "#0f6e56",
+          "#2a8a70",
+          "#4fa78c",
+          "#80c4ad",
+          "#b6dfd0",
+          "#e3f0eb"
+        ]
+      },
+      "on-pine": {
+        "role": "primary",
+        "displayName": "On Pine",
+        "canonical": "#f4f4f1"
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Card White",
+        "canonical": "#ffffff"
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Danger Red",
+        "canonical": "#a8261c",
+        "tonalRamp": [
+          "#3a0c08",
+          "#5e140e",
+          "#a8261c",
+          "#c4473b",
+          "#d96e63",
+          "#ea9a91",
+          "#f5c8c2",
+          "#fbeceb"
+        ]
+      },
+      "on-danger": {
+        "role": "tertiary",
+        "displayName": "On Danger",
+        "canonical": "#ffffff"
+      },
+      "paper-dark": {
+        "role": "neutral",
+        "displayName": "Paper (dark theme)",
+        "canonical": "#121614"
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark theme)",
+        "canonical": "#ecefec"
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Muted (dark theme)",
+        "canonical": "#98a29d"
+      },
+      "rule-dark": {
+        "role": "neutral",
+        "displayName": "Rule (dark theme)",
+        "canonical": "#28302c"
+      },
+      "pine-dark": {
+        "role": "primary",
+        "displayName": "Pine (dark theme)",
+        "canonical": "#5cc9a8"
+      },
+      "tint-dark": {
+        "role": "primary",
+        "displayName": "Pine Tint (dark theme)",
+        "canonical": "#16302a"
+      },
+      "on-pine-dark": {
+        "role": "primary",
+        "displayName": "On Pine (dark theme)",
+        "canonical": "#121614"
+      },
+      "card-dark": {
+        "role": "neutral",
+        "displayName": "Card White (dark theme)",
+        "canonical": "#1a201d"
+      },
+      "danger-dark": {
+        "role": "tertiary",
+        "displayName": "Danger Red (dark theme)",
+        "canonical": "#ff8a7f"
+      },
+      "on-danger-dark": {
+        "role": "tertiary",
+        "displayName": "On Danger (dark theme)",
+        "canonical": "#121614"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The landing headline only (--type-display)."
+      },
+      "display-sm": {
+        "displayName": "Display Small",
+        "purpose": "Closing headline and plan prices (--type-display-sm)."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Every landing section heading (--type-section)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Step and panel titles (--type-title; --type-title-lg clamp(22px, 2.2vw, 24px))."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Ledes and reading prose (--type-body)."
+      },
+      "ui": {
+        "displayName": "UI",
+        "purpose": "Buttons, nav and FAQ questions (--type-ui)."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Cards, board labels, notices, answers (--type-small)."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Card sources, chips, footer (--type-caption)."
+      }
+    },
+    "themes": {
+      "switch": "prefers-color-scheme: dark unless [data-theme='light']; forced by :root[data-theme='dark']",
+      "source": "src/styles.css @theme and :root blocks"
+    },
+    "fonts": [
+      {
+        "family": "Schibsted Grotesk",
+        "source": "src/assets/fonts/schibsted-grotesk-latin.woff2",
+        "weights": "400 600",
+        "display": "swap"
+      }
+    ],
+    "brand": {
+      "mark": "public/mark.svg (pine D with a see-through counter)",
+      "wordmark": "src/components/wordmark.tsx, outlined Schibsted Grotesk 600; 'Dispatch' ink, 'let' pine; heights 23/29/64px"
+    },
+    "shadows": [
+      {
+        "name": "paper-lift",
+        "value": "0 1px 2px rgb(0 0 0 / 0.05)",
+        "purpose": "Post previews and story rows on paper."
+      },
+      {
+        "name": "dialog",
+        "value": "0 18px 48px rgb(0 0 0 / 0.18)",
+        "purpose": "The demo dialog."
+      },
+      {
+        "name": "focus",
+        "value": "outline: 2px solid var(--color-pine); outline-offset: 2px",
+        "purpose": "Global :focus-visible."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The authored entrance and every arrival: board cards (600ms opacity and transform), the strike line (450ms), FAQ height (360ms)."
+      },
+      {
+        "name": "hover",
+        "value": "150ms (background, color, border-color)",
+        "purpose": "Button inversion and credential border."
+      },
+      {
+        "name": "board-entrance",
+        "value": "Once, when 30% in view: Found 250/550/850/1150/1450ms; Skipped 2050/2500ms (strike, then slide in from translateX(-32px)); Written 3050/3400/3750ms; In Buffer 4250/4550/4850ms; done 5200ms. Cards enter from translateY(8px) and opacity 0.",
+        "purpose": "The landing page's one authored entrance."
+      },
+      {
+        "name": "final-frame",
+        "value": "Server render is the finished board; a prepaint script empties it only when motion is allowed and restores it after 4s if the app never hydrates; reduced motion removes transitions and never plays.",
+        "purpose": "No content depends on JavaScript or motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "xs",
+        "value": "380px"
+      },
+      {
+        "name": "sm",
+        "value": "480px"
+      },
+      {
+        "name": "md",
+        "value": "680px"
+      },
+      {
+        "name": "board-scroll",
+        "value": "760px"
+      },
+      {
+        "name": "nav",
+        "value": "900px"
+      }
+    ],
+    "layout": {
+      "container": "1160px, 32px padding",
+      "reading": "720px",
+      "header": "sticky, 64px, scroll-padding-top 72px"
+    },
+    "drift": {
+      "app-radii": "src/app.css uses --radius-control 8px and --radius-card 12px plus 2px, 4px, 6px and 999px; the public site is square. Unresolved.",
+      "landing-chat": ".landing-chat (12px) and its 'you' bubble (10px) are rounded on the landing page itself.",
+      "mono": "--font-mono names JetBrains Mono without an @font-face."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one call to action: Continue with Buffer.",
+      "html": "<a class=\"ds-start\" href=\"#\">Continue with Buffer</a>",
+      "css": ":host{--color-paper:#f4f4f1;--color-ink:#1a1a1a;--color-muted:#6a6a66;--color-rule:#dad9d3;--color-pine:#0f6e56;--color-tint:#e3f0eb;--color-on-pine:#f4f4f1;--color-card:#fff;--color-danger:#a8261c;font-family:\"Schibsted Grotesk\",system-ui,sans-serif;color:var(--color-ink)} :focus-visible{outline:2px solid var(--color-pine);outline-offset:2px} .ds-start{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:10px 20px;background:var(--color-pine);color:var(--color-on-pine);font-size:15px;font-weight:500;text-decoration:none;border-radius:0;transition:background 150ms,color 150ms}.ds-start:hover{background:var(--color-ink);color:var(--color-paper)}.ds-start:active{background:var(--color-ink)}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Watch the demo, beside the primary.",
+      "html": "<a class=\"ds-demo\" href=\"#\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M7 4v16l13-8z\"/></svg>Watch the demo</a>",
+      "css": ":host{--color-paper:#f4f4f1;--color-ink:#1a1a1a;--color-muted:#6a6a66;--color-rule:#dad9d3;--color-pine:#0f6e56;--color-tint:#e3f0eb;--color-on-pine:#f4f4f1;--color-card:#fff;--color-danger:#a8261c;font-family:\"Schibsted Grotesk\",system-ui,sans-serif;color:var(--color-ink)} :focus-visible{outline:2px solid var(--color-pine);outline-offset:2px} .ds-demo{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 18px;border:1px solid var(--color-ink);color:var(--color-ink);font-size:15px;font-weight:500;text-decoration:none;transition:background 150ms,color 150ms}.ds-demo svg{color:var(--color-pine);transition:color 150ms}.ds-demo:hover,.ds-demo:active{background:var(--color-ink);color:var(--color-paper)}.ds-demo:hover svg{color:var(--color-paper)}"
+    },
+    {
+      "name": "Award Credential",
+      "kind": "custom",
+      "refersTo": "award-credential",
+      "description": "Bordered, linked proof above the headline.",
+      "html": "<a class=\"ds-award\" href=\"#\"><span class=\"ds-award-icon\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"9\" r=\"6\"/><path d=\"M8.5 13.9 7 22l5-3 5 3-1.5-8.1\"/></svg></span><span><strong>Buffer Commit Award winner</strong> · one of 16 apps picked in Buffer’s first API contest</span></a>",
+      "css": ":host{--color-paper:#f4f4f1;--color-ink:#1a1a1a;--color-muted:#6a6a66;--color-rule:#dad9d3;--color-pine:#0f6e56;--color-tint:#e3f0eb;--color-on-pine:#f4f4f1;--color-card:#fff;--color-danger:#a8261c;font-family:\"Schibsted Grotesk\",system-ui,sans-serif;color:var(--color-ink)} :focus-visible{outline:2px solid var(--color-pine);outline-offset:2px} .ds-award{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:8px 14px 8px 10px;border:1px solid var(--color-rule);background:var(--color-card);color:var(--color-muted);font-size:14px;line-height:1.4;text-decoration:none;transition:border-color 150ms}.ds-award strong{color:var(--color-ink);font-weight:500}.ds-award-icon{display:grid;place-items:center;width:28px;height:28px;flex:none;background:var(--color-tint);color:var(--color-pine)}.ds-award:hover,.ds-award:active{border-color:var(--color-pine)}.ds-award:hover strong{text-decoration:underline;text-underline-offset:3px}"
+    },
+    {
+      "name": "Board",
+      "kind": "card",
+      "refersTo": "board-column",
+      "description": "One run on ruled columns with kept, struck, skipped and draft cards.",
+      "html": "<div class=\"ds-board\"><section class=\"ds-col\"><h3>Found <span>3</span></h3><ol><li class=\"ds-card\"><p>New circuit confirmed for 2027</p><small>formula1.com</small></li><li class=\"ds-card ds-struck\"><p><span class=\"ds-title\">Driver line-up announced</span></p><small>autosport.com</small></li></ol></section><section class=\"ds-col\"><h3>Skipped <span>1</span></h3><ol><li class=\"ds-card ds-skipped\"><p><span class=\"ds-title\">Driver line-up announced</span></p><small>Already posted on 2 Dec</small></li></ol></section><section class=\"ds-col\"><h3>In Buffer <span class=\"ds-pine\">1</span></h3><ol><li class=\"ds-card ds-draft\"><p>A new track joins the calendar.</p><small>Draft</small><div class=\"ds-chips\"><span>X</span><span>Threads</span></div></li></ol></section></div>",
+      "css": ":host{--color-paper:#f4f4f1;--color-ink:#1a1a1a;--color-muted:#6a6a66;--color-rule:#dad9d3;--color-pine:#0f6e56;--color-tint:#e3f0eb;--color-on-pine:#f4f4f1;--color-card:#fff;--color-danger:#a8261c;font-family:\"Schibsted Grotesk\",system-ui,sans-serif;color:var(--color-ink)} .ds-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--color-rule);border:1px solid var(--color-rule);font-size:14px}.ds-col{padding:14px 14px 18px;background:var(--color-paper);min-width:0}.ds-col h3{display:flex;justify-content:space-between;margin:0 0 12px;color:var(--color-muted);font-size:14px;font-weight:500}.ds-col h3 span{color:var(--color-ink);font-variant-numeric:tabular-nums}.ds-col h3 .ds-pine{color:var(--color-pine)}.ds-col ol{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}.ds-card{padding:10px 12px 11px;border:1px solid var(--color-rule);background:var(--color-card);line-height:1.4}.ds-card p{margin:0}.ds-card small{display:block;margin-top:3px;color:var(--color-muted);font-size:12px}.ds-title{background:linear-gradient(var(--color-danger),var(--color-danger)) no-repeat 0 58%/0 1.5px}.ds-struck{color:var(--color-muted)}.ds-struck .ds-title,.ds-skipped .ds-title{background-size:100% 1.5px}.ds-skipped{background:transparent;color:var(--color-muted)}.ds-skipped small{color:var(--color-danger)}.ds-draft{border-color:var(--color-pine)}.ds-draft small{color:var(--color-pine)}.ds-chips{display:flex;gap:6px;margin-top:8px}.ds-chips span{padding:2px 6px;background:var(--color-tint);color:var(--color-pine);font-size:12px}"
+    },
+    {
+      "name": "Post Preview",
+      "kind": "card",
+      "refersTo": "post-preview",
+      "description": "A post that looks like a post: who, where, and the words.",
+      "html": "<div class=\"ds-post\"><div class=\"ds-head\"><span class=\"ds-avatar\">GP</span><span class=\"ds-author\"><strong>GrandPrixPicks</strong><span>@GrandPrixPicks</span></span><span class=\"ds-count\">212</span></div><p>A real post, researched and written by Dispatchlet, sent through Buffer.</p></div>",
+      "css": ":host{--color-paper:#f4f4f1;--color-ink:#1a1a1a;--color-muted:#6a6a66;--color-rule:#dad9d3;--color-pine:#0f6e56;--color-tint:#e3f0eb;--color-on-pine:#f4f4f1;--color-card:#fff;--color-danger:#a8261c;font-family:\"Schibsted Grotesk\",system-ui,sans-serif;color:var(--color-ink)} .ds-post{max-width:440px;padding:8px 12px 9px;border:1px solid var(--color-rule);background:var(--color-card);box-shadow:0 1px 2px rgb(0 0 0 / 0.05)}.ds-head{display:flex;align-items:center;gap:10px}.ds-avatar{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--color-pine);color:var(--color-on-pine);font-size:11px;font-weight:600}.ds-author{display:flex;flex-direction:column;line-height:1.25}.ds-author strong{font-size:13px;font-weight:600}.ds-author span{color:var(--color-muted);font-size:12px}.ds-count{margin-left:auto;font-size:12px;color:var(--color-muted)}.ds-post p{margin:10px 0 0;font-size:14px;line-height:1.5}"
+    },
+    {
+      "name": "Pricing Row",
+      "kind": "custom",
+      "refersTo": "plan-featured",
+      "description": "Three ways to pay in one ruled row; the featured plan in pine.",
+      "html": "<div class=\"ds-plans\"><div class=\"ds-plan\"><p class=\"ds-price\">Free<span>for 10 runs</span></p><p>Your first 10 runs and 3 dry runs, with no card.</p></div><div class=\"ds-plan\" data-featured=\"true\"><p class=\"ds-price\">$12<span>a month</span></p><p>Or $120 a year. 60 runs and 10 dry runs a month.</p></div><div class=\"ds-plan\"><p class=\"ds-price\">~$0.07<span>a run, with your own key</span></p><p>Pay Anthropic directly, with no limit on runs.</p></div></div>",
+      "css": ":host{--color-paper:#f4f4f1;--color-ink:#1a1a1a;--color-muted:#6a6a66;--color-rule:#dad9d3;--color-pine:#0f6e56;--color-tint:#e3f0eb;--color-on-pine:#f4f4f1;--color-card:#fff;--color-danger:#a8261c;font-family:\"Schibsted Grotesk\",system-ui,sans-serif;color:var(--color-ink)} .ds-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--color-ink)}.ds-plan{padding:20px 24px 24px 0}.ds-plan+.ds-plan{padding-left:24px;border-left:1px solid var(--color-rule)}.ds-plan[data-featured=true]{margin-top:-1px;padding-left:24px;border:1px solid var(--color-pine);background:var(--color-card)}.ds-price{margin:0 0 12px;font-size:clamp(32px,4vw,44px);font-weight:500;letter-spacing:-0.03em;line-height:1.1}.ds-price span{display:block;margin-top:4px;color:var(--color-muted);font-size:17px;font-weight:400;letter-spacing:0}.ds-plan p:not(.ds-price){margin:0;font-size:15px;line-height:1.6}"
+    },
+    {
+      "name": "FAQ Row",
+      "kind": "custom",
+      "description": "Native details rows on hairlines with a pine marker.",
+      "html": "<div class=\"ds-faq\"><details open><summary>Will it spam my followers?</summary><p>No. On a slow day it posts less.</p></details><details><summary>Do I need Buffer?</summary><p>Yes. Posts go to your own queue or drafts.</p></details></div>",
+      "css": ":host{--color-paper:#f4f4f1;--color-ink:#1a1a1a;--color-muted:#6a6a66;--color-rule:#dad9d3;--color-pine:#0f6e56;--color-tint:#e3f0eb;--color-on-pine:#f4f4f1;--color-card:#fff;--color-danger:#a8261c;font-family:\"Schibsted Grotesk\",system-ui,sans-serif;color:var(--color-ink)} :focus-visible{outline:2px solid var(--color-pine);outline-offset:2px} .ds-faq details{border-bottom:1px solid var(--color-rule)}.ds-faq summary{padding:16px 0;font-size:15px;line-height:1.5;cursor:pointer}.ds-faq summary::marker{color:var(--color-pine)}.ds-faq summary:hover{color:var(--color-pine)}.ds-faq summary:active{color:var(--color-ink)}.ds-faq p{margin:0;padding-bottom:16px;max-width:64ch;font-size:14px;line-height:1.7;color:var(--color-muted)}"
+    },
+    {
+      "name": "Header Nav",
+      "kind": "nav",
+      "description": "Sticky paper header with section links.",
+      "html": "<header class=\"ds-header\"><strong class=\"ds-brand\">Dispatch<span>let</span></strong><nav class=\"ds-nav\"><a href=\"#\">How it works</a><a href=\"#\">Pricing</a><a href=\"#\">Docs</a></nav><a class=\"ds-signin\" href=\"#\">Sign in</a></header>",
+      "css": ":host{--color-paper:#f4f4f1;--color-ink:#1a1a1a;--color-muted:#6a6a66;--color-rule:#dad9d3;--color-pine:#0f6e56;--color-tint:#e3f0eb;--color-on-pine:#f4f4f1;--color-card:#fff;--color-danger:#a8261c;font-family:\"Schibsted Grotesk\",system-ui,sans-serif;color:var(--color-ink)} :focus-visible{outline:2px solid var(--color-pine);outline-offset:2px} .ds-header{display:flex;align-items:center;gap:16px;min-height:64px;padding:4px 32px;border-bottom:1px solid var(--color-rule);background:var(--color-paper)}.ds-brand{font-weight:600;font-size:20px;letter-spacing:-0.02em}.ds-brand span{color:var(--color-pine)}.ds-nav{display:flex;gap:28px;margin-left:auto;font-size:15px}.ds-nav a,.ds-signin{display:inline-flex;align-items:center;min-height:44px;color:var(--color-ink);text-decoration:none}.ds-signin{font-weight:500}.ds-nav a:hover{color:var(--color-pine);text-decoration:underline;text-underline-offset:4px}.ds-signin:hover,.ds-nav a:active{color:var(--color-pine)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Editor's Desk",
+    "overview": "Dispatchlet's world is a working desk where one run's stories are sorted in public. Paper ground, hairline rules, white cards laid on it, a single pine ink for what made it through and a danger red that strikes out what didn't, with the reason written underneath. The agent's judgement is the hero, so the system shows the work (found, skipped, written, in Buffer) rather than claiming it.\n\nThe page reads as one ruled document, not a stack of floating panels. Sections are separated by 1px rules and space; the few boxed things are objects that exist elsewhere (a story, a post, a plan, a credential). Edges are square on the public site. Type is a single grotesk at medium weight, tightened as it grows. Motion is authored once per surface and always resolves to a final frame that stands on its own.\n\nIt refuses the split hero of copy beside a product screenshot, soft rounded SaaS cards with ambient shadows, gradient accents, and decorative motion that carries no information.",
+    "keyCharacteristics": [
+      "Paper, ink and one pine accent; danger red only for a skip and its reason.",
+      "Hairline rules (1px) do the structural work; columns join with 1px gutters showing the rule colour.",
+      "Square edges on every public-site box and button; the only curves are full circles (avatars, icon wells, radio dots).",
+      "One face, Schibsted Grotesk, at 400 and 500; display at -0.035em.",
+      "One authored entrance per surface, ease-out-expo, with the final frame shown without JavaScript or with reduced motion.",
+      "Light and dark themes are full peers, switched by system preference or `data-theme`."
+    ],
+    "rules": [
+      {
+        "name": "The One Ink Rule",
+        "body": "Pine is the only accent. If something new needs emphasis, it earns pine or it earns ink; no second hue enters the public site.",
+        "section": "colors"
+      },
+      {
+        "name": "The Strike Is Red Rule",
+        "body": "Danger red appears only where a story was judged out: the 1.5px strike through its title and the reason beneath it. A skipped card itself goes transparent and muted, so the red line is the only loud thing on it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Hover Rule",
+        "body": "Every button, primary or secondary, inverts to an ink fill with paper text on hover (150ms). Hover never introduces a new colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Medium Weight Rule",
+        "body": "Headings sit at 500, never 700. Weight 600 is reserved for the wordmark drawing and tiny avatar initials.",
+        "section": "typography"
+      },
+      {
+        "name": "The Balanced Break Rule",
+        "body": "Headings use `text-wrap: balance`; prose uses `text-wrap: pretty`. Both are set globally; don't fight them with manual breaks.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "Structure is drawn with 1px rule lines. If a section needs separating, add a rule and space, not a box or a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** separate sections with a 1px rule (#dad9d3 / #28302c) and vertical space.",
+      "**Do** keep every public-site box and button square; use circles only for avatars and icon wells.",
+      "**Do** use pine (#0f6e56 / #5cc9a8) as the only accent, and invert buttons to ink with paper text on hover.",
+      "**Do** reserve danger red (#a8261c / #ff8a7f) for a skip's strike line and its reason, and for destructive actions.",
+      "**Do** set headings in Schibsted Grotesk 500 with negative tracking (-0.035em display, -0.03em display small, -0.025em section).",
+      "**Do** give each surface at most one authored entrance, eased with cubic-bezier(0.16, 1, 0.3, 1), that runs once and ends on a frame identical to what the server renders.",
+      "**Do** render the final frame when JavaScript is off or `prefers-reduced-motion: reduce` is set, and drop transitions under reduced motion.",
+      "**Do** keep interactive targets at least 44px tall.",
+      "**Do** define every colour for both themes and test both."
+    ],
+    "donts": [
+      "**Don't** add rounded corners, pill buttons or soft cards to the landing, docs, blog or legal pages.",
+      "**Don't** introduce a second accent hue, gradients, or tinted section backgrounds.",
+      "**Don't** add ambient or offset shadows beyond the paper lift and the dialog shadow.",
+      "**Don't** use bold (700) headings or a second typeface for display.",
+      "**Don't** put copy beside a product screenshot in a split hero.",
+      "**Don't** animate on scroll beyond the one entrance, loop motion, or hide content that only JavaScript reveals.",
+      "**Don't** set eyebrows or kicker labels above headings; the award credential is a linked proof, not a label."
+    ]
+  }
+}
