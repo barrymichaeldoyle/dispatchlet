@@ -15,6 +15,13 @@
         "value": "sfmono-regular",
         "createdAt": "2026-12-11T08:36:54.613Z",
         "reason": "System monospace fallback stack for inline code in docs and app prose; code, not a brand face. Pre-existing rule."
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": ["scripts/og/og.html"],
+        "createdAt": "2026-12-11T09:35:31.014Z",
+        "reason": "Claude decided: the flagged .board wrapper's background only shows through 1px gaps as grid hairlines; each column inside has 14px padding and each card 11px 13px"
       }
     ]
   }
