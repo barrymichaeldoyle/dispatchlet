@@ -1494,6 +1494,26 @@ function EmailPrefs() {
           <PushChoice />
         </ul>
       </div>
+      <p className="app-muted" id="notify-news">
+        News from Dispatchlet
+      </p>
+      <div role="group" aria-labelledby="notify-news">
+        <ul className="app-choices">
+          <li data-checked={usage.productUpdates}>
+            <label>
+              <input
+                type="checkbox"
+                checked={usage.productUpdates}
+                onChange={(e) => run({ productUpdates: e.target.checked })}
+              />
+              <span>Product updates</span>
+              <span className="app-muted">
+                A few emails a year about new features and offers. Each has an unsubscribe link.
+              </span>
+            </label>
+          </li>
+        </ul>
+      </div>
       <p className="app-muted" role="status">
         {state === 'saving'
           ? 'Saving'

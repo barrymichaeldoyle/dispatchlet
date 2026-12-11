@@ -15,6 +15,7 @@ import { scheduleNext } from './automations'
 import { deleteAutomationConversation } from './automationChat'
 import { deleteFeedbackFor } from './feedback'
 import { deleteReferralsFor } from './referrals'
+import { wantsProductUpdates } from './productUpdates'
 import { isAllowlisted, isSignupOpen } from './lib/allowlist'
 import { httpsUrl } from './lib/buffer'
 import { decryptSecret, encryptSecret } from './lib/crypto'
@@ -417,9 +418,13 @@ export const deleteAccount = action({
 const EMAIL_PREFS = ['every', 'drafts', 'problems', 'never'] as const
 
 export const setEmailPrefs = mutation({
-  args: { prefs: v.optional(v.string()), emailEnabled: v.optional(v.boolean()) },
+  args: {
+    prefs: v.optional(v.string()),
+    emailEnabled: v.optional(v.boolean()),
+    productUpdates: v.optional(v.boolean()),
+  },
   returns: v.null(),
-  handler: async (ctx, { prefs, emailEnabled }) => {
+  handler: async (ctx, { prefs, emailEnabled, productUpdates }) => {
     const userId = await getAuthUserId(ctx)
     if (!userId) throw new ConvexError('Not signed in')
     if (prefs !== undefined && !(EMAIL_PREFS as readonly string[]).includes(prefs))
@@ -427,6 +432,7 @@ export const setEmailPrefs = mutation({
     await ctx.db.patch(userId, {
       ...(prefs !== undefined ? { emailPrefs: prefs } : {}),
       ...(emailEnabled !== undefined ? { emailEnabled } : {}),
+      ...(productUpdates !== undefined ? { productUpdates } : {}),
     })
     return null
   },
@@ -473,6 +479,7 @@ export const usage = query({
       posts: [...byChannel].map(([channel, count]) => ({ channel, count })),
       emailPrefs: user.emailPrefs ?? 'every',
       emailEnabled: user.emailEnabled ?? true,
+      productUpdates: wantsProductUpdates(user),
       ...allowanceFor(user),
     }
   },

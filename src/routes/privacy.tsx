@@ -13,7 +13,7 @@ export const Route = createFileRoute('/privacy')({
 
 function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updated="8 Dec 2026">
+    <LegalPage title="Privacy policy" updated="11 Dec 2026">
       <p>
         Dispatchlet is run by Barry Michael Doyle, an individual based in South Africa. This policy
         covers dispatchlet.com and the Dispatchlet app. Sign-up for the app opened on 10 November
@@ -127,6 +127,13 @@ function Privacy() {
         links for drafts), a failed run, a playbook paused after failed runs, a lost Buffer
         connection, free runs used up, or a webhook switched off. You choose which run emails you
         get in settings. Emails about your account’s access and limits are always sent.
+      </p>
+      <p>
+        It may also send occasional product updates: a few emails a year at most, about new features
+        and offers such as invites. Accounts made from 11 December 2026 get them unless they turn
+        them off; accounts made before then get them only if they turn them on. Turn them on or off
+        in settings, under Notifications. Each one has a link that unsubscribes you in one click,
+        and unsubscribing never affects the emails about your runs and account.
       </p>
       <p>
         To research and write, the app sends your setup answers, your playbook, the stories it

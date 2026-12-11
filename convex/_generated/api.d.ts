@@ -66,6 +66,7 @@ import type * as lib_serverEvents from "../lib/serverEvents.js";
 import type * as lib_standardWebhooks from "../lib/standardWebhooks.js";
 import type * as lib_templates from "../lib/templates.js";
 import type * as playbooks from "../playbooks.js";
+import type * as productUpdates from "../productUpdates.js";
 import type * as push from "../push.js";
 import type * as pushSend from "../pushSend.js";
 import type * as referrals from "../referrals.js";
@@ -141,6 +142,7 @@ declare const fullApi: ApiFromModules<{
   "lib/standardWebhooks": typeof lib_standardWebhooks;
   "lib/templates": typeof lib_templates;
   playbooks: typeof playbooks;
+  productUpdates: typeof productUpdates;
   push: typeof push;
   pushSend: typeof pushSend;
   referrals: typeof referrals;

@@ -478,6 +478,46 @@ export const sendReferralEarned = internalAction({
   },
 })
 
+/** An occasional product update, with a one-click unsubscribe (RFC 8058) and a link in the footer. */
+export function productUpdateMessage(
+  to: string,
+  subject: string,
+  paragraphs: string[],
+  token: string,
+): Message {
+  const unsubscribe = `${process.env.CONVEX_SITE_URL}/email/unsubscribe?token=${token}`
+  const settings = `${APP}/settings#notifications`
+  const reason = 'You got this because product updates are on for your Dispatchlet account.'
+  return {
+    from: FROM,
+    to,
+    subject,
+    text: `${paragraphs.join('\n\n')}\n\nBarry\n\n${reason}\nUnsubscribe: ${unsubscribe}\nOr change it in settings: ${settings}\nPrivacy policy: https://dispatchlet.com/privacy\n`,
+    html: html(
+      [...paragraphs.map((p) => escapeHtml(p).replaceAll('\n', '<br>')), 'Barry'],
+      `${escapeHtml(reason)} <a href="${unsubscribe}" style="${MUTED}">Unsubscribe</a> or change it in <a href="${settings}" style="${MUTED}">settings</a>. Read the ${PRIVACY}.`,
+    ),
+    headers: {
+      'List-Unsubscribe': `<${unsubscribe}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    },
+  }
+}
+
+export const sendProductUpdate = internalAction({
+  args: {
+    to: v.string(),
+    subject: v.string(),
+    paragraphs: v.array(v.string()),
+    token: v.string(),
+  },
+  returns: v.null(),
+  handler: async (_ctx, { to, subject, paragraphs, token }) => {
+    await resend('/emails', productUpdateMessage(to, subject, paragraphs, token))
+    return null
+  },
+})
+
 /** To the owner, for things that need a person: the spend cap, mostly. */
 export const sendOwnerNote = internalAction({
   args: { subject: v.string(), body: v.string() },

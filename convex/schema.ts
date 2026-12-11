@@ -155,11 +155,19 @@ export default defineSchema({
     cardsUntil: v.optional(v.number()),
     /** Set while a referral month moves this person's renewal on in Paddle (one at a time). */
     referralRewardingAt: v.optional(v.number()),
+    /**
+     * Occasional product-update emails, as the person chose. Unset: on for accounts made from
+     * PRODUCT_UPDATES_FROM (productUpdates.ts), off for older ones, which must opt in.
+     */
+    productUpdates: v.optional(v.boolean()),
+    /** The secret in the unsubscribe link of product-update emails, made on first send. */
+    unsubscribeToken: v.optional(v.string()),
   })
     .index('email', ['email'])
     .index('phone', ['phone'])
     .index('by_paddleCustomerId', ['paddleCustomerId'])
-    .index('by_referralCode', ['referralCode']),
+    .index('by_referralCode', ['referralCode'])
+    .index('by_unsubscribeToken', ['unsubscribeToken']),
   /**
    * One Buffer grant per user, from sign-in. Tokens are AES-GCM encrypted (lib/crypto). Buffer's
    * refresh tokens are single-use, so `refreshingAt` is a lock: only one refresh may run at once.

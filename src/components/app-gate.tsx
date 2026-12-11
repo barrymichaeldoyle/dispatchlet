@@ -343,8 +343,8 @@ function AppShell({
               <NavIcon kind="settings" />
               Settings
             </Link>
-            <InviteNavLink />
           </nav>
+          <InviteCard />
           {automations && automations.length ? (
             <div className="app-side-group">
               <p className="app-side-heading" id="side-automations">
@@ -481,20 +481,57 @@ const CHANNEL_PROBLEMS: Record<string, string> = {
   locked: 'locked in Buffer',
 }
 
-/** "Invite friends", with what it gives, while the referral program is on. */
-function InviteNavLink() {
+/** A wrapped present: pine box, gold ribbon, a lid that lifts on hover and a few sparkles. */
+function GiftArt() {
+  return (
+    <svg className="app-gift-art" width="50" height="50" viewBox="0 0 48 48" aria-hidden="true">
+      <ellipse className="app-gift-shadow" cx="24" cy="44" rx="15" ry="2.2" />
+      <g className="app-gift-box">
+        <rect x="9" y="23" width="30" height="19" rx="3" fill="var(--gift-box)" />
+        <rect x="12" y="25.5" width="3" height="14" rx="1.5" fill="#fff" opacity="0.18" />
+        <rect x="21" y="23" width="6" height="19" fill="var(--gift-ribbon)" />
+      </g>
+      <g className="app-gift-lid">
+        <path d="M24 16c-3.5-7-11.5-8-11.5-3.2 0 2.8 4.4 3.6 11.5 3.2Z" fill="var(--gift-ribbon)" />
+        <path d="M24 16c3.5-7 11.5-8 11.5-3.2 0 2.8-4.4 3.6-11.5 3.2Z" fill="var(--gift-ribbon)" />
+        <rect x="6" y="16" width="36" height="8" rx="2.5" fill="var(--gift-lid)" />
+        <rect x="21" y="16" width="6" height="8" fill="var(--gift-ribbon)" />
+        <circle cx="24" cy="15.6" r="2.6" fill="var(--gift-knot)" />
+      </g>
+      <path
+        className="app-gift-sparkle"
+        d="M41 4.5l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1Z"
+        fill="var(--gift-ribbon)"
+      />
+      <path
+        className="app-gift-sparkle is-second"
+        d="M6.5 6l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7Z"
+        fill="var(--gift-ribbon)"
+      />
+      <path
+        className="app-gift-sparkle is-third"
+        d="M44 21l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6Z"
+        fill="var(--gift-ribbon)"
+      />
+    </svg>
+  )
+}
+
+/** "Give a month, get a month": a present in the side bar, while the referral program is on. */
+function InviteCard() {
   const invites = useQuery(api.referrals.mine)
   if (!invites?.enabled) return null
   return (
-    <Link
-      to="/app/settings"
-      hash="invite"
-      className="app-side-invite"
-      activeOptions={{ includeHash: true }}
-    >
-      <NavIcon kind="gift" />
-      Invite friends
-      <span className="app-side-invite-pill">+1 month</span>
+    <Link to="/app/settings" hash="invite" className="app-gift-card">
+      <GiftArt />
+      <span className="app-gift-text">
+        <span className="app-gift-title">Give a month, get a month</span>
+        <span className="app-gift-sub">
+          {invites.monthsEarned
+            ? `${invites.monthsEarned} free ${invites.monthsEarned === 1 ? 'month' : 'months'} earned so far`
+            : 'Invite a friend: their first month is free'}
+        </span>
+      </span>
     </Link>
   )
 }

@@ -103,6 +103,43 @@ http.route({
  * so an outside probe such as the health workflow fails and says so. The body names jobs only.
  */
 /**
+ * Unsubscribe from product updates. GET shows a button (mail scanners open links, so a visit
+ * alone changes nothing); POST unsubscribes, which is also what a mail app's one-click
+ * unsubscribe sends (RFC 8058).
+ */
+http.route({
+  path: '/email/unsubscribe',
+  method: 'GET',
+  handler: httpAction(async (ctx, request) => {
+    const token = new URL(request.url).searchParams.get('token') ?? ''
+    const account = await ctx.runQuery(internal.productUpdates.byToken, { token })
+    if (!account) return page(404, 'That unsubscribe link is not one Dispatchlet knows.')
+    if (!account.subscribed)
+      return page(200, 'You are unsubscribed from Dispatchlet product updates.')
+    return page(
+      200,
+      'Stop getting Dispatchlet product updates? Emails about your runs and account are not affected.',
+      `<form method="post"><button type="submit">Unsubscribe</button></form>`,
+    )
+  }),
+})
+
+http.route({
+  path: '/email/unsubscribe',
+  method: 'POST',
+  handler: httpAction(async (ctx, request) => {
+    const token = new URL(request.url).searchParams.get('token') ?? ''
+    const done = await ctx.runMutation(internal.productUpdates.unsubscribe, { token })
+    return done
+      ? page(
+          200,
+          'Done: no more product updates. You can turn them back on in settings, under Notifications.',
+        )
+      : page(404, 'That unsubscribe link is not one Dispatchlet knows.')
+  }),
+})
+
+/**
  * Who an invite link is from, for the home page's "your first month is free" note: the
  * referrer's first name only, and only while the referral program is on. Public, cacheable.
  */

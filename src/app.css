@@ -2778,24 +2778,152 @@
   color: var(--color-muted);
 }
 
-/* "Invite friends" in the side bar: a nav row with a pill saying what it gives. */
-.app-side-nav .app-side-invite {
-  white-space: nowrap;
+/* "Give a month, get a month" in the side bar: a wrapped present that opens a little on hover. */
+.app-gift-card {
+  --gift-box: var(--color-pine);
+  --gift-lid: color-mix(in srgb, var(--color-pine) 80%, #000);
+  --gift-ribbon: #f2b84b;
+  --gift-knot: #e3962b;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: -12px -10px 0;
+  padding: 12px 12px 12px 10px;
+  border: 1px solid color-mix(in srgb, var(--gift-ribbon) 45%, transparent);
+  border-radius: 12px;
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in srgb, var(--gift-ribbon) 26%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(
+      135deg,
+      var(--color-tint),
+      color-mix(in srgb, var(--gift-ribbon) 12%, var(--color-card))
+    );
+  color: var(--color-ink);
+  text-decoration: none;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--gift-ribbon) 25%, transparent);
+  transition:
+    border-color 160ms ease-out,
+    box-shadow 160ms ease-out,
+    transform 160ms ease-out;
 }
 
-.app-side-nav .app-side-invite .app-nav-icon {
+:root[data-theme='dark'] .app-gift-card {
+  --gift-lid: color-mix(in srgb, var(--color-pine) 70%, #000);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .app-gift-card {
+    --gift-lid: color-mix(in srgb, var(--color-pine) 70%, #000);
+  }
+}
+
+.app-gift-card:hover {
+  border-color: var(--gift-ribbon);
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--gift-knot) 55%, transparent);
+  transform: translateY(-1px);
+}
+
+.app-gift-card:focus-visible {
+  outline-offset: 2px;
+}
+
+.app-gift-art {
+  flex: none;
+  overflow: visible;
+}
+
+.app-gift-shadow {
+  fill: color-mix(in srgb, var(--color-ink) 14%, transparent);
+}
+
+.app-gift-lid,
+.app-gift-sparkle {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.app-gift-sparkle {
+  transform-origin: center;
+}
+
+.app-gift-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.app-gift-title {
+  text-wrap: balance;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.25;
   color: var(--color-pine);
 }
 
-.app-side-invite-pill {
-  margin-left: auto;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--color-tint);
-  color: var(--color-pine);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
+.app-gift-sub {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--color-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A little wiggle when the app opens, then still until hovered. */
+  .app-gift-art {
+    animation: app-gift-wiggle 900ms ease-in-out 600ms 2;
+  }
+  .app-gift-lid {
+    transition: transform 260ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .app-gift-card:hover .app-gift-lid,
+  .app-gift-card:focus-visible .app-gift-lid {
+    transform: translateY(-4px) rotate(-7deg);
+  }
+  .app-gift-sparkle {
+    animation: app-gift-twinkle 2.8s ease-in-out infinite;
+  }
+  .app-gift-sparkle.is-second {
+    animation-delay: 0.9s;
+  }
+  .app-gift-sparkle.is-third {
+    animation-delay: 1.7s;
+  }
+}
+
+@keyframes app-gift-wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(-8deg);
+  }
+  40% {
+    transform: rotate(6deg);
+  }
+  60% {
+    transform: rotate(-4deg);
+  }
+  80% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes app-gift-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
 }
 
 /* Settings: the invite link and what came of it. */
