@@ -205,9 +205,14 @@ function Home() {
             <p className="landing-description">
               <BrandText>
                 Dispatchlet finds new stories, skips anything you’ve already posted, and writes a
-                post for each channel. They land in Buffer as drafts for you to approve, or it
-                schedules them once you trust it.
-              </BrandText>
+                post for each channel.
+              </BrandText>{' '}
+              <span className="landing-copy-next">
+                <BrandText>
+                  They land in Buffer as drafts for you to approve, or it schedules them once you
+                  trust it.
+                </BrandText>
+              </span>
             </p>
             <div className="landing-act">
               <div className="landing-actions">
@@ -233,11 +238,15 @@ function Home() {
                 </a>
               </div>
               <p className="landing-notice">
-                First 10 runs free, no card needed. Then $12 a month, or about $0.07 a run with your
-                own Anthropic key. <a href="#pricing">Pricing</a>
+                First 10 runs free, no card needed.{' '}
+                <span className="landing-copy-next">
+                  Then $12 a month, or about $0.07 a run with your own Anthropic key.{' '}
+                  <a href="#pricing">Pricing</a>
+                </span>
               </p>
               <p className="landing-notice">
-                New accounts get a few product-update emails a year. Turn them off any time.
+                New accounts get a few product-update emails a year.{' '}
+                <span className="landing-copy-next">Turn them off any time.</span>
               </p>
             </div>
           </div>
@@ -272,9 +281,14 @@ function Home() {
           <h2 id="tools-title">Works with Claude and your other tools</h2>
           <div>
             <p>
-              Anything you can do in Dispatchlet, you can do from somewhere else. Connect it to
-              claude.ai or Claude Code and ask what it posted this week, or tell it to approve a
-              draft. Buffer’s own connector works in the same chat, so it can check your queue too.
+              Anything you can do in Dispatchlet, you can do from somewhere else.{' '}
+              <span className="landing-copy-next">
+                Connect it to claude.ai or Claude Code and ask what it posted this week, or tell it
+                to approve a draft.
+              </span>{' '}
+              <span className="landing-copy-next">
+                Buffer’s own connector works in the same chat, so it can check your queue too.
+              </span>
             </p>
             <figure className="landing-chat" aria-label="An example conversation with Claude">
               <p data-who="you">
@@ -362,8 +376,10 @@ function Home() {
                 Free <span>for 10 runs</span>
               </h3>
               <p>
-                Your first 10 runs and 3 dry runs, with no card. Design and preview Instagram cards
-                free; posting them comes with the plan.
+                Your first 10 runs and 3 dry runs, with no card.{' '}
+                <span className="landing-copy-next">
+                  Design and preview Instagram cards free; posting them comes with the plan.
+                </span>
               </p>
             </div>
             <div className="landing-plan" data-featured="true">
@@ -371,8 +387,11 @@ function Home() {
                 $12 <span>a month</span>
               </h3>
               <p>
-                Or $120 a year. 60 runs and 10 dry runs a month, with the AI included, and headline
-                cards for Instagram.
+                Or $120 a year.{' '}
+                <span className="landing-copy-next">
+                  60 runs and 10 dry runs a month, with the AI included, and headline cards for
+                  Instagram.
+                </span>
               </p>
             </div>
             <div className="landing-plan">
@@ -381,13 +400,18 @@ function Home() {
               </h3>
               <p>
                 Add an Anthropic API key and pay Anthropic directly for what your runs use, with no
-                limit on runs. About $2 a month if it runs daily. Instagram cards still need the
-                plan. <a href="/blog/cost-per-run">What a run costs</a>
+                limit on runs.{' '}
+                <span className="landing-copy-next">About $2 a month if it runs daily.</span>{' '}
+                <span className="landing-copy-next">
+                  Instagram cards still need the plan.{' '}
+                  <a href="/blog/cost-per-run">What a run costs</a>
+                </span>
               </p>
             </div>
           </div>
           <p className="landing-pricing-note">
-            Start free, then subscribe or add a key in settings. Cancel any time.
+            Start free, then subscribe or add a key in settings.{' '}
+            <span className="landing-copy-next">Cancel any time.</span>
           </p>
         </section>
 
@@ -399,28 +423,40 @@ function Home() {
               <p>
                 <BrandText>
                   Yes. By default every post is saved as a draft in Buffer for you to approve, and a
-                  dry run shows what it would post without sending anything. Switch to automatic
-                  scheduling when you trust it. You set the sources, voice and rules, and can see
-                  what the agent researched and why it kept or skipped a story.
-                </BrandText>
+                  dry run shows what it would post without sending anything.
+                </BrandText>{' '}
+                <span className="landing-copy-next">
+                  <BrandText>
+                    Switch to automatic scheduling when you trust it. You set the sources, voice and
+                    rules, and can see what the agent researched and why it kept or skipped a story.
+                  </BrandText>
+                </span>
               </p>
             </details>
             <details>
               <summary>What does it cost?</summary>
               <p>
-                Your first 10 runs are free, with no card. After that, subscribe for $12 a month
-                ($120 a year), which covers 60 runs a month and the AI they use. Or add your own
-                Anthropic API key: Anthropic makes Claude, the AI that does the research and
-                writing, so you pay them directly, about $0.07 a run.{' '}
-                <a href="/blog/cost-per-run">See what a run’s cost is made of.</a>
+                Your first 10 runs are free, with no card.{' '}
+                <span className="landing-copy-next">
+                  After that, subscribe for $12 a month ($120 a year), which covers 60 runs a month
+                  and the AI they use.
+                </span>{' '}
+                <span className="landing-copy-next">
+                  Or add your own Anthropic API key: Anthropic makes Claude, the AI that does the
+                  research and writing, so you pay them directly, about $0.07 a run.{' '}
+                  <a href="/blog/cost-per-run">See what a run’s cost is made of.</a>
+                </span>
               </p>
             </details>
             <details>
               <summary>Will the posts sound like AI wrote them?</summary>
               <p>
                 Each post follows the voice in your playbook, such as “warm and factual, no hype”,
-                and links the story it came from. Change the voice whenever you like, and keep posts
-                as drafts until you’re happy with them.
+                and links the story it came from.{' '}
+                <span className="landing-copy-next">
+                  Change the voice whenever you like, and keep posts as drafts until you’re happy
+                  with them.
+                </span>
               </p>
             </details>
             <details>
@@ -444,10 +480,15 @@ function Home() {
               <p>
                 <BrandText>
                   Yes. Once a few posts have gone out, it reads how each did in Buffer and writes
-                  more like the ones your audience liked. Skip a story and say why, and it can turn
-                  that into a rule for future runs. Good stories it didn’t post can go to your
-                  Buffer Ideas board, so you can use them later.
-                </BrandText>
+                  more like the ones your audience liked.
+                </BrandText>{' '}
+                <span className="landing-copy-next">
+                  <BrandText>
+                    Skip a story and say why, and it can turn that into a rule for future runs. Good
+                    stories it didn’t post can go to your Buffer Ideas board, so you can use them
+                    later.
+                  </BrandText>
+                </span>
               </p>
             </details>
             <details>
@@ -455,9 +496,14 @@ function Home() {
               <p>
                 <BrandText>
                   X, LinkedIn, Threads, Bluesky, Mastodon, Facebook Pages and Instagram business
-                  accounts, through your Buffer account. On Instagram each post is a headline card,
-                  which needs the paid plan. TikTok is not supported yet.
-                </BrandText>
+                  accounts, through your Buffer account.
+                </BrandText>{' '}
+                <span className="landing-copy-next">
+                  <BrandText>
+                    On Instagram each post is a headline card, which needs the paid plan. TikTok is
+                    not supported yet.
+                  </BrandText>
+                </span>
               </p>
             </details>
             <details>
@@ -480,11 +526,12 @@ function Home() {
         <section className="landing-closing" aria-labelledby="closing-title">
           <h2 id="closing-title">Try it on your own topic.</h2>
           <p>
-            Answer a few questions, try a dry run or go straight to a real one. Your first 10 runs
-            are free.
+            Answer a few questions, try a dry run or go straight to a real one.{' '}
+            <span className="landing-copy-next">Your first 10 runs are free.</span>
           </p>
           <p className="landing-closing-note">
-            New accounts get a few product-update emails a year. Turn them off any time.
+            New accounts get a few product-update emails a year.{' '}
+            <span className="landing-copy-next">Turn them off any time.</span>
           </p>
           <div className="landing-closing-actions">
             <a href="/app?signin" className="landing-closing-start">

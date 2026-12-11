@@ -5169,3 +5169,14 @@ html:has(.landing-header) {
   font-size: var(--type-small);
   color: var(--color-muted);
 }
+
+/* Keep a separate thought or next step together at the start of a new line. */
+.landing-copy-next {
+  display: block;
+  margin-top: 0.5em;
+}
+
+.landing-notice .landing-copy-next,
+.landing-closing-note .landing-copy-next {
+  margin-top: 2px;
+}
