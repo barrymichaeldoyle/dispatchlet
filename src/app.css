@@ -2807,10 +2807,7 @@
   color: var(--color-ink);
   text-decoration: none;
   box-shadow: 0 1px 0 color-mix(in srgb, var(--gift-ribbon) 25%, transparent);
-  transition:
-    border-color 160ms ease-out,
-    box-shadow 160ms ease-out,
-    transform 160ms ease-out;
+  transition: border-color 160ms ease-out;
 }
 
 :root[data-theme='dark'] .app-gift-card {
@@ -2823,10 +2820,9 @@
   }
 }
 
+/* Hover stays flat: the ribbon-gold edge, and the lid and sparkles below, say it is live. */
 .app-gift-card:hover {
   border-color: var(--gift-ribbon);
-  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--gift-knot) 55%, transparent);
-  transform: translateY(-1px);
 }
 
 .app-gift-card:focus-visible {
