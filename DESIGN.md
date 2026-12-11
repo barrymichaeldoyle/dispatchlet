@@ -246,7 +246,13 @@ Flat by default. Depth comes from tonal layering (white card on paper) and hairl
 
 Square on the public site: buttons, inputs, summaries, cards, the board, plans and the award credential all have zero radius (buttons, inputs and summaries reset to `border-radius: 0` globally). The only curves are full circles: post avatars, the closing button's icon well, the demo's launch icon.
 
-The signed-in app departs from this: `--radius-control` (8px) on its buttons, inputs, selects and snippets, `--radius-card` (12px) on posts and dialogs, with stray 2px, 4px, 6px and 999px pills in app.css. That is recorded here as evidence of the current state, not resolved.
+The signed-in app departs from this, on three steps:
+
+- `--radius-card` (12px): posts, dialogs and the boxed cards (the side bar's invite and feedback cards, the plan offer, a feedback reply's history row).
+- `--radius-control` (8px): buttons, inputs, selects, snippets and the settings index's chips.
+- `--radius-small` (6px): status badges (scheduled, posted, failed, a story's decision, a run's status, optional) and anything nested inside a control, such as a segment or the copy button on a snippet.
+
+Marks under 12px (a meter bar, a focus ring, a day in the week strip, a colour swatch) keep their own 2 to 4px. Full circles stay for dots, counts and avatars. No pills.
 
 ## Components
 
@@ -258,6 +264,8 @@ Square, solid and decisive; each inverts to ink on hover.
 - **Secondary** (`.landing-demo-link`): transparent with a 1px ink border, ink text, a pine play icon, 44px, 0 18px. Hover: ink fill, paper text, icon turns paper.
 - **Closing** (`.landing-closing-start`): the primary at 56px with body type, led by a 36px circular on-pine icon well; hover inverts both.
 - **Text actions** (`.landing-closing-demo`, `.hero-board-replay`): pine, underlined at a 3 to 4px offset, 44px hit area where standalone.
+
+In the app, a button that cannot be pressed yet (`:disabled`): the primary keeps its pine fill at 40% opacity, so it still reads as the way forward; a secondary turns to a rule outline with muted text. A primary disabled because it is working keeps its full look and changes only its label.
 
 ### Award Credential (signature)
 

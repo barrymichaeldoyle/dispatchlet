@@ -4422,9 +4422,19 @@ html:has(.landing-header) {
   background: var(--color-pine);
   color: var(--color-on-pine);
 }
-.app-gate-primary:disabled,
+/*
+ * Not ready yet: the main action stays pine, faded, so it still reads as the way forward; a
+ * secondary goes to a rule outline with muted text (an inset shadow, so no size change).
+ */
+.app-gate-primary:disabled {
+  background: var(--color-pine);
+  box-shadow: none;
+  color: var(--color-on-pine);
+  opacity: 0.4;
+  cursor: not-allowed;
+  filter: none;
+}
 .app-gate-secondary:disabled {
-  /* Disabled is a rule outline with muted text (SPEC §23.5); an inset shadow, so no size change. */
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--color-rule);
   border-color: transparent;
@@ -4437,6 +4447,7 @@ html:has(.landing-header) {
   background: var(--color-pine);
   box-shadow: none;
   color: var(--color-on-pine);
+  opacity: 1;
   cursor: progress;
 }
 .app-gate-primary:hover:not(:disabled) {
@@ -4574,6 +4585,8 @@ html:has(.landing-header) {
 :root {
   --radius-card: 12px;
   --radius-control: 8px;
+  /* Badges, and anything sitting inside a control (a segment, a button on a snippet). */
+  --radius-small: 6px;
 }
 
 /* Controls soften to match the cards. */
