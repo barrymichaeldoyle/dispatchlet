@@ -217,6 +217,8 @@ function FeedbackDialog({ prefill, onClose }: { prefill: FeedbackPrefill; onClos
   useEffect(() => {
     const element = dialog.current!
     element.showModal()
+    // showModal focuses the first control (the first kind); the message is what to start on.
+    element.querySelector('textarea')?.focus()
     return () => element.close()
   }, [])
 
@@ -280,9 +282,9 @@ function FeedbackDialog({ prefill, onClose }: { prefill: FeedbackPrefill; onClos
           }}
         >
           <h2 id={titleId}>{prefill.assistant ? 'Request this feature' : 'Send feedback'}</h2>
-          <fieldset>
+          <fieldset className="app-feedback-kind">
             <legend>What is it about?</legend>
-            <div className="app-form-row">
+            <div className="app-segments">
               {(
                 [
                   ['bug', 'Something is wrong'],
@@ -290,13 +292,13 @@ function FeedbackDialog({ prefill, onClose }: { prefill: FeedbackPrefill; onClos
                   ['general', 'Something else'],
                 ] as const
               ).map(([value, label]) => (
-                <label key={value} className="app-radio">
+                <label key={value} className="app-radio" data-checked={category === value}>
                   <input
                     type="radio"
                     name="feedback-category"
                     checked={category === value}
                     onChange={() => setCategory(value)}
-                  />{' '}
+                  />
                   {label}
                 </label>
               ))}
@@ -315,7 +317,12 @@ function FeedbackDialog({ prefill, onClose }: { prefill: FeedbackPrefill; onClos
             autoFocus
             onChange={(event) => setMessage(event.target.value)}
           />
-          <span id={countId} className="app-muted app-feedback-count tabular">
+          {/* The count only once it matters: the last fifth of the room. */}
+          <span
+            id={countId}
+            className="app-muted app-feedback-count tabular"
+            hidden={message.length < MAX_CHARACTERS * 0.8}
+          >
             {message.length.toLocaleString('en-GB')} / {MAX_CHARACTERS.toLocaleString('en-GB')}
           </span>
           {automationId && automationName ? (

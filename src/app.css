@@ -3130,7 +3130,64 @@
 
 .app-feedback-count {
   align-self: flex-end;
+  margin-top: -4px;
   font-size: 13px;
+}
+
+/*
+ * Feedback, 11 Dec: one heading, two labels in the same quiet voice, the kind as a segmented
+ * control (no bare native radios on the dark card), and the buttons side by side on a phone.
+ */
+.app-feedback-dialog .app-form {
+  gap: 16px;
+  margin-bottom: 0;
+}
+
+.app-feedback-dialog .app-form h2 {
+  margin-bottom: 4px;
+}
+
+.app-feedback-dialog .app-feedback-kind {
+  gap: 6px;
+}
+
+.app-feedback-dialog .app-feedback-kind legend,
+.app-feedback-dialog .app-form label[for] > span {
+  padding: 0 0 6px;
+  border: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.app-feedback-dialog .app-form label[for] {
+  margin-bottom: -6px;
+}
+
+.app-feedback-dialog .app-segments {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.app-feedback-dialog .app-segments .app-radio {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.app-feedback-dialog .app-gate-actions {
+  margin-top: 4px;
+}
+
+@media (max-width: 520px) {
+  .app-feedback-dialog .app-segments {
+    grid-template-columns: 1fr;
+  }
+  .app-feedback-dialog .app-gate-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 /* Ask for changes: the conversation, and proposals that read clearly as not yet applied. */
