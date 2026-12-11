@@ -274,9 +274,19 @@ export const wantingMetrics = internalQuery({
         q.eq('status', 'sent').gt('createdAt', now - 30 * DAY),
       )
       .collect()
+    // Buffer returns no metrics without insights:read, so those reads would only spend the cap.
+    const canRead = new Map<string, boolean>()
+    for (const userId of new Set(posts.map((p) => p.userId))) {
+      const connection = await ctx.db
+        .query('bufferConnections')
+        .withIndex('by_user', (q) => q.eq('userId', userId))
+        .first()
+      canRead.set(userId, Boolean(connection?.scope.split(/\s+/).includes('insights:read')))
+    }
     return posts
       .filter(
         (p) =>
+          canRead.get(p.userId) &&
           p.bufferPostId &&
           (p.sentAt ?? p.createdAt) < now - DAY &&
           (!p.metricsUpdatedAt || p.metricsUpdatedAt < now - DAY) &&

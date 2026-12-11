@@ -25,7 +25,10 @@ import { funnelEvent } from './funnel'
 export function bufferScopes(): string {
   const ideas = process.env.BUFFER_IDEAS?.trim().toLowerCase() === 'true' ? ' ideas:write' : ''
   const notes = process.env.BUFFER_NOTES?.trim().toLowerCase() === 'true' ? ' notes:write' : ''
-  return `account:read posts:read posts:write${ideas}${notes} offline_access`
+  // Post metrics come back empty without insights:read, even with posts:read.
+  const insights =
+    process.env.BUFFER_INSIGHTS?.trim().toLowerCase() === 'true' ? ' insights:read' : ''
+  return `account:read posts:read posts:write${ideas}${notes}${insights} offline_access`
 }
 
 const Buffer: OAuthConfig<BufferAccount> = {

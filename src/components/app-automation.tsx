@@ -56,6 +56,7 @@ export function AutomationPage({ id }: { id: Id<'automations'> }) {
   usePageTitle(a?.name)
   const runs = useQuery(api.runs.listByAutomation, { automationId: id })
   const perf = useQuery(api.automations.performance, { id })
+  const insights = useQuery(api.buffer.myConnection)?.insights ?? 'off'
   const setStatus = useMutation(api.automations.setStatus)
   const trigger = useMutation(api.runs.trigger)
   const regenerate = useMutation(api.automations.regenerate)
@@ -410,6 +411,10 @@ export function AutomationPage({ id }: { id: Id<'automations'> }) {
               {`, ${perf.best.value.toLocaleString('en-GB')} ${perf.best.type}.`}
             </>
           ) : null}
+        </p>
+      ) : perf?.sent && insights === 'reconnect' ? (
+        <p className="app-muted app-performance">
+          To see how these posts perform, <Link to="/app/settings">reconnect Buffer</Link> once.
         </p>
       ) : null}
       {assistantOpen ? (

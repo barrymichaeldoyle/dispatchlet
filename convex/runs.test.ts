@@ -1539,9 +1539,36 @@ describe('reading posts by index', () => {
       sentAt: now - 2 * DAY,
       createdAt: now - 3 * DAY,
     })
+    const { userId } = await t.run(async (ctx) => (await ctx.db.get(want))!)
+    // Without insights:read Buffer returns no metrics, so nothing is asked for.
+    const connectionId = await t.run((ctx) =>
+      ctx.db.insert('bufferConnections', {
+        userId,
+        bufferAccountId: 'acct',
+        accessTokenEnc: 'x',
+        expiresAt: now + DAY,
+        scope: 'account:read posts:read posts:write offline_access',
+        updatedAt: now,
+      }),
+    )
+    expect(await t.query(internal.status.wantingMetrics, {})).toEqual([])
+    await t.run((ctx) =>
+      ctx.db.patch(connectionId, {
+        scope: 'account:read posts:read posts:write insights:read offline_access',
+      }),
+    )
     expect(await t.query(internal.status.wantingMetrics, {})).toEqual([
       expect.objectContaining({ postId: want, bufferPostId: 'b-want' }),
     ])
+  })
+
+  it('asks Buffer for insights access only when switched on', async () => {
+    const { bufferScopes } = await import('./auth')
+    vi.stubEnv('BUFFER_INSIGHTS', 'false')
+    expect(bufferScopes()).not.toContain('insights:read')
+    vi.stubEnv('BUFFER_INSIGHTS', 'true')
+    expect(bufferScopes()).toContain('insights:read')
+    vi.unstubAllEnvs()
   })
 
   it("gives the writer only this automation's measured posts", async () => {

@@ -706,6 +706,13 @@ export const myConnection = query({
           : connection.scope.split(' ').includes('ideas:write')
             ? ('ready' as const)
             : ('reconnect' as const),
+      /** Reading post metrics: off, needs a reconnect to grant insights:read, or ready. */
+      insights:
+        process.env.BUFFER_INSIGHTS?.trim().toLowerCase() !== 'true'
+          ? ('off' as const)
+          : connection.scope.split(' ').includes('insights:read')
+            ? ('ready' as const)
+            : ('reconnect' as const),
       // Windows past their reset are full again, so only current ones are worth showing.
       budget: budget ? budget.windows.filter((window) => window.resetAt > Date.now()) : null,
       canRefresh: Boolean(connection.refreshTokenEnc),
