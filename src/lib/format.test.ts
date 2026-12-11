@@ -11,6 +11,8 @@ import {
   metricLabel,
   relativeWhen,
   runOutcome,
+  listInWords,
+  reconnectGains,
   serviceList,
   zoneName,
 } from './format'
@@ -217,5 +219,36 @@ describe('a finished run in one sentence', () => {
     expect(runOutcome('dry', 2, 4, { ...noPosts, dry: 2 })).toBe(
       'It would send 2 posts for 2 stories.',
     )
+  })
+})
+
+describe('what reconnecting Buffer would unlock', () => {
+  const base = { ideas: 'off' as const, insights: 'off' as const, channels: [] }
+
+  it('is nothing when the grant already covers everything', () => {
+    expect(reconnectGains(base)).toEqual([])
+    expect(
+      reconnectGains({ ...base, channels: [{ service: 'instagram', problem: 'unsupported' }] }),
+    ).toEqual([])
+  })
+
+  it('names each network once, then the other features', () => {
+    expect(
+      reconnectGains({
+        ...base,
+        ideas: 'reconnect',
+        channels: [
+          { service: 'instagram', problem: 'reconnect' },
+          { service: 'instagram', problem: 'reconnect' },
+          { service: 'x', problem: null },
+        ],
+      }),
+    ).toEqual(['post headline cards to Instagram', 'save stories to Buffer Ideas'])
+  })
+
+  it('lists them in words', () => {
+    expect(listInWords(['a'])).toBe('a')
+    expect(listInWords(['a', 'b'])).toBe('a and b')
+    expect(listInWords(['a', 'b', 'c'])).toBe('a, b and c')
   })
 })

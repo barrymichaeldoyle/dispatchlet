@@ -3898,9 +3898,15 @@ a.app-week-count:hover {
   flex: 1 1 280px;
   margin: 0;
 }
-.app-gate .app-banner .app-gate-primary {
+.app-gate .app-banner .app-gate-primary,
+.app-gate .app-banner .app-gate-secondary {
   min-height: 40px;
   border-radius: var(--radius-control);
+}
+.app-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .app-playbook .app-form:has(> .app-playbook-section) {

@@ -23,6 +23,8 @@ import {
   bufferChannelUrl,
   channelProblem,
   errorText as message,
+  listInWords,
+  reconnectGains,
   serviceName,
   relativeWhen,
   relativeWhenInline,
@@ -68,27 +70,62 @@ function useReconnect() {
   return { pending, reconnect }
 }
 
-/** Shown on every app page while Dispatchlet cannot reach the person's Buffer account. */
+const RECONNECT_DISMISSED_KEY = 'dispatchlet:reconnect-dismissed'
+
+function dismissedGains(): string | null {
+  try {
+    return window.localStorage.getItem(RECONNECT_DISMISSED_KEY)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Shown on every app page while Dispatchlet cannot reach the person's Buffer account, or, more
+ * quietly, when signing in with Buffer again would unlock something new. Dismissing the second
+ * hides it until the list of things to unlock changes.
+ */
 export function ConnectionBanner() {
   const connection = useQuery(api.buffer.myConnection)
   const { pending, reconnect } = useReconnect()
+  const [dismissed, setDismissed] = useState(dismissedGains)
   if (connection === undefined) return null
-  if (connection && !connection.needsReauth) return null
+  const lost = !connection || connection.needsReauth
+  const gains = connection && !lost ? reconnectGains(connection) : []
+  const gainsKey = gains.join('|')
+  if (!lost && (gains.length === 0 || dismissed === gainsKey)) return null
+  const dismiss = () => {
+    try {
+      window.localStorage.setItem(RECONNECT_DISMISSED_KEY, gainsKey)
+    } catch {
+      // Private browsing can refuse storage; the banner just hides for this page view.
+    }
+    setDismissed(gainsKey)
+  }
   return (
     <section className="app-banner" role="status">
       <p>
-        {connection
-          ? 'Dispatchlet lost access to your Buffer account. Reconnect it to keep posting.'
-          : 'Buffer isn’t connected. Connect it so Dispatchlet can post for you.'}
+        {!connection
+          ? 'Buffer isn’t connected. Connect it so Dispatchlet can post for you.'
+          : lost
+            ? 'Dispatchlet lost access to your Buffer account. Reconnect it to keep posting.'
+            : `New: reconnect Buffer once to ${listInWords(gains)}.`}
       </p>
-      <button type="button" className="app-gate-primary" disabled={pending} onClick={reconnect}>
-        <BufferMark size={16} />
-        <BusyLabel
-          busy={pending}
-          idle={connection ? 'Reconnect Buffer' : 'Connect Buffer'}
-          working="Opening Buffer"
-        />
-      </button>
+      <div className="app-banner-actions">
+        <button type="button" className="app-gate-primary" disabled={pending} onClick={reconnect}>
+          <BufferMark size={16} />
+          <BusyLabel
+            busy={pending}
+            idle={connection ? 'Reconnect Buffer' : 'Connect Buffer'}
+            working="Opening Buffer"
+          />
+        </button>
+        {lost ? null : (
+          <button type="button" className="app-gate-secondary" onClick={dismiss}>
+            Not now
+          </button>
+        )}
+      </div>
     </section>
   )
 }
@@ -1087,6 +1124,7 @@ function BufferConnection() {
   const { pending: reconnecting, reconnect } = useReconnect()
   if (connection === undefined) return null
   const canPost = connection?.scope.includes('posts:write') ?? false
+  const gains = connection && !connection.needsReauth && canPost ? reconnectGains(connection) : []
   const status = !connection
     ? 'Not connected.'
     : connection.needsReauth
@@ -1100,6 +1138,9 @@ function BufferConnection() {
     <section className="app-section app-connection" aria-labelledby="connection-title">
       <h2 id="connection-title">Buffer</h2>
       <p>{status}</p>
+      {gains.length > 0 ? (
+        <p>{`Reconnect once to ${listInWords(gains)}: Buffer now lets Dispatchlet ask for that.`}</p>
+      ) : null}
       {connection && connection.channels.length > 0 ? (
         <ul>
           {connection.channels.map((channel) => (
@@ -1117,7 +1158,7 @@ function BufferConnection() {
       ) : connection ? (
         <p className="app-muted">No text channels synced yet.</p>
       ) : null}
-      {!connection || connection.needsReauth ? (
+      {!connection || connection.needsReauth || !canPost || gains.length > 0 ? (
         <div className="app-gate-actions">
           <button
             type="button"

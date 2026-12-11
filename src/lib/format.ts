@@ -141,6 +141,35 @@ export function serviceList(services: string[]): string {
   return `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`
 }
 
+/**
+ * What signing in with Buffer again would unlock: features Buffer now allows Dispatchlet to ask
+ * for that this person's stored grant predates. Empty when there is nothing to gain.
+ */
+export function reconnectGains(connection: {
+  ideas: 'off' | 'reconnect' | 'ready'
+  insights: 'off' | 'reconnect' | 'ready'
+  channels: { service: string; problem: string | null }[]
+}): string[] {
+  const gains: string[] = []
+  const networks = [
+    ...new Set(
+      connection.channels
+        .filter((channel) => channel.problem === 'reconnect')
+        .map((channel) => serviceName(channel.service)),
+    ),
+  ]
+  if (networks.length > 0) gains.push(`post headline cards to ${listInWords(networks)}`)
+  if (connection.ideas === 'reconnect') gains.push('save stories to Buffer Ideas')
+  if (connection.insights === 'reconnect') gains.push('see how your posts perform')
+  return gains
+}
+
+/** "a", "a and b", "a, b and c". */
+export function listInWords(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? ''
+  return `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
+}
+
 /** Why a channel cannot be used, in words. */
 export function channelProblem(problem: string | null, service?: string): string {
   if (problem === 'unsupported')
@@ -148,7 +177,7 @@ export function channelProblem(problem: string | null, service?: string): string
   if (problem === 'disconnected') return 'Disconnected in Buffer. Reconnect it there, then sync.'
   if (problem === 'locked') return 'Locked in Buffer, usually by the plan’s channel limit.'
   if (problem === 'reconnect')
-    return 'Reconnect Buffer in Settings to let Dispatchlet add the image this network needs.'
+    return 'Reconnect Buffer to let Dispatchlet add the image this network needs.'
   return 'Needs attention in Buffer.'
 }
 
