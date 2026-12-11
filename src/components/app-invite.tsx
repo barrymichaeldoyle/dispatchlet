@@ -16,7 +16,12 @@ export function Invite() {
   if (!invites?.enabled) return null
   const copy = async () => {
     if (!invites.link) return
-    await navigator.clipboard.writeText(invites.link)
+    try {
+      await navigator.clipboard.writeText(invites.link)
+    } catch {
+      // Clipboard blocked: the field is selectable, so the link can still be copied by hand.
+      return
+    }
     setCopied(true)
     window.setTimeout(() => setCopied(false), 2000)
   }

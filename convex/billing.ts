@@ -291,6 +291,7 @@ export type PaddleSubscription = {
   custom_data?: { app?: string; userId?: string } | null
   items?: { price?: { id?: string } }[]
   current_billing_period?: { starts_at: string; ends_at: string } | null
+  next_billed_at?: string | null
   scheduled_change?: { action: string; effective_at: string } | null
   canceled_at?: string | null
 }
@@ -328,11 +329,15 @@ export const applySubscription = internalMutation({
       return 'ignored: not the current subscription'
     const period = s.current_billing_period
     const periodStart = period ? Date.parse(period.starts_at) : (user.plan?.periodStart ?? eventAt)
-    const periodEnd = period
+    const billedEnd = period
       ? Date.parse(period.ends_at)
       : s.status === 'canceled'
         ? Date.parse(s.canceled_at ?? occurredAt)
         : (user.plan?.periodEnd ?? eventAt)
+    // A renewal moved on (a referral month) may show only in next_billed_at: the plan runs until
+    // then either way.
+    const nextBilled = s.status === 'canceled' ? NaN : Date.parse(s.next_billed_at ?? '')
+    const periodEnd = Number.isFinite(nextBilled) ? Math.max(billedEnd, nextBilled) : billedEnd
     const cancelAt =
       s.scheduled_change?.action === 'cancel'
         ? Date.parse(s.scheduled_change.effective_at)

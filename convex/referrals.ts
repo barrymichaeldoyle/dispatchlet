@@ -327,6 +327,32 @@ export const giveRunsAndCards = internalMutation({
   },
 })
 
+/**
+ * One renewal move at a time per referrer: two months earned together would otherwise both read
+ * the same renewal date and move it on once. False while another is under way.
+ */
+export const claimRewardTurn = internalMutation({
+  args: { referrerId: v.id('users') },
+  returns: v.boolean(),
+  handler: async (ctx, { referrerId }) => {
+    const user = await ctx.db.get(referrerId)
+    if (!user) return false
+    if (user.referralRewardingAt && Date.now() - user.referralRewardingAt < 5 * 60_000) return false
+    await ctx.db.patch(referrerId, { referralRewardingAt: Date.now() })
+    return true
+  },
+})
+
+export const endRewardTurn = internalMutation({
+  args: { referrerId: v.id('users') },
+  returns: v.null(),
+  handler: async (ctx, { referrerId }) => {
+    if (await ctx.db.get(referrerId))
+      await ctx.db.patch(referrerId, { referralRewardingAt: undefined })
+    return null
+  },
+})
+
 export const markRewarded = internalMutation({
   args: {
     referralId: v.id('referrals'),
@@ -352,6 +378,14 @@ export const reward = internalAction({
     if (!state) return null
     let how: 'subscription' | 'runs' | 'owner' = 'runs'
     if (state.subscriptionId) {
+      if (
+        !(await ctx.runMutation(internal.referrals.claimRewardTurn, {
+          referrerId: state.referrerId,
+        }))
+      ) {
+        await ctx.scheduler.runAfter(2 * 60_000, internal.referrals.reward, { referralId })
+        return null
+      }
       try {
         const subscription = await paddle<{ next_billed_at: string | null }>(
           'GET',
@@ -380,6 +414,8 @@ export const reward = internalAction({
           subject: 'Give a referral month by hand',
           body: `${state.email ?? 'A referrer'} earned ${state.months} free month(s), but moving subscription ${state.subscriptionId} on in Paddle failed (${String(error)}). Move its next billing date on by ${state.months} month(s) in Paddle, with nothing billed.`,
         })
+      } finally {
+        await ctx.runMutation(internal.referrals.endRewardTurn, { referrerId: state.referrerId })
       }
     } else {
       await ctx.runMutation(internal.referrals.giveRunsAndCards, { referralId })

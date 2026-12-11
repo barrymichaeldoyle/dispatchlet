@@ -189,3 +189,24 @@ describe('the subscription webhook', () => {
     expect(user?.plan?.subscriptionId).toBe('sub_1')
   })
 })
+
+describe('a renewal moved on', () => {
+  beforeEach(() => {
+    vi.stubEnv('PADDLE_PRICE_MONTHLY', 'pri_month')
+    vi.stubEnv('PADDLE_PRICE_YEARLY', 'pri_year')
+  })
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('keeps the plan on until next_billed_at when it is later than the period', async () => {
+    const t = convexTest(schema, modules)
+    const userId = await t.run((ctx) => ctx.db.insert('users', { email: 'a@example.com' }))
+    const later = Date.now() + 59 * DAY
+    await t.mutation(internal.billing.applySubscription, {
+      occurredAt: new Date().toISOString(),
+      subscription: subscription(userId, { next_billed_at: new Date(later).toISOString() }),
+    })
+    const user = await t.run((ctx) => ctx.db.get(userId))
+    expect(user?.plan?.periodEnd).toBe(later)
+    expect(allowanceFor(user!, Date.now() + 45 * DAY).plan).toBe(true)
+  })
+})

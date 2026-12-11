@@ -153,6 +153,8 @@ export default defineSchema({
     referralCode: v.optional(v.string()),
     /** Headline cards on real posts until then, from free months earned by inviting friends. */
     cardsUntil: v.optional(v.number()),
+    /** Set while a referral month moves this person's renewal on in Paddle (one at a time). */
+    referralRewardingAt: v.optional(v.number()),
   })
     .index('email', ['email'])
     .index('phone', ['phone'])
