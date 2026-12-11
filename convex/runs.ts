@@ -2545,7 +2545,7 @@ export const updatePostCard = action({
     const content = { ...clean, theme: themeNamed(design, clean.theme).name }
     if (post.bufferPostId && post.status === 'draft') {
       if (!organizationId) throw new ConvexError('Sync your Buffer channels first.')
-      await replaceBufferCard(ctx, userId, post.bufferPostId, organizationId, post.text, {
+      await replaceBufferCard(ctx, userId, post.bufferPostId, organizationId, post, {
         design,
         content,
         storyId: post.storyId,

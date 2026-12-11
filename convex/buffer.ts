@@ -1124,6 +1124,19 @@ export function postMetadata(
   return Object.keys(metadata).length ? metadata : undefined
 }
 
+/**
+ * Puts a post's images on the first part of its thread. Buffer reads a thread's images from its
+ * parts and ignores the post's own, and an edit that sends the parts without them removes them.
+ */
+function imagesOnThread(
+  metadata: Record<string, unknown> | undefined,
+  service: string,
+  assets: CardAsset[],
+): void {
+  const thread = (metadata?.[service] as { thread?: Record<string, unknown>[] } | undefined)?.thread
+  if (thread?.[0]) thread[0] = { ...thread[0], assets }
+}
+
 /** The headline and source a story's card shows. */
 export const storyCard = internalQuery({
   args: { storyId: v.id('stories') },
@@ -1258,10 +1271,7 @@ export async function createBufferPost(
 ): Promise<CreatedPost> {
   const metadata = postMetadata(post)
   const assets = post.card ? await postImages(ctx, userId, post) : null
-  // A thread's images belong to its parts: Buffer ignores the post's own when there is a thread.
-  const thread = (metadata?.[post.service] as { thread?: Record<string, unknown>[] } | undefined)
-    ?.thread
-  if (assets && thread?.[0]) thread[0] = { ...thread[0], assets }
+  if (assets) imagesOnThread(metadata, post.service, assets)
   const input: Record<string, unknown> = {
     channelId: post.channelId,
     text: post.text,
@@ -1314,10 +1324,13 @@ export async function replaceBufferCard(
   userId: Id<'users'>,
   bufferPostId: string,
   organizationId: string,
-  text: string,
+  post: Pick<CreatePostInput, 'service' | 'text' | 'thread' | 'linkAttachment'>,
   card: NonNullable<CreatePostInput['card']>,
 ): Promise<void> {
   const assets = await cardAssets(ctx, userId, organizationId, card)
+  // A thread's card is on its first part, so the parts go too, the first with the new image.
+  const metadata = post.thread?.length ? postMetadata(post) : undefined
+  if (metadata) imagesOnThread(metadata, post.service, assets)
   const { editPost } = await bufferCallFor<{
     editPost: MutationPayload & { post?: { id: string } }
   }>(
@@ -1333,9 +1346,10 @@ export async function replaceBufferCard(
     {
       input: {
         id: bufferPostId,
-        text,
+        text: post.text,
         saveToDraft: true,
         assets,
+        ...(metadata ? { metadata } : {}),
       },
     },
     'interactive',
@@ -1353,10 +1367,14 @@ export async function approveBufferPost(
   ctx: ActionCtx,
   userId: Id<'users'>,
   bufferPostId: string,
-  post: Pick<CreatePostInput, 'service' | 'text' | 'thread' | 'linkAttachment'>,
+  post: Pick<CreatePostInput, 'service' | 'text' | 'thread' | 'linkAttachment'> & {
+    card?: unknown
+  },
   dueAt?: number,
 ): Promise<{ status: string; dueAt: number | undefined }> {
-  const metadata = postMetadata(post)
+  // Sending a thread's parts again would drop the card from its first part (imagesOnThread), and
+  // an edit that leaves the parts out keeps them as they are.
+  const metadata = post.card && post.thread?.length ? undefined : postMetadata(post)
   const { editPost } = await bufferCallFor<{
     editPost: MutationPayload & { post?: { id: string; status: string; dueAt: string | null } }
   }>(
