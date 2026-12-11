@@ -17,7 +17,7 @@ const TITLE = 'Dispatchlet | An agent that writes your Buffer posts'
 const DESCRIPTION =
   'Dispatchlet finds new stories on your topic, skips what you’ve already posted, and writes your Buffer posts. Daily or weekly. First 10 runs free.'
 /** The share image, versioned so X and LinkedIn fetch it again when it is redrawn. */
-const OG_IMAGE = `${SITE_URL}og.png?v=4`
+const OG_IMAGE = `${SITE_URL}og.png?v=5`
 const SOURCE_URL = 'https://github.com/barrymichaeldoyle/dispatchlet'
 
 export const Route = createFileRoute('/')({
@@ -38,7 +38,7 @@ export const Route = createFileRoute('/')({
       {
         property: 'og:image:alt',
         content:
-          'Dispatchlet: fresh posts on your topic, researched and written for you. An example post and the run that wrote it.',
+          'Dispatchlet: fresh posts on your topic, researched and written for you. One run’s stories, found, skipped, written and waiting in Buffer, beside its Buffer Commit Award.',
       },
       { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:site', content: '@barrymdoyle' },
@@ -49,7 +49,7 @@ export const Route = createFileRoute('/')({
       {
         name: 'twitter:image:alt',
         content:
-          'Dispatchlet: fresh posts on your topic, researched and written for you. An example post and the run that wrote it.',
+          'Dispatchlet: fresh posts on your topic, researched and written for you. One run’s stories, found, skipped, written and waiting in Buffer, beside its Buffer Commit Award.',
       },
     ],
     links: [{ rel: 'canonical', href: SITE_URL }],
@@ -74,12 +74,44 @@ export const Route = createFileRoute('/')({
               applicationCategory: 'BusinessApplication',
               operatingSystem: 'Web',
               image: OG_IMAGE,
-              offers: {
-                '@type': 'Offer',
-                price: '0',
-                priceCurrency: 'USD',
-                description: 'First 10 runs free, no card needed.',
-              },
+              offers: [
+                {
+                  '@type': 'Offer',
+                  name: 'Try it',
+                  price: '0',
+                  priceCurrency: 'USD',
+                  description: 'First 10 runs free, no card needed.',
+                },
+                {
+                  '@type': 'Offer',
+                  name: 'Monthly plan',
+                  price: '12',
+                  priceCurrency: 'USD',
+                  description:
+                    '60 runs a month with the AI included, plus Instagram headline cards.',
+                  priceSpecification: {
+                    '@type': 'UnitPriceSpecification',
+                    price: '12',
+                    priceCurrency: 'USD',
+                    unitCode: 'MON',
+                    referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'MON' },
+                  },
+                },
+                {
+                  '@type': 'Offer',
+                  name: 'Yearly plan',
+                  price: '120',
+                  priceCurrency: 'USD',
+                  description: 'The monthly plan, paid yearly.',
+                  priceSpecification: {
+                    '@type': 'UnitPriceSpecification',
+                    price: '120',
+                    priceCurrency: 'USD',
+                    unitCode: 'ANN',
+                    referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'ANN' },
+                  },
+                },
+              ],
               author: {
                 '@type': 'Person',
                 name: 'Barry Michael Doyle',
@@ -355,15 +387,18 @@ function Home() {
               <h3 className="landing-price">
                 Free <span>for 10 runs</span>
               </h3>
-              <p>Your first 10 runs and 3 dry runs, with no card. Every feature is included.</p>
+              <p>
+                Your first 10 runs and 3 dry runs, with no card. Design and preview Instagram cards
+                free; posting them comes with the plan.
+              </p>
             </div>
             <div className="landing-plan" data-featured="true">
               <h3 className="landing-price">
                 $12 <span>a month</span>
               </h3>
               <p>
-                Or $120 a year. 60 runs and 10 dry runs a month, with the AI included. Nothing else
-                to set up.
+                Or $120 a year. 60 runs and 10 dry runs a month, with the AI included, and headline
+                cards for Instagram.
               </p>
             </div>
             <div className="landing-plan">
@@ -372,8 +407,8 @@ function Home() {
               </h3>
               <p>
                 Add an Anthropic API key and pay Anthropic directly for what your runs use, with no
-                limit on runs. About $2 a month if it runs daily.{' '}
-                <a href="/blog/cost-per-run">What a run costs</a>
+                limit on runs. About $2 a month if it runs daily. Instagram cards still need the
+                plan. <a href="/blog/cost-per-run">What a run costs</a>
               </p>
             </div>
           </div>
@@ -446,8 +481,8 @@ function Home() {
               <p>
                 <BrandText>
                   X, LinkedIn, Threads, Bluesky, Mastodon, Facebook Pages and Instagram business
-                  accounts, through your Buffer account. On Instagram each post is a headline card.
-                  TikTok is not supported yet.
+                  accounts, through your Buffer account. On Instagram each post is a headline card,
+                  which needs the paid plan. TikTok is not supported yet.
                 </BrandText>
               </p>
             </details>

@@ -1,5 +1,6 @@
 <!doctype html>
 <!-- Source for public/og.png. Regenerate with: node scripts/og/render.mjs -->
+<!-- The landing hero in the dark theme: the award, the headline, and the run's board cut by the edge. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -17,176 +18,128 @@
       body {
         width: 1200px;
         height: 630px;
+        overflow: hidden;
         background: #121614;
         color: #ecefec;
         font-family: 'Schibsted Grotesk', sans-serif;
-        display: grid;
-        grid-template-columns: 1fr 480px;
-        gap: 64px;
-        padding: 72px 80px;
+        padding: 56px 72px 0;
       }
-      .copy {
+      .top {
         display: flex;
-        flex-direction: column;
-      }
-      h1 {
-        margin-top: 36px;
-        font-size: 56px;
-        line-height: 1.06;
-        font-weight: 500;
-        letter-spacing: -0.035em;
-      }
-      .sub {
-        margin-top: 20px;
-        font-size: 22px;
-        line-height: 1.35;
-        color: #98a29d;
-      }
-      .next {
-        display: flex;
+        justify-content: space-between;
         align-items: center;
-        gap: 8px;
-        margin-top: 16px;
+      }
+      .wordmark {
+        font-size: 40px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+      }
+      .wordmark b {
         color: #5cc9a8;
-        font-size: 18px;
+        font-weight: 600;
       }
-      .foot {
-        margin-top: auto;
-        padding-top: 20px;
-        font-size: 22px;
-        color: #98a29d;
-      }
+      /* Buffer Commit's own identity, as on the site. */
       .award {
         display: flex;
         align-items: center;
-        gap: 10px;
-        margin-bottom: 14px;
+        gap: 18px;
+        padding: 12px 22px 12px 16px;
+        border: 1px solid rgb(255 255 255 / 0.22);
+        background: #18211d;
+        color: #b9c3bd;
+        font-size: 18px;
+      }
+      .award img {
+        height: 40px;
+        padding-right: 18px;
+        border-right: 1px solid rgb(255 255 255 / 0.22);
+      }
+      .award svg {
+        color: #f5cf7a;
+      }
+      .award strong {
+        display: block;
+        color: #fff;
+        font-weight: 500;
+        font-size: 20px;
+      }
+      h1 {
+        margin-top: 40px;
+        font-size: 60px;
+        line-height: 1.05;
+        font-weight: 500;
+        letter-spacing: -0.035em;
+      }
+      /* The board, cut off by the bottom edge so it reads as a live desk. */
+      .board {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1px;
+        margin-top: 40px;
+        background: #28302c;
+        border: 1px solid #28302c;
+        border-bottom: 0;
+        height: 300px;
+      }
+      .col {
+        background: #121614;
+        padding: 14px 14px 0;
+      }
+      .col h2 {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        color: #98a29d;
+        font-size: 17px;
+        font-weight: 500;
+      }
+      .col h2 span {
         color: #ecefec;
-        font-size: 22px;
-        font-weight: 500;
       }
-      .foot strong {
+      .col.buffer h2 span {
         color: #5cc9a8;
-        font-weight: 500;
-      }
-      .panel {
-        align-self: center;
       }
       .card {
+        margin-bottom: 10px;
+        padding: 11px 13px;
         border: 1px solid #28302c;
         background: #1a201d;
-      }
-      /* The posts, with the LinkedIn version tucked behind the X one, as in the hero. */
-      .posts {
-        position: relative;
-        isolation: isolate;
-        margin-top: 38px;
-      }
-      .twin {
-        position: absolute;
-        z-index: -1;
-        top: -26px;
-        left: 10px;
-        right: 10px;
-        height: 60px;
-        display: flex;
-        align-items: flex-start;
-        gap: 8px;
-        padding: 5px 12px;
-        border: 1px solid #28302c;
-        background: #1a201d;
-        color: #98a29d;
-        font-size: 13px;
-        line-height: 16px;
-        white-space: nowrap;
-        overflow: hidden;
-      }
-      .twin svg {
-        flex: none;
-        margin-top: 1px;
-      }
-      .twin span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .post {
-        padding: 16px 20px 18px;
-      }
-      .head {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-      .avatar {
-        display: grid;
-        place-items: center;
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        background: #5cc9a8;
-        color: #121614;
-      }
-      .who {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        line-height: 1.2;
-      }
-      .who strong {
-        font-size: 18px;
-        font-weight: 500;
-      }
-      .who span,
-      .count {
-        color: #98a29d;
-        font-size: 16px;
-      }
-      .post p {
-        margin-top: 10px;
-        font-size: 19px;
-        line-height: 1.4;
-      }
-      .day {
-        padding: 16px 20px 6px;
-      }
-      .receipt {
-        padding-bottom: 10px;
-        color: #5cc9a8;
-        font-size: 18px;
-        font-weight: 500;
-      }
-      ol {
-        list-style: none;
-      }
-      li {
-        display: grid;
-        grid-template-columns: 54px 1fr auto;
-        align-items: baseline;
-        gap: 10px;
-        padding: 8px 0;
-        border-top: 1px solid #28302c;
         font-size: 17px;
+        line-height: 1.35;
       }
-      time,
-      .skip,
-      .reason {
+      .card small {
+        display: block;
+        margin-top: 3px;
         color: #98a29d;
-      }
-      .skip,
-      .reason {
         font-size: 14px;
       }
-      /* A story it won't post: struck through, with why. */
-      s {
-        justify-self: start;
+      .struck {
         color: #98a29d;
-        text-decoration: none;
+      }
+      .struck span {
         background: linear-gradient(#ff8a7f, #ff8a7f) no-repeat 0 58% / 100% 1.5px;
+      }
+      .skip {
+        background: transparent;
+        color: #98a29d;
+      }
+      .skip span {
+        background: linear-gradient(#ff8a7f, #ff8a7f) no-repeat 0 58% / 100% 1.5px;
+      }
+      .skip small,
+      .reason {
+        color: #ff8a7f;
+      }
+      .draft {
+        border-color: #5cc9a8;
+      }
+      .draft small {
+        color: #5cc9a8;
       }
     </style>
   </head>
   <body>
-    <div class="copy">
+    <div class="top">
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 100 24"
@@ -203,10 +156,10 @@
             fill: #5cc9a8;
           }
         </style>
-        <path class="pine" d="M3 3h11l7 9-7 9H3z" transform="translate(-2.4 1.7) scale(.8)" />
         <path
-          fill="#121614"
-          d="M6.5 6.5h5.8l4.3 5.5-4.3 5.5H6.5z"
+          class="pine"
+          fill-rule="evenodd"
+          d="M3 3h11l7 9-7 9H3zM6.5 6.5v11h5.8l4.3-5.5-4.3-5.5z"
           transform="translate(-2.4 1.7) scale(.8)"
         />
         <path class="ink" d="M13.2 7.953h2.412V18.5H13.2v-5.1l1.65-2.1-1.65-2.1z" />
@@ -250,86 +203,63 @@
           />
         </g>
       </svg>
-
-      <h1>Fresh posts on your topic, researched and written for you.</h1>
-      <p class="sub">
-        Finds new stories, skips what you’ve already posted, and writes your Buffer posts.
-      </p>
-      <div class="foot">
-        <p class="award">
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#5cc9a8"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="9" r="6" />
-            <path d="M8.5 13.9 7 22l5-3 5 3-1.5-8.1" />
-          </svg>
-          Buffer Commit Award winner
-        </p>
-        <p><strong>First 10 runs free</strong>&nbsp;&nbsp;dispatchlet.com</p>
-      </div>
+      <span class="award">
+        <img src="../../public/buffer-commit-lockup.svg" alt="Buffer Commit" />
+        <svg
+          width="26"
+          height="26"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M7 3.5h10v5.5a5 5 0 0 1-10 0z" />
+          <path d="M7 5.5H5a1.5 1.5 0 0 0-1.5 1.5v.5A3 3 0 0 0 6.5 10.5H7.3" />
+          <path d="M17 5.5h2a1.5 1.5 0 0 1 1.5 1.5v.5a3 3 0 0 1-3 3h-.8" />
+          <path
+            d="M10.5 14v2.5c0 .8-.6 1.5-1.4 1.8L8 18.8v1.7h8v-1.7l-1.1-.5c-.8-.3-1.4-1-1.4-1.8V14"
+          />
+        </svg>
+        <span><strong>Commit Award winner</strong>One of 16 apps Buffer picked</span>
+      </span>
     </div>
-    <div class="panel">
-      <div class="card day">
-        <p class="receipt">Found 5 stories, skipped 2, wrote 6 posts.</p>
-        <ol>
-          <li><time>09:00</time><span>Wildlife makes a comeback</span></li>
-          <li>
-            <span class="skip">Skip</span><s>The urban garden story</s
-            ><span class="reason">Already posted</span>
-          </li>
-          <li><time>12:00</time><span>A repair café brings neighbours together</span></li>
-          <li>
-            <span class="skip">Skip</span><s>A company’s new product launch</s
-            ><span class="reason">Company PR</span>
-          </li>
-          <li><time>15:00</time><span>Community solar funds local projects</span></li>
-        </ol>
-      </div>
-      <div class="posts">
-        <div class="twin">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="#ecefec">
-            <path
-              d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"
-            />
-          </svg>
-          <span
-            >A decade of local conservation work is helping wildlife recover. A reminder that
-            long-term investment in restoring habitats can make a difference.</span
+    <h1>Fresh posts on your topic,<br />researched and written for you.</h1>
+    <div class="board">
+      <div class="col">
+        <h2>Found <span>5</span></h2>
+        <div class="card">A coastal gravel route opens<small>road.cc</small></div>
+        <div class="card struck">
+          <span>The bike lane plan is approved</span
+          ><small
+            >The Guardian · <em class="reason" style="font-style: normal">Already posted</em></small
           >
         </div>
-        <div class="card post">
-          <div class="head">
-            <span class="avatar">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-                <path d="M6.5 16.5a5.5 5.5 0 0 1 11 0z" fill="currentColor" />
-                <path
-                  d="M3.5 19.5h17M12 5v2.5M5.6 8.1l1.7 1.7M18.4 8.1l-1.7 1.7"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                />
-              </svg>
-            </span>
-            <span class="who"><strong>Good News Today</strong><span>@goodnewstoday</span></span>
-            <span class="count">116 of 280</span>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="#ecefec">
-              <path
-                d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"
-              />
-            </svg>
-          </div>
-          <p>
-            Wildlife is making a comeback after a decade of habitat restoration. Patient
-            conservation pays off. bbc.co.uk/news/…
-          </p>
+        <div class="card">The city adds 12 km of bike lanes<small>BBC</small></div>
+      </div>
+      <div class="col">
+        <h2>Skipped <span>2</span></h2>
+        <div class="card skip">
+          <span>The bike lane plan is approved</span><small>Already posted</small>
+        </div>
+        <div class="card skip">
+          <span>A chain store’s spring sale</span><small>Brand sale</small>
+        </div>
+      </div>
+      <div class="col">
+        <h2>Written <span>6 posts</span></h2>
+        <div class="card">
+          A new 40 km gravel route along the coast opens this weekend. Our pick for a Sunday ride.
+        </div>
+      </div>
+      <div class="col buffer">
+        <h2>In Buffer <span>Drafts</span></h2>
+        <div class="card draft">
+          A coastal gravel route opens<small>09:00 · waiting for approval</small>
+        </div>
+        <div class="card draft">
+          The city adds 12 km of bike lanes<small>12:00 · waiting for approval</small>
         </div>
       </div>
     </div>
