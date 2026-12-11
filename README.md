@@ -173,6 +173,18 @@ The discounts are Convex env `PADDLE_REFERRAL_DISCOUNT_MONTHLY` and
 `PADDLE_REFERRAL_DISCOUNT_YEARLY`; without both, nothing offers the program.
 `referrals:report` lists every invite.
 
+**Product updates.** A few emails a year, each with a one-click unsubscribe
+(`List-Unsubscribe-Post`) and a switch in settings under Notifications. Accounts
+made from 11 December 2026 get them unless they turn them off; older accounts
+only if they turn them on. Send one with a dry run first, which lists how many
+would get it:
+
+```sh
+npx convex run --prod productUpdates:send '{"key":"2027-01-news","subject":"…","paragraphs":["…"]}'
+```
+
+Add `"dryRun": false` to send. The key makes a retry skip anyone already sent it.
+
 ## Stack
 
 TanStack Start on Cloudflare Workers. Convex for data, scheduling and the agent
