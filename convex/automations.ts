@@ -33,6 +33,7 @@ import {
   setupValidator,
 } from './schema'
 import { draftName } from './lib/draftName'
+import { take } from './api/rate'
 import {
   cardDesignValidator,
   DEFAULT_CARD_DESIGN,
@@ -622,6 +623,30 @@ export const setCardDesign = mutation({
     if (old && old !== clean.logo) await ctx.storage.delete(old)
     await ctx.db.patch(id, { cardDesign: clean, updatedAt: Date.now() })
     return null
+  },
+})
+
+/** What a theme suggestion is made from, and whether today's allowance has room for it. */
+export const themeSuggestionContext = internalMutation({
+  args: { userId: v.id('users'), id: v.id('automations') },
+  handler: async (ctx, { userId, id }) => {
+    const automation = await automationOf(ctx, userId, id)
+    const version = await latestVersion(ctx, id)
+    if (!version) throw new ConvexError('The playbook is not ready yet.')
+    const { ok } = await take(ctx, `card-themes:${userId}`, 24 * 60 * 60_000, 10)
+    if (!ok) throw new ConvexError('That is 10 suggestions today. Try again tomorrow.')
+    const user = await ctx.db.get(userId)
+    const playbook = version.playbook as Playbook
+    return {
+      user: user!,
+      usesOwnKey: Boolean(user?.anthropicKeyEnc),
+      brief: [
+        `Account: ${playbook.name}`,
+        `About: ${playbook.about}`,
+        `Posts about: ${playbook.include.join(' ')}`,
+        `Research: ${automation.setup.research}`,
+      ].join('\n'),
+    }
   },
 })
 

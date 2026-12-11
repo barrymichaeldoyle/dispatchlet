@@ -312,6 +312,9 @@ export function CardDesigner({ a }: { a: Automation }) {
   const save = useMutation(api.automations.setCardDesign)
   const uploadUrl = useMutation(api.automations.cardLogoUploadUrl)
   const preview = useAction(api.buffer.designPreview)
+  const suggestThemes = useAction(api.cardThemes.suggest)
+  const [suggesting, setSuggesting] = useState(false)
+  const [suggested, setSuggested] = useState<string | null>(null)
   const [design, setDesign] = useState<CardDesign>(a.cardDesign)
   const [logoSrc, setLogoSrc] = useState<string | null>(a.cardLogoUrl)
   const [saved, setSaved] = useState(JSON.stringify(a.cardDesign))
@@ -469,6 +472,40 @@ export function CardDesigner({ a }: { a: Automation }) {
               Colours that change with the story, such as one per team. Keywords pick a theme
               outright; otherwise the writer picks the one whose description fits, or the default.
             </p>
+            <div className="app-form-row">
+              <button
+                type="button"
+                className="app-gate-secondary"
+                disabled={suggesting}
+                onClick={() => {
+                  setSuggesting(true)
+                  setSuggested(null)
+                  suggestThemes({ id: a._id })
+                    .then((themes) => {
+                      setDesign({ ...design, themes })
+                      setPreviewTheme(Math.min(1, themes.length - 1))
+                      setSuggested(
+                        `${themes.length} themes suggested from the playbook. Check the colours and keywords, then save, or discard them.`,
+                      )
+                    })
+                    .catch((reason: unknown) =>
+                      setSuggested(errorText(reason, 'No suggestions came back. Try again.')),
+                    )
+                    .finally(() => setSuggesting(false))
+                }}
+              >
+                <BusyLabel
+                  busy={suggesting}
+                  idle="Suggest themes from the playbook"
+                  working="Suggesting themes"
+                />
+              </button>
+            </div>
+            {suggested ? (
+              <p className="app-muted" role="status">
+                {suggested}
+              </p>
+            ) : null}
             {design.themes.map((t, i) => (
               <ThemeEditor
                 key={i}

@@ -114,3 +114,47 @@ describe('who gets cards on real posts', () => {
     vi.unstubAllEnvs()
   })
 })
+
+describe('suggested themes', () => {
+  it('fixes unreadable text, bad colours and keywords two themes share', async () => {
+    const { cleanSuggestion } = await import('./ai/themes')
+    const themes = cleanSuggestion([
+      {
+        name: 'Default',
+        when: 'Any',
+        keywords: ['x'],
+        background: '#ffffff',
+        text: '#fefefe',
+        accent: 'red',
+      },
+      {
+        name: 'McLaren',
+        when: 'M',
+        keywords: ['McLaren', 'Hamilton'],
+        background: '#ff8000',
+        text: '#111111',
+        accent: '#000000',
+      },
+      {
+        name: 'Mercedes',
+        when: 'M',
+        keywords: ['Mercedes', 'hamilton'],
+        background: '#00a19b',
+        text: '#000000',
+        accent: '#000000',
+      },
+      {
+        name: 'mclaren',
+        when: 'dup',
+        keywords: [],
+        background: '#000000',
+        text: '#ffffff',
+        accent: '#ffffff',
+      },
+    ])
+    expect(themes.map((t) => t.name)).toEqual(['Default', 'McLaren', 'Mercedes'])
+    expect(themes[0]).toMatchObject({ keywords: [], text: '#111111', accent: '#111111' })
+    expect(themes[1]!.keywords).toEqual(['McLaren'])
+    expect(themes[2]!.keywords).toEqual(['Mercedes'])
+  })
+})
