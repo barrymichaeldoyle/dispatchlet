@@ -17,6 +17,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppNewRouteImport } from './routes/app.new'
+import { Route as AppOwnerRouteImport } from './routes/app.owner'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as BlogCostPerRunRouteImport } from './routes/blog_.cost-per-run'
 import { Route as DocsApiRouteImport } from './routes/docs_.api'
@@ -68,6 +69,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppNewRoute = AppNewRouteImport.update({
   id: '/new',
   path: '/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppOwnerRoute = AppOwnerRouteImport.update({
+  id: '/owner',
+  path: '/owner',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -139,6 +145,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/app/new': typeof AppNewRoute
+  '/app/owner': typeof AppOwnerRoute
   '/app/settings': typeof AppSettingsRoute
   '/blog/cost-per-run': typeof BlogCostPerRunRoute
   '/docs/api': typeof DocsApiRoute
@@ -160,6 +167,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/app/new': typeof AppNewRoute
+  '/app/owner': typeof AppOwnerRoute
   '/app/settings': typeof AppSettingsRoute
   '/blog/cost-per-run': typeof BlogCostPerRunRoute
   '/docs/api': typeof DocsApiRoute
@@ -183,6 +191,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/app/new': typeof AppNewRoute
+  '/app/owner': typeof AppOwnerRoute
   '/app/settings': typeof AppSettingsRoute
   '/blog_/cost-per-run': typeof BlogCostPerRunRoute
   '/docs_/api': typeof DocsApiRoute
@@ -207,6 +216,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/app/new'
+    | '/app/owner'
     | '/app/settings'
     | '/blog/cost-per-run'
     | '/docs/api'
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/app/new'
+    | '/app/owner'
     | '/app/settings'
     | '/blog/cost-per-run'
     | '/docs/api'
@@ -250,6 +261,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/app/new'
+    | '/app/owner'
     | '/app/settings'
     | '/blog_/cost-per-run'
     | '/docs_/api'
@@ -341,6 +353,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/owner': {
+      id: '/app/owner'
+      path: '/owner'
+      fullPath: '/app/owner'
+      preLoaderRoute: typeof AppOwnerRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/settings': {
       id: '/app/settings'
       path: '/settings'
@@ -430,6 +449,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppNewRoute: typeof AppNewRoute
+  AppOwnerRoute: typeof AppOwnerRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAIdRoute: typeof AppAIdRoute
@@ -438,6 +458,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppNewRoute: AppNewRoute,
+  AppOwnerRoute: AppOwnerRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
   AppAIdRoute: AppAIdRoute,

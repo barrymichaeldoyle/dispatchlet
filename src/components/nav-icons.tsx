@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 
-type NavIconKind = 'home' | 'new' | 'settings' | 'feedback'
+type NavIconKind = 'home' | 'new' | 'settings' | 'feedback' | 'owner'
 
 /** Line icons for the app's side navigation, drawn in the current text colour. */
 export function NavIcon({ kind }: { kind: NavIconKind }) {
@@ -31,6 +31,12 @@ export function NavIcon({ kind }: { kind: NavIconKind }) {
           <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
           <circle cx="15" cy="7" r="2" />
           <circle cx="9" cy="17" r="2" />
+        </>
+      ) : null}
+      {kind === 'owner' ? (
+        <>
+          <path d="M4 20h16" />
+          <path d="M7 16v-5M12 16V7M17 16v-8" />
         </>
       ) : null}
       {kind === 'feedback' ? (

@@ -1008,7 +1008,6 @@ export function AppSettings() {
   const sectionData = [
     useQuery(api.buffer.myConnection),
     useQuery(api.users.usage),
-    useQuery(api.users.ownerTotals),
     useQuery(api.push.config),
     useQuery(api.tokens.list),
     useQuery(api.webhooks.list),
@@ -1084,7 +1083,6 @@ export function AppSettings() {
               </Anchor>
               <Anchor id="usage">
                 <Usage />
-                <OwnerTotals />
               </Anchor>
               <Anchor id="notifications">
                 <EmailPrefs />
@@ -1113,12 +1111,6 @@ export function AppSettings() {
       </div>
     </>
   )
-}
-
-const WINDOW_NAMES: Record<string, string> = {
-  '15min': '15 minutes',
-  '1day': 'day',
-  '30days': '30 days',
 }
 
 /** The connected Buffer account: channels, sync, disconnect, and the API calls left. */
@@ -1281,133 +1273,6 @@ function Usage() {
           Anthropic.
         </p>
       ) : null}
-    </section>
-  )
-}
-
-/** Only the owner sees this: this month across every account. */
-/** How the API, assistants, webhooks and hooks are being used, across every account. */
-function OutsideUse({
-  o,
-}: {
-  o: {
-    tokens: number
-    assistants: number
-    tokensUsedThisMonth: number
-    runsFromApi: number
-    runsFromMcp: number
-    runsFromHooks: number
-    webhooks: number
-    deliveries: number
-    deliveriesOk: number
-    hooks: number
-  }
-}) {
-  const rows: [string, string][] = [
-    ['API tokens', `${o.tokens}`],
-    ['Assistants connected', `${o.assistants}`],
-    ['Tokens used this month', `${o.tokensUsedThisMonth}`],
-    ['Runs started from the API', `${o.runsFromApi}`],
-    ['Runs started by an assistant', `${o.runsFromMcp}`],
-    ['Runs started by a hook', `${o.runsFromHooks}`],
-    ['Webhooks on', `${o.webhooks}`],
-    ['Deliveries this month', o.deliveries ? `${o.deliveriesOk} of ${o.deliveries} arrived` : '0'],
-    ['Inbound hooks', `${o.hooks}`],
-  ]
-  return (
-    <>
-      <h3 className="app-subhead">From outside the app</h3>
-      <table className="app-table app-usage">
-        <tbody>
-          {rows.map(([label, value]) => (
-            <tr key={label}>
-              <th>{label}</th>
-              <td className="tabular">{value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
-  )
-}
-
-/**
- * Buffer's call budget for the app, which every account shares (Buffer limits per app client).
- * An operations figure for the owner, so it lives in the owner-only card.
- */
-function BufferBudget() {
-  const connection = useQuery(api.buffer.myConnection)
-  const budget = connection?.budget
-  if (!budget?.length) return null
-  return (
-    <>
-      <h3 className="app-subhead">Buffer API calls left</h3>
-      <table className="app-table app-usage app-budget-table">
-        <tbody>
-          {budget.map((w) => (
-            <tr key={w.name}>
-              <th>Per {WINDOW_NAMES[w.name] ?? w.name}</th>
-              <td className="tabular">
-                {Math.max(w.remaining, 0).toLocaleString('en-US')} of{' '}
-                {w.limit.toLocaleString('en-US')}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
-  )
-}
-
-function OwnerTotals() {
-  const t = useQuery(api.users.ownerTotals)
-  if (!t) return null
-  return (
-    <section className="app-section" aria-labelledby="owner-title">
-      <h2 id="owner-title">Every account, this month</h2>
-      <table className="app-table app-usage">
-        <tbody>
-          <tr>
-            <th>Accounts</th>
-            <td className="tabular">
-              {t.accounts}
-              {t.withKey ? ` (${t.withKey} with their own key)` : ''}
-            </td>
-          </tr>
-          <tr>
-            <th>Automations</th>
-            <td className="tabular">
-              {t.automations}
-              {t.active ? ` (${t.active} enabled)` : ''}
-            </td>
-          </tr>
-          <tr>
-            <th>Runs</th>
-            <td className="tabular">
-              {t.runs}
-              {t.failed ? ` (${t.failed} failed)` : ''}
-            </td>
-          </tr>
-          <tr>
-            <th>AI cost</th>
-            <td className="tabular">${t.costUsd.toFixed(2)}</td>
-          </tr>
-          <tr>
-            <th>Cost per finished run</th>
-            <td className="tabular">${t.costPerRunUsd.toFixed(3)}</td>
-          </tr>
-          <tr>
-            <th>Posts in Buffer</th>
-            <td className="tabular">
-              {t.posts}
-              {t.sent ? ` (${t.sent} sent)` : ''}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <OutsideUse o={t.outside} />
-      <BufferBudget />
-      <p className="app-muted">Only you see this. It is what pricing will be worked out from.</p>
     </section>
   )
 }

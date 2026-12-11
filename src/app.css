@@ -3732,10 +3732,13 @@
   color: var(--color-danger);
 }
 
-/* Posted is done, so it is the quiet one: the same badge in neutral grey, not bare text. */
+/*
+ * Posted is done, so it is the quiet one: the same badge in neutral grey, not bare text. The text
+ * is muted drawn a little toward ink, so it keeps 4.5:1 on the grey in both themes.
+ */
 .app-recent-post[data-status='sent'] .app-recent-state {
   background: color-mix(in srgb, var(--color-muted) 14%, transparent);
-  color: var(--color-muted);
+  color: color-mix(in srgb, var(--color-muted) 70%, var(--color-ink));
 }
 
 .app-gate .app-recent-post .app-recent-text {
@@ -4453,7 +4456,7 @@ a.app-week-count:hover {
   padding: 1px 8px;
   border-radius: var(--radius-small);
   background: color-mix(in srgb, var(--color-muted) 14%, transparent);
-  color: var(--color-muted);
+  color: color-mix(in srgb, var(--color-muted) 70%, var(--color-ink));
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -5461,5 +5464,128 @@ input.app-select {
 @media (pointer: coarse) {
   .app-gate .settings-dev .app-choices-compact label {
     min-height: 40px;
+  }
+}
+
+/*
+ * The owner page: a working inbox. Each piece of feedback is a ruled row (status, kind, who and
+ * when; the message; your answer), with the answer form folded under it until it is wanted.
+ */
+.app-gate .owner-lede {
+  margin: 4px 0 24px;
+  font-size: 14px;
+}
+
+.app-gate .owner-filter {
+  margin-bottom: 8px;
+}
+
+.owner-count {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.owner-feedback {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.owner-item {
+  padding: 16px 0;
+  border-top: 1px solid var(--color-rule);
+}
+
+.owner-item:first-child {
+  border-top: 0;
+}
+
+.app-gate .owner-item p {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.app-gate .owner-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 13px;
+}
+
+.owner-status {
+  padding: 1px 8px;
+  border-radius: var(--radius-small);
+  background: color-mix(in srgb, var(--color-muted) 14%, transparent);
+  color: color-mix(in srgb, var(--color-muted) 70%, var(--color-ink));
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.owner-item[data-status='new'] .owner-status {
+  background: var(--color-tint);
+  color: var(--color-pine);
+}
+
+.app-gate .owner-item-message {
+  max-width: 72ch;
+  font-size: 15px;
+  white-space: pre-wrap;
+}
+
+.app-gate .owner-item-reply,
+.app-gate .owner-item-note {
+  max-width: 72ch;
+  padding: 8px 10px;
+  border-radius: var(--radius-small);
+  background: var(--color-tint);
+  white-space: pre-wrap;
+}
+
+.app-gate .owner-item-note {
+  background: color-mix(in srgb, var(--color-muted) 10%, transparent);
+  color: var(--color-muted);
+}
+
+.owner-answer summary {
+  width: fit-content;
+  color: var(--color-pine);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.owner-answer .app-form {
+  max-width: 560px;
+  margin: 12px 0 0;
+}
+
+.owner-answer-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.owner-answer .app-gate-actions {
+  justify-content: flex-start;
+}
+
+.app-gate .owner-invites td,
+.app-gate .owner-invites th {
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  /* The filters scroll sideways in one row rather than wrap. */
+  .app-gate .owner-filter {
+    flex-wrap: nowrap;
+    gap: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .app-gate .owner-filter button {
+    flex: none;
+  }
+  .owner-answer-row {
+    grid-template-columns: 1fr;
   }
 }

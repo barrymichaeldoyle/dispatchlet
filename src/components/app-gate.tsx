@@ -96,6 +96,7 @@ function Gate() {
       name={viewer.name}
       email={viewer.email}
       image={viewer.image}
+      owner={viewer.owner}
     />
   )
 }
@@ -236,11 +237,13 @@ function AppShell({
   name,
   email,
   image,
+  owner,
 }: {
   timezone: string | null
   name: string | null
   email: string | null
   image: string | null
+  owner: boolean
 }) {
   const setTimezone = useMutation(api.users.setTimezone)
   const automations = useQuery(api.automations.list)
@@ -349,6 +352,12 @@ function AppShell({
               <NavIcon kind="settings" />
               Settings
             </Link>
+            {owner ? (
+              <Link to="/app/owner">
+                <NavIcon kind="owner" />
+                Owner
+              </Link>
+            ) : null}
           </nav>
           <InviteCard />
           {automations && automations.length ? (

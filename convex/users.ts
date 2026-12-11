@@ -21,6 +21,7 @@ import { httpsUrl } from './lib/buffer'
 import { decryptSecret, encryptSecret } from './lib/crypto'
 import { allowanceFor } from './lib/limits'
 import { isE2eUser } from './e2e'
+import { isOwner } from './owner'
 
 /** Who is signed in, and whether they may use the app yet (see lib/allowlist). */
 export const viewer = query({
@@ -43,6 +44,8 @@ export const viewer = query({
       runsAllowed: v.number(),
       dryRunsLeft: v.union(v.number(), v.null()),
       keyInvalid: v.boolean(),
+      /** The person running Dispatchlet: the side bar shows them the owner page. */
+      owner: v.boolean(),
     }),
   ),
   handler: async (ctx) => {
@@ -65,6 +68,7 @@ export const viewer = query({
       allowed: isAllowlisted(bufferId, email) || isE2eUser(email),
       ...allowanceFor(user),
       keyInvalid: Boolean(user.anthropicKeyInvalidAt),
+      owner: isOwner(email),
     }
   },
 })
@@ -484,16 +488,6 @@ export const usage = query({
     }
   },
 })
-
-/** Whether this is the owner's account: the address in OWNER_EMAIL, or the alert address. */
-function isOwner(email: string | undefined): boolean {
-  const owner = (
-    process.env.OWNER_EMAIL ??
-    process.env.ALERT_EMAIL ??
-    'barry@dispatchlet.com'
-  ).toLowerCase()
-  return Boolean(email) && email!.toLowerCase() === owner
-}
 
 /** Totals across every account, for the owner only: the numbers pricing will come from. */
 export const ownerTotals = query({

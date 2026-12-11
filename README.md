@@ -145,9 +145,16 @@ Everything the app does is open to other tools:
 
 ## Feedback and invites
 
+**The owner page.** `/app/owner`, linked in the side bar only for the account
+whose email is Convex env `OWNER_EMAIL` (or `ALERT_EMAIL`): the feedback inbox
+with answers, statuses, thanks runs and private notes; every invite and how it
+went; and the totals across every account (runs, AI cost, outside use, Buffer's
+API budget). Settings holds nothing owner-only, so it shows the owner what
+everyone else sees.
+
 **Feedback.** The side bar's "Shape Dispatchlet" card opens the feedback form,
 which also lists what the person sent before and the answers to it. The owner
-answers from the command line:
+answers on the owner page, or from the command line:
 
 ```sh
 npx convex run --prod feedback:answer '{"id":"…","status":"done","reply":"Shipped today.","giftRuns":20}'

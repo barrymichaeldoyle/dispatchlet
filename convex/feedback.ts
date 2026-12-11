@@ -18,7 +18,7 @@ export const FEEDBACK_LIMITS = {
 } as const
 
 const category = v.union(v.literal('bug'), v.literal('idea'), v.literal('general'))
-const status = v.union(
+export const feedbackStatus = v.union(
   v.literal('new'),
   v.literal('reviewing'),
   v.literal('planned'),
@@ -212,7 +212,7 @@ export const dismissAsk = mutation({
  * `npx convex run feedback:triage '{"status":"new"}'` or the Convex dashboard.
  */
 export const triage = internalQuery({
-  args: { status: v.optional(status), limit: v.optional(v.number()) },
+  args: { status: v.optional(feedbackStatus), limit: v.optional(v.number()) },
   handler: async (ctx, { status: wanted, limit }) => {
     const take = Math.min(Math.max(1, Math.floor(limit ?? 50)), 200)
     const rows = wanted
@@ -232,7 +232,7 @@ export const triage = internalQuery({
 })
 
 export const setStatus = internalMutation({
-  args: { id: v.id('feedback'), status, note: v.optional(v.string()) },
+  args: { id: v.id('feedback'), status: feedbackStatus, note: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, { id, status: next, note }) => {
     const row = await ctx.db.get(id)
@@ -256,42 +256,54 @@ export const FEEDBACK_GIFT_MAX_RUNS = 200
 export const answer = internalMutation({
   args: {
     id: v.id('feedback'),
-    status,
+    status: feedbackStatus,
     reply: v.optional(v.string()),
     giftRuns: v.optional(v.number()),
     /** Set false to answer quietly, without an email. */
     email: v.optional(v.boolean()),
   },
   returns: v.object({ bonusRuns: v.number(), emailed: v.boolean() }),
-  handler: async (ctx, args) => {
-    const row = await ctx.db.get(args.id)
-    if (!row) throw new ConvexError('Feedback not found')
-    const reply = args.reply?.trim().slice(0, 2_000) || row.reply
-    const wanted = Math.floor(args.giftRuns ?? row.giftRuns ?? 0)
-    if (wanted < 0 || wanted > FEEDBACK_GIFT_MAX_RUNS)
-      throw new ConvexError(`Give 0–${FEEDBACK_GIFT_MAX_RUNS} runs.`)
-    const added = Math.max(0, wanted - (row.giftRuns ?? 0))
-    const user = await ctx.db.get(row.userId)
-    if (!user) throw new ConvexError('That person no longer has an account')
-    const bonusRuns = (user.bonusRuns ?? 0) + added
-    if (added) await ctx.db.patch(user._id, { bonusRuns })
-    const now = Date.now()
-    await ctx.db.patch(row._id, {
-      status: args.status,
-      reply,
-      giftRuns: wanted || undefined,
-      answeredAt: now,
-      updatedAt: now,
-    })
-    const emailed = args.email !== false && Boolean(user.email)
-    if (emailed)
-      await ctx.scheduler.runAfter(0, internal.email.sendFeedbackAnswer, {
-        feedbackId: row._id,
-        addedRuns: added,
-      })
-    return { bonusRuns, emailed }
-  },
+  handler: (ctx, args) => answerFeedback(ctx, args),
 })
+
+/** The answer itself, shared by the command line and the owner page. */
+export async function answerFeedback(
+  ctx: MutationCtx,
+  args: {
+    id: Id<'feedback'>
+    status: Doc<'feedback'>['status']
+    reply?: string
+    giftRuns?: number
+    email?: boolean
+  },
+): Promise<{ bonusRuns: number; emailed: boolean }> {
+  const row = await ctx.db.get(args.id)
+  if (!row) throw new ConvexError('Feedback not found')
+  const reply = args.reply?.trim().slice(0, 2_000) || row.reply
+  const wanted = Math.floor(args.giftRuns ?? row.giftRuns ?? 0)
+  if (wanted < 0 || wanted > FEEDBACK_GIFT_MAX_RUNS)
+    throw new ConvexError(`Give 0–${FEEDBACK_GIFT_MAX_RUNS} runs.`)
+  const added = Math.max(0, wanted - (row.giftRuns ?? 0))
+  const user = await ctx.db.get(row.userId)
+  if (!user) throw new ConvexError('That person no longer has an account')
+  const bonusRuns = (user.bonusRuns ?? 0) + added
+  if (added) await ctx.db.patch(user._id, { bonusRuns })
+  const now = Date.now()
+  await ctx.db.patch(row._id, {
+    status: args.status,
+    reply,
+    giftRuns: wanted || undefined,
+    answeredAt: now,
+    updatedAt: now,
+  })
+  const emailed = args.email !== false && Boolean(user.email)
+  if (emailed)
+    await ctx.scheduler.runAfter(0, internal.email.sendFeedbackAnswer, {
+      feedbackId: row._id,
+      addedRuns: added,
+    })
+  return { bonusRuns, emailed }
+}
 
 /** What the answer email needs. */
 export const forAnswerEmail = internalQuery({
