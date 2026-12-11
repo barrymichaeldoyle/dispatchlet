@@ -149,10 +149,15 @@ export default defineSchema({
     feedbackSeenAt: v.optional(v.number()),
     /** Set when the person answers or dismisses the one-time "how did it go" ask on home. */
     feedbackAskedAt: v.optional(v.number()),
+    /** The code in the person's invite link (dispatchlet.com/?ref=…), made on first look. */
+    referralCode: v.optional(v.string()),
+    /** Headline cards on real posts until then, from free months earned by inviting friends. */
+    cardsUntil: v.optional(v.number()),
   })
     .index('email', ['email'])
     .index('phone', ['phone'])
-    .index('by_paddleCustomerId', ['paddleCustomerId']),
+    .index('by_paddleCustomerId', ['paddleCustomerId'])
+    .index('by_referralCode', ['referralCode']),
   /**
    * One Buffer grant per user, from sign-in. Tokens are AES-GCM encrypted (lib/crypto). Buffer's
    * refresh tokens are single-use, so `refreshingAt` is a lock: only one refresh may run at once.
@@ -338,6 +343,38 @@ export default defineSchema({
     reservedUsd: v.number(),
     chargedUsd: v.number(),
   }).index('by_day', ['day']),
+  /**
+   * "Give a month, get a month": one row per friend who joined through someone's invite link.
+   * The friend's first month is free (a Paddle discount at checkout); the referrer earns a month
+   * once the friend has paid for one: a renewal on a monthly plan, or a yearly plan still on a
+   * month in. A yearly friend earns two.
+   */
+  referrals: defineTable({
+    referrerId: v.id('users'),
+    friendId: v.id('users'),
+    status: v.union(
+      /** Joined through the link; no plan yet. */
+      v.literal('joined'),
+      /** On the plan, in the free month; checked again a month on. */
+      v.literal('subscribed'),
+      /** Paid for a month: the referrer's months are given (or queued for the owner). */
+      v.literal('earned'),
+      /** The plan ended before it was paid for, or the monthly cap was reached. */
+      v.literal('lapsed'),
+    ),
+    interval: v.optional(v.union(v.literal('month'), v.literal('year'))),
+    subscribedAt: v.optional(v.number()),
+    /** Times the paid month was checked for and not found yet (a late renewal). */
+    checks: v.optional(v.number()),
+    months: v.optional(v.number()),
+    earnedAt: v.optional(v.number()),
+    /** How the months were given: the paid subscription moved on, or the plan's runs and cards. */
+    reward: v.optional(v.union(v.literal('subscription'), v.literal('runs'), v.literal('owner'))),
+    note: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index('by_friend', ['friendId'])
+    .index('by_referrer', ['referrerId', 'createdAt']),
   /**
    * Product feedback, sent only when the person submits it. Context is a consented reference
    * (and a label snapshot for triage), never a copy of conversations, secrets or post text.

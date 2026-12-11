@@ -18,6 +18,8 @@ export type FunnelEvent =
   | 'free_runs_used_up'
   | 'subscribed'
   | 'plan_ended'
+  | 'referral_joined'
+  | 'referral_earned'
 
 type Properties = Record<string, string | number | boolean | null | undefined>
 

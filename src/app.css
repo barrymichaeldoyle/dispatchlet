@@ -2778,6 +2778,62 @@
   color: var(--color-muted);
 }
 
+/* "Invite friends" in the side bar: a nav row with a pill saying what it gives. */
+.app-side-nav .app-side-invite .app-nav-icon {
+  color: var(--color-pine);
+}
+
+.app-side-invite-pill {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-tint);
+  color: var(--color-pine);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Settings: the invite link and what came of it. */
+.app-plan-offer {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--color-tint);
+  color: var(--color-pine);
+  font-weight: 500;
+}
+
+.app-invite-link {
+  display: flex;
+  gap: 8px;
+  max-width: 560px;
+}
+
+.app-invite-link input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+.app-invite-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 16px 0 0;
+}
+
+.app-invite-stats dt {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.app-invite-stats dd {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
 /* Asked once on home after the first post. */
 .app-feedback-ask {
   display: flex;

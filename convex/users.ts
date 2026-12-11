@@ -14,6 +14,7 @@ import {
 import { scheduleNext } from './automations'
 import { deleteAutomationConversation } from './automationChat'
 import { deleteFeedbackFor } from './feedback'
+import { deleteReferralsFor } from './referrals'
 import { isAllowlisted, isSignupOpen } from './lib/allowlist'
 import { httpsUrl } from './lib/buffer'
 import { decryptSecret, encryptSecret } from './lib/crypto'
@@ -252,6 +253,7 @@ export const deleteUserData = internalMutation({
       .withIndex('by_user', (q) => q.eq('userId', userId))
       .collect()
     await deleteFeedbackFor(ctx, userId)
+    await deleteReferralsFor(ctx, userId)
     for (const a of automations) {
       if (a.scheduledFnId) await ctx.scheduler.cancel(a.scheduledFnId)
       await deleteAutomationConversation(ctx, a._id)

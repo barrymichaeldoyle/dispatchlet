@@ -5,6 +5,7 @@ import type { Doc } from './_generated/dataModel'
 import { action, internalAction, internalMutation, internalQuery, query } from './_generated/server'
 import { allowanceFor, hasLivePlan, planRunsPerMonth } from './lib/limits'
 import { funnelEvent } from './funnel'
+import { friendDiscount, onPlanStarted } from './referrals'
 
 /**
  * The paid plan, sold through Paddle (merchant of record, so it handles tax and receipts).
@@ -37,7 +38,7 @@ export function intervalOf(priceId: string | undefined): Interval | null {
   return null
 }
 
-async function paddle<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function paddle<T>(method: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch(`${API}${path}`, {
     method,
     headers: {
@@ -183,8 +184,13 @@ export const startCheckout = action({
         throw new ConvexError(
           'You already have a plan, or one waiting on a payment. Manage it in settings.',
         )
+      // A friend invited by someone gets their first month free.
+      const discountId = (await ctx.runQuery(internal.referrals.offerFor, { userId }))
+        ? friendDiscount(interval)
+        : null
       const transaction: { id: string } = await paddle<{ id: string }>('POST', '/transactions', {
         items: [{ price_id: prices()[interval], quantity: 1 }],
+        ...(discountId ? { discount_id: discountId } : {}),
         ...(customerId ? { customer_id: customerId } : {}),
         custom_data: { app: 'dispatchlet', userId },
         // The Paddle account's default checkout page is GrandPrixPicks'; Paddle's links for this
@@ -345,7 +351,10 @@ export const applySubscription = internalMutation({
       },
     })
     const after = await ctx.db.get(user._id)
-    if (!wasLive && after && hasLivePlan(after)) await funnelEvent(ctx, 'subscribed', { interval })
+    if (!wasLive && after && hasLivePlan(after)) {
+      await funnelEvent(ctx, 'subscribed', { interval })
+      await onPlanStarted(ctx, user._id, interval)
+    }
     if (wasLive && after && !hasLivePlan(after)) await funnelEvent(ctx, 'plan_ended', { interval })
     return `applied: ${s.status}`
   },

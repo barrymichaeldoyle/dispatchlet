@@ -394,6 +394,90 @@ export const sendFeedbackAnswer = internalAction({
   },
 })
 
+/** To a referrer when a friend they invited starts their free month. */
+export function referralStartedMessage(
+  to: string,
+  friendName: string | null,
+  months: number,
+): Message {
+  const who = friendName ?? 'A friend you invited'
+  const url = `${APP}/settings#invite`
+  const earn = months === 2 ? 'two free months' : 'a free month'
+  const body = `${who} just started their free month of Dispatchlet through your invite. When they pay for their first month, you get ${earn}.`
+  return {
+    from: FROM,
+    to,
+    subject: `${who} joined Dispatchlet through your invite`,
+    text: `${body}\n\nYour invites: ${url}\n\nBarry\n`,
+    html: html(
+      [escapeHtml(body), `<a href="${url}" style="${LINK}">See your invites</a>`, 'Barry'],
+      `You got this because you invited someone to Dispatchlet. Read the ${PRIVACY}.`,
+    ),
+    headers: {},
+  }
+}
+
+/** To a referrer when their months are given. */
+export function referralEarnedMessage(
+  to: string,
+  months: number,
+  how: 'subscription' | 'runs' | 'owner',
+): Message {
+  const span = months === 1 ? 'a free month' : `${months} free months`
+  const detail =
+    how === 'runs'
+      ? `I’ve added ${planRunsPerMonth() * months} runs to your account, and headline cards are on for ${months === 1 ? 'the next month' : `the next ${months} months`}. The runs don’t expire.`
+      : how === 'subscription'
+        ? `Your next renewal has moved on by ${months === 1 ? 'a month' : `${months} months`}, so you won’t be charged for it.`
+        : `I’ll move your next renewal on by ${months === 1 ? 'a month' : `${months} months`} in the next day or so, so you won’t be charged for it.`
+  const url = `${APP}/settings#invite`
+  const body = `A friend you invited has paid for their first month, so you’ve earned ${span}. Thank you for spreading the word.`
+  return {
+    from: FROM,
+    to,
+    subject: `You earned ${span} of Dispatchlet`,
+    text: `${body}\n\n${detail}\n\nYour invites: ${url}\n\nBarry\n`,
+    html: html(
+      [
+        escapeHtml(body),
+        escapeHtml(detail),
+        `<a href="${url}" style="${LINK}">See your invites</a>`,
+        'Barry',
+      ],
+      `You got this because you invited someone to Dispatchlet. Read the ${PRIVACY}.`,
+    ),
+    headers: {},
+  }
+}
+
+export const sendReferralStarted = internalAction({
+  args: {
+    referrerId: v.id('users'),
+    friendName: v.union(v.string(), v.null()),
+    months: v.number(),
+  },
+  returns: v.null(),
+  handler: async (ctx, { referrerId, friendName, months }) => {
+    const email = await ctx.runQuery(internal.users.emailFor, { userId: referrerId })
+    if (!email) return null
+    await resend('/emails', referralStartedMessage(email, friendName, months))
+    return null
+  },
+})
+
+export const sendReferralEarned = internalAction({
+  args: {
+    to: v.string(),
+    months: v.number(),
+    how: v.union(v.literal('subscription'), v.literal('runs'), v.literal('owner')),
+  },
+  returns: v.null(),
+  handler: async (_ctx, { to, months, how }) => {
+    await resend('/emails', referralEarnedMessage(to, months, how))
+    return null
+  },
+})
+
 /** To the owner, for things that need a person: the spend cap, mostly. */
 export const sendOwnerNote = internalAction({
   args: { subject: v.string(), body: v.string() },

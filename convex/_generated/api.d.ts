@@ -68,6 +68,7 @@ import type * as lib_templates from "../lib/templates.js";
 import type * as playbooks from "../playbooks.js";
 import type * as push from "../push.js";
 import type * as pushSend from "../pushSend.js";
+import type * as referrals from "../referrals.js";
 import type * as runs from "../runs.js";
 import type * as status from "../status.js";
 import type * as tokens from "../tokens.js";
@@ -142,6 +143,7 @@ declare const fullApi: ApiFromModules<{
   playbooks: typeof playbooks;
   push: typeof push;
   pushSend: typeof pushSend;
+  referrals: typeof referrals;
   runs: typeof runs;
   status: typeof status;
   tokens: typeof tokens;

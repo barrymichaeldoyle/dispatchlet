@@ -27,6 +27,7 @@ export function Plan() {
   const id = useId()
   const config = useQuery(api.billing.config)
   const plan = useQuery(api.billing.myPlan)
+  const offer = useQuery(api.referrals.friendOffer)
   const startCheckout = useAction(api.billing.startCheckout)
   const portalUrl = useAction(api.billing.portalUrl)
   const [busy, setBusy] = useState<'month' | 'year' | 'portal' | null>(null)
@@ -108,6 +109,12 @@ export function Plan() {
         </p>
       ) : config.enabled ? (
         <>
+          {offer ? (
+            <p className="app-plan-offer" role="note">
+              {offer.referrerName ? `${offer.referrerName} invited you, so your` : 'Your'} first
+              month is free: nothing to pay today on the monthly plan, or $12 off a year.
+            </p>
+          ) : null}
           <p>
             {config.runsPerMonth} runs a month on Dispatchlet’s key: enough for two automations
             running every day. $12 a month, or $120 a year (two months free). Cancel any time.
@@ -119,7 +126,11 @@ export function Plan() {
               disabled={busy !== null}
               onClick={() => subscribe('month')}
             >
-              <BusyLabel busy={busy === 'month'} idle="$12 a month" working="Opening" />
+              <BusyLabel
+                busy={busy === 'month'}
+                idle={offer ? 'First month free, then $12' : '$12 a month'}
+                working="Opening"
+              />
             </button>
             <button
               type="button"
@@ -127,7 +138,11 @@ export function Plan() {
               disabled={busy !== null}
               onClick={() => subscribe('year')}
             >
-              <BusyLabel busy={busy === 'year'} idle="$120 a year" working="Opening" />
+              <BusyLabel
+                busy={busy === 'year'}
+                idle={offer ? '$108 for the first year' : '$120 a year'}
+                working="Opening"
+              />
             </button>
           </div>
           <p className="app-muted">

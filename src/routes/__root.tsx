@@ -3,6 +3,7 @@ import { SigningInLoader } from '../components/signing-in'
 import { Wordmark } from '../components/wordmark'
 import { HeadContent, Scripts, createRootRoute, useRouterState } from '@tanstack/react-router'
 import { useEffect, useSyncExternalStore } from 'react'
+import { rememberReferral } from '../lib/referral'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
@@ -119,6 +120,8 @@ function BootPlaceholder() {
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  // An invite link can land on any page; its code is kept for when the visitor signs in.
+  useEffect(() => rememberReferral(), [])
   return (
     <html lang="en" suppressHydrationWarning>
       <head>

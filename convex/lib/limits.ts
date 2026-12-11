@@ -27,6 +27,7 @@ type AllowanceUser = {
   planDryRunsUsed?: number
   planWindowStart?: number
   bonusRuns?: number
+  cardsUntil?: number
 }
 
 /** Runs given as thanks, spent after the free or plan runs; they count toward runsLeft. */
@@ -56,6 +57,7 @@ export function cardsAllowed(
   now = Date.now(),
 ): boolean {
   if (hasLivePlan(user, now)) return true
+  if ((user.cardsUntil ?? 0) > now) return true
   const email = user.email?.trim().toLowerCase()
   if (!email) return false
   return (process.env.CARDS_FOR_EMAILS ?? '')
@@ -70,7 +72,7 @@ export function cardsAllowed(
  */
 export function planWindowStart(periodStart: number, now = Date.now()): number {
   let start = periodStart
-  for (let months = 1; months <= 12; months++) {
+  for (let months = 1; months <= 36; months++) {
     const next = addMonths(periodStart, months)
     if (next > now) break
     start = next

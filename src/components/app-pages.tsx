@@ -33,6 +33,7 @@ import {
 } from '../lib/format'
 import { BusyLabel } from './busy-label'
 import { Plan } from './app-plan'
+import { Invite } from './app-invite'
 import { ConfirmDialog } from './confirm-dialog'
 import { FeedbackAsk } from './feedback'
 import { setLeaving } from '../lib/leaving'
@@ -830,6 +831,7 @@ function EmptyHome({ firstName, viewer }: { firstName: string | undefined; viewe
 const GENERAL_SECTIONS = [
   ['account', 'Account'],
   ['plan', 'Plan'],
+  ['invite', 'Invite friends'],
   ['buffer', 'Buffer'],
   ['usage', 'Usage'],
   ['notifications', 'Notifications'],
@@ -1071,6 +1073,9 @@ export function AppSettings() {
               </Anchor>
               <Anchor id="plan">
                 <Plan />
+              </Anchor>
+              <Anchor id="invite">
+                <Invite />
               </Anchor>
               <Anchor id="buffer">
                 <BufferConnection />

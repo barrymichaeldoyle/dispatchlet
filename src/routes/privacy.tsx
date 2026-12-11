@@ -76,6 +76,10 @@ function Privacy() {
           Your conversations with an automation’s assistant, and the playbook changes it proposed.
         </li>
         <li>Feedback you send, with the automation or run it was about.</li>
+        <li>
+          Your invite link, and who joined through it or whose link you joined through. Someone you
+          invite is named to you by first name, when they start their free month.
+        </li>
         <li>Your time zone and email settings.</li>
         <li>
           If you subscribe: your Paddle customer and subscription IDs, the plan, its status and when

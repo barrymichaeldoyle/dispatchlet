@@ -1,6 +1,7 @@
 import { ConvexAuthProvider, useAuthActions } from '@convex-dev/auth/react'
 import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { ConvexReactClient, useConvexAuth, useMutation, useQuery } from 'convex/react'
+import { forgetReferral, pendingReferral } from '../lib/referral'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../convex/_generated/api'
 import { ConnectionBanner, SignOut } from './app-pages'
@@ -73,6 +74,18 @@ function Gate() {
   useQuery(api.automations.list, isAuthenticated ? {} : 'skip')
   useQuery(api.buffer.myConnection, isAuthenticated ? {} : 'skip')
   useQuery(api.automations.dashboard, isAuthenticated && onHome ? {} : 'skip')
+  // A friend's invite, kept from the link they arrived by, is claimed once they are in.
+  const claimReferral = useMutation(api.referrals.claim)
+  const signedIn = Boolean(isAuthenticated && viewer?.allowed)
+  useEffect(() => {
+    const code = signedIn ? pendingReferral() : null
+    if (!code) return
+    claimReferral({ code })
+      .then(() => forgetReferral())
+      .catch(() => {
+        // Tried again on the next visit.
+      })
+  }, [signedIn, claimReferral])
   if (leaving && !signedOut) return <Screen title="Signing you out" />
   if (isAuthenticated ? viewer === undefined : isLoading && expected) return <SigningIn />
   if (!isAuthenticated || !viewer) return <SignIn asked={arrival.asked} />
@@ -330,6 +343,7 @@ function AppShell({
               <NavIcon kind="settings" />
               Settings
             </Link>
+            <InviteNavLink />
           </nav>
           {automations && automations.length ? (
             <div className="app-side-group">
@@ -465,4 +479,22 @@ const CHANNEL_PROBLEMS: Record<string, string> = {
   unsupported: 'can’t post here yet',
   disconnected: 'disconnected in Buffer',
   locked: 'locked in Buffer',
+}
+
+/** "Invite friends", with what it gives, while the referral program is on. */
+function InviteNavLink() {
+  const invites = useQuery(api.referrals.mine)
+  if (!invites?.enabled) return null
+  return (
+    <Link
+      to="/app/settings"
+      hash="invite"
+      className="app-side-invite"
+      activeOptions={{ includeHash: true }}
+    >
+      <NavIcon kind="gift" />
+      Invite friends
+      <span className="app-side-invite-pill">Get a month</span>
+    </Link>
+  )
 }
