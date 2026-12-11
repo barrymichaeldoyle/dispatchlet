@@ -21,6 +21,7 @@ import { httpsUrl } from './lib/buffer'
 import { decryptSecret, encryptSecret } from './lib/crypto'
 import { allowanceFor } from './lib/limits'
 import { isE2eUser } from './e2e'
+import { analyticsId } from './lib/analytics'
 import { isOwner } from './owner'
 
 /** Who is signed in, and whether they may use the app yet (see lib/allowlist). */
@@ -47,6 +48,8 @@ export const viewer = query({
       /** The person running Dispatchlet: the side bar shows them the owner page. */
       owner: v.boolean(),
       hideSidebarEmail: v.boolean(),
+      analyticsId: v.string(),
+      analyticsInternal: v.boolean(),
     }),
   ),
   handler: async (ctx) => {
@@ -71,6 +74,8 @@ export const viewer = query({
       keyInvalid: Boolean(user.anthropicKeyInvalidAt),
       owner: isOwner(email),
       hideSidebarEmail: user.hideSidebarEmail ?? false,
+      analyticsId: analyticsId(user._id),
+      analyticsInternal: isOwner(email) || isE2eUser(email),
     }
   },
 })

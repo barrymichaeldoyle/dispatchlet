@@ -1,3 +1,4 @@
+import { track } from '../integrations/posthog/track'
 import { Link } from '@tanstack/react-router'
 import { useMutation } from 'convex/react'
 import { useQuery } from 'convex-helpers/react/cache'
@@ -56,6 +57,7 @@ export function AutomationAssistant({
 
   useEffect(() => {
     if (!ready) return
+    track('assistant_opened')
     let current = true
     openConversation({ automationId: automation._id })
       .then((id) => current && setConversationId(id))
@@ -247,6 +249,7 @@ function Composer({
     setError(null)
     try {
       await send({ id: conversation.id, requestId: attempt.current.requestId, message: trimmed })
+      track('assistant_message_sent')
       attempt.current = null
       setText('')
     } catch (reason) {

@@ -446,7 +446,7 @@ export const storeGenerated = internalMutation({
     const user = await ctx.db.get(automation.userId)
     if (user && !user.firstPlaybookAt) {
       await ctx.db.patch(user._id, { firstPlaybookAt: Date.now() })
-      await funnelEvent(ctx, 'playbook_created')
+      await funnelEvent(ctx, 'playbook_created', {}, user._id)
     }
     return null
   },
@@ -684,7 +684,7 @@ export async function setStatusFor(
     await ctx.db.patch(id, { status, consecutiveFailures: 0, updatedAt: Date.now() })
     await scheduleNext(ctx, { ...automation, status })
     if (status === 'active' && automation.status !== 'active')
-      await funnelEvent(ctx, 'automation_activated')
+      await funnelEvent(ctx, 'automation_activated', {}, automation.userId)
     return null
   }
 }

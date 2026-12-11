@@ -1,7 +1,18 @@
 import { useEffect, type ReactNode } from 'react'
-import { initializeAnalytics, watchErrors } from './track'
+import { useRouterState } from '@tanstack/react-router'
+import { analyticsPath } from './privacy'
+import { track, initializeAnalytics, watchErrors } from './track'
 
 export default function PostHogProvider({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  useEffect(() => {
+    // Authenticated app views wait for the account identity in AppAnalytics.
+    if (/^\/app(\/|$)/.test(pathname)) return
+    track('$pageview', {
+      page: analyticsPath(pathname),
+      $current_url: `${window.location.origin}${analyticsPath(pathname)}`,
+    })
+  }, [pathname])
   useEffect(() => {
     watchErrors()
   }, [])

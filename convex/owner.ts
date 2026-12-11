@@ -10,15 +10,8 @@ import { answerFeedback, FEEDBACK_GIFT_MAX_RUNS, feedbackStatus } from './feedba
  * answers null or refuses for anyone else.
  */
 
-/** Whether this is the owner's account: the address in OWNER_EMAIL, or the alert address. */
-export function isOwner(email: string | undefined | null): boolean {
-  const owner = (
-    process.env.OWNER_EMAIL ??
-    process.env.ALERT_EMAIL ??
-    'barry@dispatchlet.com'
-  ).toLowerCase()
-  return Boolean(email) && email!.toLowerCase() === owner
-}
+import { isOwner } from './lib/owner'
+export { isOwner } from './lib/owner'
 
 /** The signed-in owner, or null for anyone else. */
 export async function ownerOf(ctx: QueryCtx): Promise<Doc<'users'> | null> {

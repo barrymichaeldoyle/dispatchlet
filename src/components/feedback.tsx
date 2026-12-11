@@ -1,3 +1,4 @@
+import { track } from '../integrations/posthog/track'
 import { useParams } from '@tanstack/react-router'
 import { useMutation } from 'convex/react'
 import { useQuery } from 'convex-helpers/react/cache'
@@ -49,6 +50,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   )
   const returnFocus = useRef<HTMLElement | null>(null)
   const open = useCallback((prefill: FeedbackPrefill = {}) => {
+    track('feedback_opened', { source: prefill.assistant ? 'assistant' : 'app' })
     returnFocus.current = document.activeElement as HTMLElement | null
     setForm((current) => ({ key: (current?.key ?? 0) + 1, prefill }))
   }, [])

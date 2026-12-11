@@ -137,7 +137,7 @@ export async function saveBufferConnection(
       await ctx.scheduler.runAfter(0, internal.buffer.syncAfterReconnect, { userId })
   } else {
     await ctx.db.insert('bufferConnections', fields)
-    await funnelEvent(ctx, 'buffer_connected')
+    await funnelEvent(ctx, 'buffer_connected', {}, userId)
   }
 }
 

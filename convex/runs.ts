@@ -319,7 +319,7 @@ async function beginRun(
         // Once for the free runs; once a month on the plan.
         once: allowance.plan ? `${user._id}:${planUsage(user, now).window}` : `${user._id}`,
       })
-      await funnelEvent(ctx, 'free_runs_used_up', { plan: allowance.plan })
+      await funnelEvent(ctx, 'free_runs_used_up', { plan: allowance.plan }, user._id)
     }
     return null
   }
@@ -600,15 +600,20 @@ export const finish = internalMutation({
       error,
       steps: [...run.steps, { step: status, at: Date.now(), note }],
     })
-    await funnelEvent(ctx, 'run_finished', {
-      kind: run.kind,
-      status,
-      found: run.found,
-      kept: run.kept,
-      posted: run.posted,
-      freeRun: run.freeRun,
-      costUsd: run.costUsd,
-    })
+    await funnelEvent(
+      ctx,
+      'run_finished',
+      {
+        kind: run.kind,
+        status,
+        found: run.found,
+        kept: run.kept,
+        posted: run.posted,
+        freeRun: run.freeRun,
+        costUsd: run.costUsd,
+      },
+      run.userId,
+    )
     if (run.kind !== 'dry') await markNotPosted(ctx, runId)
     if (!run.automationId) return null
     const automation = await ctx.db.get(run.automationId)

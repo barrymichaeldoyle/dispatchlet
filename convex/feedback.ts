@@ -8,6 +8,7 @@ import {
   query,
   type MutationCtx,
 } from './_generated/server'
+import { funnelEvent } from './funnel'
 import { internal } from './_generated/api'
 import { automationOf, viewerId } from './automations'
 
@@ -129,6 +130,12 @@ export const submit = mutation({
       createdAt: now,
       updatedAt: now,
     })
+    await funnelEvent(
+      ctx,
+      'feedback_submitted',
+      { category: args.category, source: args.source ?? 'app' },
+      userId,
+    )
     return receiptOf((await ctx.db.get(id))!, false)
   },
 })

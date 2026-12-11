@@ -272,6 +272,31 @@ has a written transcript that works without JavaScript. Analytics uses the slim
 PostHog SDK for explicit funnel events, loaded after the page, with autocapture
 and session recording off.
 
+## Product analytics
+
+[Product health](https://eu.posthog.com/project/307692/dashboard/1203262) is the default PostHog
+dashboard. It covers signup to the first run that posts to Buffer, active accounts, weekly
+return visits, feature adoption, run outcomes and pages used. These charts use `analytics_version=2`,
+`environment=production`, and `is_internal=false`. Historical events used a shared server identity
+and cannot be treated as per-user funnels. Owner and E2E accounts are marked internal.
+
+Browser pageviews use route templates rather than automation IDs, run IDs or shared-run tokens.
+The browser and backend use the same opaque `account:<user id>` identity; emails, names, prompts,
+messages and post contents are not analytics properties. The SDK uses memory only and resets on
+sign-out. `reuseAnonymousId` avoids accumulating anonymous aliases across refreshes. Browser
+analytics respects Do Not Track; backend lifecycle milestones are recorded separately. Session
+recording and autocapture remain disabled, and PostHog drops IP addresses.
+
+Browser events include `$pageview`, `app_tab_viewed`, `setup_step_viewed`, `setup_ideas_opened`,
+`feedback_opened`, `assistant_opened`, `assistant_message_sent`, `sign_in_started`, `sign_in_failed`,
+`checkout_started`, `checkout_opened` and `checkout_failed`. Backend milestones include `signed_up`,
+`buffer_connected`, `playbook_created`, `automation_activated`, `run_finished`, `free_runs_used_up`,
+`feedback_submitted`, `subscribed`, `plan_ended`, `referral_joined` and `referral_earned`.
+
+The signed-in Playwright analytics test intercepts ingestion, disables bot filtering only in that
+test, and checks account identity, environment, internal status and URL redaction without sending
+test browser events to PostHog.
+
 ## Deployment
 
 Pushes to `main` deploy production through Cloudflare Workers Builds for

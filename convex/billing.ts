@@ -357,10 +357,11 @@ export const applySubscription = internalMutation({
     })
     const after = await ctx.db.get(user._id)
     if (!wasLive && after && hasLivePlan(after)) {
-      await funnelEvent(ctx, 'subscribed', { interval })
+      await funnelEvent(ctx, 'subscribed', { interval }, user._id)
       await onPlanStarted(ctx, user._id, interval)
     }
-    if (wasLive && after && !hasLivePlan(after)) await funnelEvent(ctx, 'plan_ended', { interval })
+    if (wasLive && after && !hasLivePlan(after))
+      await funnelEvent(ctx, 'plan_ended', { interval }, user._id)
     return `applied: ${s.status}`
   },
 })

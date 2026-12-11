@@ -1,7 +1,7 @@
 /**
  * Operational events from the backend to PostHog (project Dispatchlet, EU): how Dispatchlet
- * spends the Buffer call budget all users share. No personal data: one fixed distinct id, no
- * person profile, and only operation names, priorities, outcomes and counts. The project key is
+ * spends the Buffer call budget all users share, plus product milestones. Operational calls
+ * use a shared non-person identity; product milestones use an opaque account ID. The project key is
  * public by design (the website ships it), so it lives here.
  */
 const KEY = 'phc_s9AGQ8tazGPmFnCAxQobzEAYS7Grc6zVAALL4ECivAA4'
@@ -26,7 +26,12 @@ export function operationName(document: string): string {
 }
 
 /** Sends one event and never throws or waits long: analytics must not slow or break a run. */
-export async function serverEvent(event: string, properties: Record<string, unknown>) {
+export async function serverEvent(
+  event: string,
+  properties: Record<string, unknown>,
+  distinctId = 'dispatchlet-server',
+  occurredAt?: number,
+) {
   if (!enabled()) return
   try {
     await fetch(`${HOST}/i/v0/e/`, {
@@ -35,8 +40,14 @@ export async function serverEvent(event: string, properties: Record<string, unkn
       body: JSON.stringify({
         api_key: KEY,
         event,
-        distinct_id: 'dispatchlet-server',
-        properties: { ...properties, environment: environment(), $process_person_profile: false },
+        ...(occurredAt !== undefined ? { timestamp: new Date(occurredAt).toISOString() } : {}),
+        distinct_id: distinctId,
+        properties: {
+          ...properties,
+          environment: environment(),
+          $process_person_profile: distinctId !== 'dispatchlet-server',
+          $geoip_disable: true,
+        },
       }),
       signal: AbortSignal.timeout(2000),
     })

@@ -14,6 +14,8 @@ import { registerServiceWorker } from '../lib/service-worker'
 import { BusyLabel } from './busy-label'
 import { setLeaving, useLeaving } from '../lib/leaving'
 import { FeedbackInvite, FeedbackProvider } from './feedback'
+import { AppAnalytics } from './app-analytics'
+import { setAnalyticsIdentity, track } from '../integrations/posthog/track'
 import { AppLoading } from './app-loading'
 import { SidebarIdentity } from './sidebar-identity'
 import { SidebarScroll } from './sidebar-scroll'
@@ -70,7 +72,10 @@ function Gate() {
   const leaving = useLeaving()
   const signedOut = !isAuthenticated && !isLoading
   useEffect(() => {
-    if (signedOut) setLeaving(false)
+    if (signedOut) {
+      setLeaving(false)
+      setAnalyticsIdentity(null)
+    }
   }, [signedOut])
   // The shell and Home need these next; asking now, alongside the viewer, saves round trips
   // one after another. Convex shares each subscription with the components that use it.
@@ -101,6 +106,11 @@ function Gate() {
       expiration={300_000}
       maxIdleEntries={60}
     >
+      <AppAnalytics
+        id={viewer.analyticsId}
+        internal={viewer.analyticsInternal}
+        plan={viewer.plan}
+      />
       <AppShell
         timezone={viewer.timezone}
         name={viewer.name}
@@ -154,7 +164,9 @@ function SignIn({ asked }: { asked: boolean }) {
   const direct = asked && !deleted && !stopped && open !== false
   const start = () => {
     setPending(true)
+    track('sign_in_started')
     void signIn('buffer', { redirectTo: '/app' }).catch(() => {
+      track('sign_in_failed')
       setPending(false)
       setStopped(true)
     })

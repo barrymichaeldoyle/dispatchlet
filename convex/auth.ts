@@ -103,7 +103,7 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       else userId = await ctx.db.insert('users', fields)
       const grant = profile.bufferGrant as SignInGrant | undefined
       const allowed = Boolean(grant && isAllowlisted(grant.bufferAccountId, email ?? null))
-      if (!existingUserId) await funnelEvent(ctx, 'signed_up', { allowed })
+      if (!existingUserId) await funnelEvent(ctx, 'signed_up', { allowed }, userId)
       if (grant && allowed) {
         await saveBufferConnection(ctx, userId, grant)
       } else if (grant) {

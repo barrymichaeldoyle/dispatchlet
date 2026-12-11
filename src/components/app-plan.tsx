@@ -54,10 +54,16 @@ export function Plan() {
     if (!config.clientToken) return
     setBusy(interval)
     setError(null)
-    track('checkout_opened', { interval })
+    track('checkout_started', { interval })
     startCheckout({ interval })
-      .then(({ transactionId }) => openCheckout(config.clientToken!, transactionId))
-      .catch((reason: unknown) => setError(errorText(reason, 'Checkout did not open. Try again.')))
+      .then(async ({ transactionId }) => {
+        await openCheckout(config.clientToken!, transactionId)
+        track('checkout_opened', { interval })
+      })
+      .catch((reason: unknown) => {
+        track('checkout_failed', { interval })
+        setError(errorText(reason, 'Checkout did not open. Try again.'))
+      })
       .finally(() => setBusy(null))
   }
   const manage = () => {

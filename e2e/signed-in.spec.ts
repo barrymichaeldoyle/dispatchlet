@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { ConvexHttpClient } from 'convex/browser'
@@ -102,6 +103,62 @@ test('the week strip opens a day’s run, including the failed one', async ({ pa
   await expect(page.getByRole('button', { name: 'Run again' })).toBeEnabled()
   await page.getByRole('link', { name: 'Change the playbook' }).click()
   await expect(page).toHaveURL(/\/app\/a\/[^/?]+$/)
+})
+
+test('app analytics sends an opaque account and excludes test traffic without leaking URLs', async ({
+  page,
+}) => {
+  test.skip(!process.env.VITE_POSTHOG_KEY, 'Needs the optional PostHog public key in .env.local.')
+  const captured: { event: string; distinct_id?: string; properties: Record<string, unknown> }[] =
+    []
+  await page.route('https://eu.i.posthog.com/**', async (route) => {
+    const request = route.request()
+    if (request.method() === 'POST' && request.url().includes('/e/')) {
+      const bytes = request.postDataBuffer()
+      if (bytes) {
+        const text = bytes[0] === 0x1f ? gunzipSync(bytes).toString() : bytes.toString()
+        const payload = JSON.parse(text)
+        captured.push(...(payload.batch ?? [payload]))
+      }
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"status":1}' })
+  })
+  await openSignedIn(page, '/app/settings?tab=general&private=do-not-send')
+  // Playwright is correctly rejected by the SDK's bot filter. Disable that filter only in
+  // this isolated test, whose ingestion requests are intercepted above, then navigate normally.
+  await page.evaluate(async () => {
+    const url = performance
+      .getEntriesByType('resource')
+      .map((row) => row.name)
+      .find((resourceUrl) => resourceUrl.includes('posthog-js_dist_module'))!
+    const { default: ph } = await import(url)
+    ph.set_config({ opt_out_useragent_filter: true })
+  })
+  const navigation = page.getByRole('navigation', { name: 'App', exact: true })
+  await navigation.getByRole('link', { name: 'Home', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Welcome back, Test' })).toBeVisible()
+  await navigation.getByRole('link', { name: 'Settings', exact: true }).click()
+
+  await expect
+    .poll(
+      () =>
+        captured.filter(
+          (event) => event.event === '$pageview' && event.properties.page === '/app/settings',
+        ).length,
+      { timeout: 15_000 },
+    )
+    .toBeGreaterThan(0)
+  const view = captured.find(
+    (event) => event.event === '$pageview' && event.properties.page === '/app/settings',
+  )!
+  expect(view.properties).toMatchObject({
+    environment: 'dev',
+    analytics_version: 2,
+    is_internal: true,
+    page: '/app/settings',
+  })
+  expect(view.distinct_id ?? view.properties.distinct_id).toMatch(/^account:/)
+  expect(JSON.stringify(captured)).not.toMatch(/e2e@|do-not-send/)
 })
 
 test('recent pages reopen from the live cache without a loading flash', async ({ page }) => {

@@ -187,7 +187,7 @@ export const claim = mutation({
       status: 'joined',
       createdAt: Date.now(),
     })
-    await funnelEvent(ctx, 'referral_joined')
+    await funnelEvent(ctx, 'referral_joined', {}, userId)
     return 'claimed'
   },
 })
@@ -310,7 +310,7 @@ export const check = internalMutation({
       return 'lapsed: cap'
     }
     await ctx.db.patch(row._id, { status: 'earned', months, earnedAt: now })
-    await funnelEvent(ctx, 'referral_earned', { months })
+    await funnelEvent(ctx, 'referral_earned', { months }, friend._id)
     await ctx.scheduler.runAfter(0, internal.referrals.reward, { referralId })
     return `earned: ${months}`
   },

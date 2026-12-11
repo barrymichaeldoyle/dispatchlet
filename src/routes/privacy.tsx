@@ -26,8 +26,11 @@ function Privacy() {
           A small number of analytics events, such as a page being viewed. These carry how you found
           the site, such as the campaign tags in the link you followed or the site that linked to
           you, but never your email address. Analytics sets no cookies and stores nothing on your
-          device, so each visit is counted separately. If your browser sends Do Not Track, no events
-          are recorded. There is no session recording.
+          device. Signed-in activity uses an opaque account identifier to understand which features
+          people use, onboarding progress and return visits, including across devices. This
+          identifier is not your name or email. We also record backend milestones, such as completed
+          runs and subscriptions, against that identifier. Browser analytics respects Do Not Track.
+          We do not record sessions, messages, prompts or post contents in analytics.
         </li>
         <li>
           Error reports, if something on the site or in the app breaks: the error message, where in

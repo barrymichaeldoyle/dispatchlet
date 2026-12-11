@@ -1,12 +1,16 @@
 import { v } from 'convex/values'
 import { internal } from './_generated/api'
 import { internalAction, internalQuery, type MutationCtx } from './_generated/server'
+import type { Id } from './_generated/dataModel'
+import { analyticsId } from './lib/analytics'
+import { isOwner } from './lib/owner'
+import { isE2eUser } from './e2e'
 import { serverEvent } from './lib/serverEvents'
 
 /**
  * Product funnel events (signed up → Buffer connected → playbook → activated → runs), sent to
- * PostHog as counts only: the shared server distinct id, no account id, email or name, so they fit
- * the privacy policy's promise. Who got how far comes from `report` below, read from the database.
+ * PostHog with an opaque account identifier, so browser activity and backend milestones form
+ * a real funnel. No emails, names, prompts or post contents are sent.
  * Mutations cannot fetch, so they schedule the send.
  */
 export type FunnelEvent =
@@ -18,6 +22,7 @@ export type FunnelEvent =
   | 'free_runs_used_up'
   | 'subscribed'
   | 'plan_ended'
+  | 'feedback_submitted'
   | 'referral_joined'
   | 'referral_earned'
 
@@ -27,18 +32,34 @@ export async function funnelEvent(
   ctx: MutationCtx,
   event: FunnelEvent,
   properties: Properties = {},
+  userId?: Id<'users'>,
 ): Promise<void> {
   const defined = Object.fromEntries(
     Object.entries(properties).filter(([, value]) => value !== undefined),
   )
-  await ctx.scheduler.runAfter(0, internal.funnel.send, { event, properties: defined })
+  const user = userId ? await ctx.db.get(userId) : null
+  await ctx.scheduler.runAfter(0, internal.funnel.send, {
+    event,
+    properties: {
+      ...defined,
+      analytics_version: 2,
+      is_internal: Boolean(user && (isOwner(user.email) || isE2eUser(user.email))),
+    },
+    distinctId: userId ? analyticsId(userId) : undefined,
+    occurredAt: Date.now(),
+  })
 }
 
 export const send = internalAction({
-  args: { event: v.string(), properties: v.record(v.string(), v.any()) },
+  args: {
+    event: v.string(),
+    properties: v.record(v.string(), v.any()),
+    distinctId: v.optional(v.string()),
+    occurredAt: v.optional(v.number()),
+  },
   returns: v.null(),
-  handler: async (_ctx, { event, properties }) => {
-    await serverEvent(event, properties)
+  handler: async (_ctx, { event, properties, distinctId, occurredAt }) => {
+    await serverEvent(event, properties, distinctId, occurredAt)
     return null
   },
 })
