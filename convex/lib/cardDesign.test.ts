@@ -245,6 +245,18 @@ describe('carousels', () => {
     expect(card.facts).toEqual(['Mercedes scored 38 points.', 'Norris won from pole.'])
   })
 
+  it('drops the research note on where a fallback fact came from', () => {
+    const card = cardFromDraft(
+      { ...DEFAULT_CARD_DESIGN, carousel: true },
+      {
+        title: 'Norris wins',
+        keyFacts: ["Lando Norris won, holding off Max Verstappen, per ESPN's race coverage."],
+      },
+      { headline: 'Norris wins' },
+    )
+    expect(card.facts).toEqual(['Lando Norris won, holding off Max Verstappen.'])
+  })
+
   it('describes each slide for screen readers', () => {
     const card = {
       headline: 'Mercedes clinch it',

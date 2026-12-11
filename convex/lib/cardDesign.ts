@@ -337,6 +337,17 @@ export function slideCount(card: Pick<CardContent, 'facts'>): number {
 }
 
 /**
+ * A key fact without the research note on where it came from ("…, per ESPN's race coverage."),
+ * since the slide's source line names the story's outlet.
+ */
+function withoutAttribution(fact: string): string {
+  return fact
+    .trim()
+    .replace(/,?\s+(?:per|according to|via|reports?|reported by)\s+[^,.;]+[.]?$/i, '.')
+    .replace(/\.\.$/, '.')
+}
+
+/**
  * The card a post gets: the writer's text, trimmed, with the story's title when it gave none, a
  * highlight kept only if the story really has it, and the theme chosen by pickTheme.
  */
@@ -357,7 +368,9 @@ export function cardFromDraft(
   else if (!content.facts)
     content.facts = cleanContent({
       headline: '',
-      facts: (story.keyFacts ?? []).filter((f) => [...f.trim()].length <= LIMITS.fact),
+      facts: (story.keyFacts ?? [])
+        .map(withoutAttribution)
+        .filter((f) => [...f].length <= LIMITS.fact),
     }).facts
   if (!content.headline) content.headline = cleanContent({ headline: story.title }).headline
   const facts = [story.title, story.summary ?? '', ...(story.keyFacts ?? [])].join('\n')
