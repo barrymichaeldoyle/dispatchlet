@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import { ExampleRun, type ExampleRunHandle } from '../components/example-run'
 import { HeroBoard } from '../components/hero-board'
+import { InviteBanner } from '../components/invite-banner'
 import { BrandText } from '../components/brand-text'
 import { BufferMark } from '../components/brand-icons'
 import { COMMIT_AWARD_URL, CommitAward } from '../components/commit-award'
@@ -191,6 +192,7 @@ function Home() {
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
+      <InviteBanner />
       <SiteHeader home start={pastStart} />
 
       <main id="main-content" tabIndex={-1} className="landing-main">

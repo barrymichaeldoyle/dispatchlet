@@ -183,3 +183,33 @@ describe('earning a month', () => {
     expect(await t.mutation(internal.referrals.check, { referralId: row._id })).toBe('lapsed: cap')
   })
 })
+
+describe('moving a renewal on', () => {
+  it('goes ahead only when Paddle’s preview charges and credits nothing', async () => {
+    const { renewalMoveProblem } = await import('./referrals')
+    expect(renewalMoveProblem({ immediate_transaction: null, update_summary: null })).toBeNull()
+    expect(
+      renewalMoveProblem({
+        update_summary: { charge: { amount: '0' }, credit: { amount: '0' } },
+      }),
+    ).toBeNull()
+    expect(renewalMoveProblem({ immediate_transaction: { id: 'txn_1' } })).toBe('would bill now')
+    expect(renewalMoveProblem({ update_summary: { charge: { amount: '1200' } } })).toBe(
+      'would charge 1200',
+    )
+    expect(renewalMoveProblem({ update_summary: { credit: { amount: '300' } } })).toBe(
+      'would credit 300',
+    )
+  })
+})
+
+describe('who an invite is from', () => {
+  it('gives a known code’s first name, and nothing while the program is off', async () => {
+    const t = convexTest(schema, modules)
+    const { code } = await invited(t)
+    expect(await t.query(internal.referrals.inviter, { code })).toEqual({ name: 'Ana' })
+    expect(await t.query(internal.referrals.inviter, { code: 'zzzzzzzz' })).toBeNull()
+    vi.stubEnv('PADDLE_REFERRAL_DISCOUNT_YEARLY', '')
+    expect(await t.query(internal.referrals.inviter, { code })).toBeNull()
+  })
+})

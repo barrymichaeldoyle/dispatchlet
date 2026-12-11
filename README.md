@@ -143,6 +143,36 @@ Everything the app does is open to other tools:
   [docs/mcp](https://dispatchlet.com/docs/mcp)
 - `https://dispatchlet.com/llms.txt` points at all of it.
 
+## Feedback and invites
+
+**Feedback.** The side bar's "Shape Dispatchlet" card opens the feedback form,
+which also lists what the person sent before and the answers to it. The owner
+answers from the command line:
+
+```sh
+npx convex run --prod feedback:answer '{"id":"…","status":"done","reply":"Shipped today.","giftRuns":20}'
+```
+
+That sets the status, shows the reply in the app with a count on the card, and
+emails the person (`"email": false` answers quietly). `giftRuns` adds thanks
+runs once per piece of feedback: they are spent after the free or plan runs and
+never expire. `feedback:triage` lists what came in. After a person's first post
+reaches Buffer, home asks once how it went.
+
+**Invites: give a month, get a month.** Everyone has a link,
+`dispatchlet.com/?ref=CODE`. The home page names who invited the visitor, and the
+code is kept in the browser through sign-in, then claimed for accounts under 14
+days old with no plan. The friend's first checkout carries a Paddle discount:
+100% off a first month, or 10% ($12) off a first year. Once the friend has paid
+for a month (a monthly renewal, or a yearly plan still on a month in), the
+referrer earns a month, or two for a yearly friend, up to 12 a year. On the paid
+plan, their next renewal moves on in Paddle with nothing billed, after Paddle's
+preview of the change shows no charge or credit; otherwise they are emailed to do
+it by hand. Anyone else gets the plan's runs and headline cards for that time.
+The discounts are Convex env `PADDLE_REFERRAL_DISCOUNT_MONTHLY` and
+`PADDLE_REFERRAL_DISCOUNT_YEARLY`; without both, nothing offers the program.
+`referrals:report` lists every invite.
+
 ## Stack
 
 TanStack Start on Cloudflare Workers. Convex for data, scheduling and the agent

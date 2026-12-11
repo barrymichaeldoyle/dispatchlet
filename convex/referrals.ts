@@ -92,6 +92,21 @@ export const ensureCode = mutation({
   },
 })
 
+/** The first name behind an invite code, or null for an unknown code or while the program is off. */
+export const inviter = internalQuery({
+  args: { code: v.string() },
+  returns: v.union(v.null(), v.object({ name: v.union(v.string(), v.null()) })),
+  handler: async (ctx, { code }) => {
+    const wanted = code.trim().toLowerCase()
+    if (!referralsEnabled() || !CODE.test(wanted)) return null
+    const referrer = await ctx.db
+      .query('users')
+      .withIndex('by_referralCode', (q) => q.eq('referralCode', wanted))
+      .first()
+    return referrer ? { name: firstName(referrer) } : null
+  },
+})
+
 /** The invite section: the link, and how the person's invites are going. */
 export const mine = query({
   args: {},
@@ -307,6 +322,27 @@ export const rewardState = internalQuery({
   },
 })
 
+/** The parts of a Paddle subscription (or its update preview) that moving a renewal reads. */
+type RenewalPreview = {
+  next_billed_at?: string | null
+  current_billing_period?: { starts_at: string; ends_at: string } | null
+  immediate_transaction?: unknown
+  update_summary?: {
+    credit?: { amount?: string } | null
+    charge?: { amount?: string } | null
+  } | null
+}
+
+/** Why a previewed renewal move must not go ahead, or null when it charges and credits nothing. */
+export function renewalMoveProblem(preview: RenewalPreview): string | null {
+  if (preview.immediate_transaction) return 'would bill now'
+  const charge = Number(preview.update_summary?.charge?.amount ?? 0)
+  const credit = Number(preview.update_summary?.credit?.amount ?? 0)
+  if (charge > 0) return `would charge ${charge}`
+  if (credit > 0) return `would credit ${credit}`
+  return null
+}
+
 /** Gives a referrer who is not on the paid plan the plan's runs and cards for each month. */
 export const giveRunsAndCards = internalMutation({
   args: { referralId: v.id('referrals') },
@@ -393,15 +429,31 @@ export const reward = internalAction({
         )
         if (!subscription.next_billed_at) throw new Error('No next billing date')
         const next = addMonths(Date.parse(subscription.next_billed_at), state.months)
-        await paddle('PATCH', `/subscriptions/${state.subscriptionId}`, {
+        const change = {
           next_billed_at: new Date(next).toISOString(),
           proration_billing_mode: 'do_not_bill',
-        })
+        }
+        // Paddle previews the change first: it goes ahead only if nothing is charged or credited.
+        const preview = await paddle<RenewalPreview>(
+          'PATCH',
+          `/subscriptions/${state.subscriptionId}/preview`,
+          change,
+        )
+        const problem = renewalMoveProblem(preview)
+        if (problem) throw new Error(`Paddle's preview ${problem}`)
+        const moved = await paddle<RenewalPreview>(
+          'PATCH',
+          `/subscriptions/${state.subscriptionId}`,
+          change,
+        )
+        const movedTo = Date.parse(moved.next_billed_at ?? '')
+        if (!Number.isFinite(movedTo) || Math.abs(movedTo - next) > DAY_MS)
+          throw new Error(`Paddle kept the renewal on ${moved.next_billed_at ?? 'no date'}`)
         how = 'subscription'
         await ctx.runMutation(internal.referrals.markRewarded, { referralId, reward: how })
         await ctx.runAction(internal.email.sendOwnerNote, {
           subject: 'A referral month was given',
-          body: `Subscription ${state.subscriptionId} (${state.email ?? 'no email'}) now renews ${state.months} month(s) later, on ${new Date(next).toISOString().slice(0, 10)}, for inviting a friend who paid. Check it in Paddle.`,
+          body: `Subscription ${state.subscriptionId} (${state.email ?? 'no email'}) now renews ${state.months} month(s) later, on ${new Date(movedTo).toISOString().slice(0, 10)}, for inviting a friend who paid. Nothing was charged or credited. Its billing period now ends ${moved.current_billing_period?.ends_at ?? 'unknown'}.`,
         })
       } catch (error) {
         how = 'owner'

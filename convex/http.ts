@@ -102,6 +102,27 @@ http.route({
  * Whether the recurring jobs and the run scheduler are keeping up (alerts.health). 503 when not,
  * so an outside probe such as the health workflow fails and says so. The body names jobs only.
  */
+/**
+ * Who an invite link is from, for the home page's "your first month is free" note: the
+ * referrer's first name only, and only while the referral program is on. Public, cacheable.
+ */
+http.route({
+  path: '/invite',
+  method: 'GET',
+  handler: httpAction(async (ctx, request) => {
+    const code = new URL(request.url).searchParams.get('code') ?? ''
+    const invite = await ctx.runQuery(internal.referrals.inviter, { code })
+    return new Response(JSON.stringify(invite), {
+      status: invite ? 200 : 404,
+      headers: {
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*',
+        'Cache-Control': 'public, max-age=300',
+      },
+    })
+  }),
+})
+
 /** Paddle's subscription webhooks (billing.ts). Anything but a good signature is refused. */
 http.route({
   path: '/paddle/webhook',

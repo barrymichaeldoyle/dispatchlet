@@ -42,6 +42,8 @@ Success: a visitor connects Buffer, sees a dry run that looks like something the
   - The first 10 runs are free, with no card needed.
   - Paid plan through Paddle: $12 a month or $120 a year. It includes 60 runs and 10 dry runs a month by default (`PLAN_RUNS_PER_MONTH`, `PLAN_DRY_RUNS_PER_MONTH`); confirm the production values before quoting them.
   - Or bring your own Anthropic key, about $0.07 a run.
+  - Invites (live 2026-12-11): give a month, get a month. A friend's first month is free; the referrer earns a month once the friend pays for one (two for a yearly friend), up to 12 a year.
+  - Feedback that ships earns thanks runs, given by hand. The app promises it, so give them when marking something done.
 - Posts are labelled AI-assisted in Buffer. Buffer tokens are encrypted and deleted when you disconnect.
 - Stack: TanStack Start on Cloudflare Workers, Convex, Tailwind plus a large `src/styles.css`. Every push to `main` deploys to production.
 

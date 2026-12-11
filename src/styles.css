@@ -5135,3 +5135,13 @@ html:has(.landing-header) {
     padding-top: 32px;
   }
 }
+
+/* A visitor from someone's invite link: one line above the header. */
+.invite-banner {
+  margin: 0;
+  padding: 10px 16px;
+  background: var(--color-pine);
+  color: var(--color-on-pine);
+  font-size: 15px;
+  text-align: center;
+}
