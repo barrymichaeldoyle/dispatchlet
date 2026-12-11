@@ -3449,6 +3449,52 @@ html:has(.landing-header) {
   }
 }
 
+/* The award, above the headline: the first proof a visitor reads, linked to Buffer's announcement. */
+.commit-award {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 44px;
+  margin-bottom: 28px;
+  padding: 8px 14px 8px 10px;
+  border: 1px solid var(--color-rule);
+  background: var(--color-card);
+  color: var(--color-muted);
+  font-size: var(--type-small);
+  line-height: 1.4;
+  text-decoration: none;
+  transition: border-color 150ms;
+}
+.commit-award strong {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.commit-award-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: var(--color-tint);
+  color: var(--color-pine);
+}
+.commit-award:hover {
+  border-color: var(--color-pine);
+}
+.commit-award:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 680px) {
+  .commit-award {
+    margin-bottom: 20px;
+  }
+  .commit-award-detail {
+    display: none;
+  }
+}
+
 /* Buffer Commit context: a quiet line in the hero, links in the section further down. */
 .landing-commit-line a {
   display: inline-block;

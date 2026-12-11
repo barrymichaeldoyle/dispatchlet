@@ -4,6 +4,7 @@ import { ExampleRun, type ExampleRunHandle } from '../components/example-run'
 import { HeroRun } from '../components/hero-run'
 import { BrandText } from '../components/brand-text'
 import { BufferMark } from '../components/brand-icons'
+import { COMMIT_AWARD_URL, CommitAward } from '../components/commit-award'
 import { SiteFooter } from '../components/site-footer'
 import { PostPreview } from '../components/post-preview'
 import { RunSteps } from '../components/run-steps'
@@ -16,7 +17,7 @@ const TITLE = 'Dispatchlet | An agent that writes your Buffer posts'
 const DESCRIPTION =
   'Dispatchlet finds new stories on your topic, skips what you’ve already posted, and writes your Buffer posts. Daily or weekly. First 10 runs free.'
 /** The share image, versioned so X and LinkedIn fetch it again when it is redrawn. */
-const OG_IMAGE = `${SITE_URL}og.png?v=3`
+const OG_IMAGE = `${SITE_URL}og.png?v=4`
 const SOURCE_URL = 'https://github.com/barrymichaeldoyle/dispatchlet'
 
 export const Route = createFileRoute('/')({
@@ -188,6 +189,7 @@ function Home() {
       <main id="main-content" tabIndex={-1} className="landing-main">
         <section className="landing-hero" aria-labelledby="product-title">
           <div className="landing-message">
+            <CommitAward />
             <h1 id="product-title">Fresh posts on your topic, researched and written for you.</h1>
             <p className="landing-description">
               <BrandText>
@@ -431,19 +433,20 @@ function Home() {
         </section>
 
         <section className="landing-origin" aria-labelledby="commit-title">
-          <h2 id="commit-title">Built for Buffer Commit</h2>
+          <h2 id="commit-title">Won a Buffer Commit Award</h2>
           <div>
             <p>
-              Dispatchlet is my entry to Buffer Commit, Buffer’s API hackathon. The build window ran
-              from 28 October to 13 November 2026, and judging runs into December. It only uses
-              Buffer’s public API: you sign in with Buffer, and your posts go to your own queue or
-              drafts.
+              I built Dispatchlet for Buffer Commit, Buffer’s first contest for apps built on its
+              API. The build window ran from 28 October to 13 November 2026, and in December Buffer
+              named it one of 16 Commit Award winners. It only uses Buffer’s public API: you sign in
+              with Buffer, and your posts go to your own queue or drafts.
             </p>
             <p>
               The repository is tagged where the hackathon started, so you can see exactly what was
               built during it.
             </p>
             <p className="landing-commit-links">
+              <a href={COMMIT_AWARD_URL}>Read Buffer’s announcement</a>
               <a href={COMMITS_URL}>See every commit</a>
               <a href={BUILD_LOG_URL}>Follow the build on X</a>
             </p>
