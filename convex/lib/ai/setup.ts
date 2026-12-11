@@ -1,7 +1,14 @@
 import { z } from 'zod'
 
 /** The text services Dispatchlet writes for. Buffer's names, as channel sync stores them. */
-export const SERVICES = ['twitter', 'linkedin', 'threads', 'bluesky', 'mastodon'] as const
+export const SERVICES = [
+  'twitter',
+  'linkedin',
+  'threads',
+  'bluesky',
+  'mastodon',
+  'facebook',
+] as const
 export type Service = (typeof SERVICES)[number]
 
 export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const

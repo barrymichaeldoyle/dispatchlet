@@ -59,6 +59,7 @@ export const SERVICE_NAMES: Record<Service, string> = {
   threads: 'Threads',
   bluesky: 'Bluesky',
   mastodon: 'Mastodon',
+  facebook: 'Facebook',
 }
 /** A network's name for people ("X", not "twitter"), for when the channel's own name is gone. */
 export function serviceLabel(service: string): string {
@@ -241,7 +242,7 @@ export function parsePlaybook(text: string): ParseResult {
     if (!m || !service)
       return fail(
         lineOf(lines, l),
-        'Start each format with X:, LinkedIn:, Threads:, Bluesky: or Mastodon:.',
+        'Start each format with X:, LinkedIn:, Threads:, Bluesky:, Mastodon: or Facebook:.',
       )
     let style = m[2]!
     const max = style.match(/\bup to (\d+) characters\.?/i)

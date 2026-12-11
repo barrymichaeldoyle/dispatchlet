@@ -101,12 +101,13 @@ const SERVICE_NAMES: Record<string, string> = {
   threads: 'Threads',
   bluesky: 'Bluesky',
   mastodon: 'Mastodon',
+  facebook: 'Facebook',
 }
 
 /** Networks Buffer supports that Dispatchlet cannot post to yet. */
 const OTHER_SERVICE_NAMES: Record<string, string> = {
   instagram: 'Instagram',
-  facebook: 'Facebook',
+  facebookGroup: 'Facebook Groups',
   pinterest: 'Pinterest',
   tiktok: 'TikTok',
   googlebusiness: 'Google Business Profile',
@@ -207,7 +208,7 @@ export function channelHint({
   if (syncError) return syncError
   if (blocked)
     return 'Buffer won’t let Dispatchlet use these channels yet. Fix them in Buffer, then sync again.'
-  return `${othersLine} Connect X, LinkedIn, Threads, Bluesky or Mastodon in Buffer, then sync again.`.trim()
+  return `${othersLine} Connect X, LinkedIn, Threads, Bluesky, Mastodon or a Facebook Page in Buffer, then sync again.`.trim()
 }
 
 /** What a skipped story shows for Buffer Ideas: nothing, a reconnect note, the link, or done. */

@@ -328,8 +328,8 @@ function Home() {
               <summary>Which channels does it support?</summary>
               <p>
                 <BrandText>
-                  X, LinkedIn, Threads, Bluesky and Mastodon, through your Buffer account. Other
-                  networks, such as Facebook, Instagram and TikTok, are not supported yet.
+                  X, LinkedIn, Threads, Bluesky, Mastodon and Facebook Pages, through your Buffer
+                  account. Other networks, such as Instagram and TikTok, are not supported yet.
                 </BrandText>
               </p>
             </details>

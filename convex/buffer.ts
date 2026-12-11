@@ -43,7 +43,12 @@ export type SignInGrant = {
  */
 export const REFRESH_LOCK_MS = 90_000
 /** The text channels Dispatchlet can post to. */
-const TEXT_SERVICES = new Set(['twitter', 'linkedin', 'threads', 'bluesky', 'mastodon'])
+const TEXT_SERVICES = new Set(['twitter', 'linkedin', 'threads', 'bluesky', 'mastodon', 'facebook'])
+
+/** Facebook Groups only take reminders to post by hand, so only Pages can be written for. */
+function writableChannel(service: string, type: string | null | undefined): boolean {
+  return TEXT_SERVICES.has(service) && (service !== 'facebook' || type === 'page')
+}
 
 /** Stores the grant from a sign-in. A new sign-in replaces the previous grant entirely. */
 export async function saveBufferConnection(
@@ -583,6 +588,7 @@ export async function syncChannelsFor(
           name: string
           displayName?: string | null
           service: string
+          type?: string | null
           avatar?: string | null
           isDisconnected?: boolean | null
           isLocked?: boolean | null
@@ -594,7 +600,7 @@ export async function syncChannelsFor(
         token,
         `query DispatchletChannels($orgId: OrganizationId!) {
           channels(input: { organizationId: $orgId }) {
-            id name displayName service avatar isDisconnected isLocked
+            id name displayName service type avatar isDisconnected isLocked
             metadata {
               ... on TwitterMetadata { subscriptionType }
               ... on MastodonMetadata { maxCharacters }
@@ -605,8 +611,11 @@ export async function syncChannelsFor(
       )
       for (const channel of data.channels) {
         // Every channel is stored, so none looks missing; ones Dispatchlet can't post to are marked.
-        const supported = TEXT_SERVICES.has(channel.service)
-        if (!supported) otherServices.add(channel.service)
+        const supported = writableChannel(channel.service, channel.type)
+        if (!supported)
+          otherServices.add(
+            TEXT_SERVICES.has(channel.service) ? `${channel.service}Group` : channel.service,
+          )
         channels.push({
           organizationId: organization.id,
           channelId: channel.id,
@@ -1016,6 +1025,12 @@ export function postMetadata(
     if (post.thread?.length) metadata.mastodon = thread
   } else if (post.service === 'linkedin') {
     if (post.linkAttachment) metadata.linkedin = { linkAttachment: post.linkAttachment }
+  } else if (post.service === 'facebook') {
+    // Buffer needs the post type on every Facebook post.
+    metadata.facebook = {
+      type: 'post',
+      ...(post.linkAttachment ? { linkAttachment: post.linkAttachment } : {}),
+    }
   } else if (post.service === 'threads' || post.service === 'bluesky') {
     const card = post.linkAttachment
       ? { linkAttachment: { url: post.linkAttachment.url, title: post.linkAttachment.title } }

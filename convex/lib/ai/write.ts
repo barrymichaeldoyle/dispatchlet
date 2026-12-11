@@ -14,6 +14,8 @@ export const SERVICE_LIMITS: Record<
   threads: { maxLength: 500, threads: true, linkCard: true },
   bluesky: { maxLength: 300, threads: true, linkCard: true },
   mastodon: { maxLength: 500, threads: true, linkCard: false },
+  // Facebook allows far more, but a news post past a few paragraphs is folded away unread.
+  facebook: { maxLength: 2000, threads: false, linkCard: true },
 }
 
 export type TargetChannel = {

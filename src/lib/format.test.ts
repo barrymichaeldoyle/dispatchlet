@@ -20,9 +20,11 @@ const none = { usable: 0, blocked: 0, others: [] as string[], syncing: false, sy
 describe('the channel step in setup', () => {
   it('names the networks Dispatchlet cannot post to', () => {
     expect(serviceList(['instagram'])).toBe('Instagram')
-    expect(serviceList(['facebook', 'instagram', 'tiktok'])).toBe('Facebook, Instagram or TikTok')
+    expect(serviceList(['facebookGroup', 'instagram', 'tiktok'])).toBe(
+      'Facebook Groups, Instagram or TikTok',
+    )
     expect(channelHint({ ...none, others: ['instagram'] })).toBe(
-      'Dispatchlet can’t post to Instagram yet. Connect X, LinkedIn, Threads, Bluesky or Mastodon in Buffer, then sync again.',
+      'Dispatchlet can’t post to Instagram yet. Connect X, LinkedIn, Threads, Bluesky, Mastodon or a Facebook Page in Buffer, then sync again.',
     )
     expect(channelHint({ ...none, usable: 2, others: ['instagram'] })).toBe(
       'Text channels in your Buffer account. Pick as many as you like. Dispatchlet can’t post to Instagram yet.',
@@ -41,7 +43,7 @@ describe('the channel step in setup', () => {
       'Buffer did not answer.',
     )
     expect(channelHint(none)).toBe(
-      'Connect X, LinkedIn, Threads, Bluesky or Mastodon in Buffer, then sync again.',
+      'Connect X, LinkedIn, Threads, Bluesky, Mastodon or a Facebook Page in Buffer, then sync again.',
     )
   })
 })

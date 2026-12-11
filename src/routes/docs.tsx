@@ -112,11 +112,13 @@ LinkedIn: Three short paragraphs. Up to 1200 characters. Link: the source articl
 
       <h2>Channels and limits</h2>
       <p>
-        Dispatchlet writes for X, LinkedIn, Threads, Bluesky and Mastodon. The limits are the
-        services’ own: 280 characters on X, or 25,000 on a Premium account; 3,000 on LinkedIn; 500
-        on Threads and Mastodon, or whatever your Mastodon server allows; 300 on Bluesky. A link on
-        X counts as 23 characters however long it is. LinkedIn, Threads and Bluesky posts carry the
-        story as a link card; on X and Mastodon the link goes after the text.
+        Dispatchlet writes for X, LinkedIn, Threads, Bluesky, Mastodon and Facebook Pages. The
+        limits are the services’ own: 280 characters on X, or 25,000 on a Premium account; 3,000 on
+        LinkedIn; 500 on Threads and Mastodon, or whatever your Mastodon server allows; 300 on
+        Bluesky. Facebook allows far more, so Dispatchlet keeps its posts under 2,000. A link on X
+        counts as 23 characters however long it is. LinkedIn, Threads, Bluesky and Facebook posts
+        carry the story as a link card; on X and Mastodon the link goes after the text. Facebook
+        Groups are not supported, because Buffer can only remind you to post there by hand.
       </p>
 
       <h2>Runs, keys and cost</h2>

@@ -309,5 +309,12 @@ describe('the network-specific part of a post', () => {
     })
     expect(postMetadata({ service: 'mastodon', text: 'one' })).toBeUndefined()
     expect(postMetadata({ service: 'linkedin', text: 'one' })).toBeUndefined()
+    // Buffer rejects a Facebook post without its type, so it is always there.
+    expect(postMetadata({ service: 'facebook', text: 'one', linkAttachment })).toEqual({
+      facebook: { type: 'post', linkAttachment },
+    })
+    expect(postMetadata({ service: 'facebook', text: 'one' })).toEqual({
+      facebook: { type: 'post' },
+    })
   })
 })
