@@ -9,6 +9,7 @@ import {
   designProblem,
   inkOn,
   pickTheme,
+  slideCount,
   sourceLabel,
   type CardDesign,
 } from './cardDesign'
@@ -217,5 +218,39 @@ describe('the alt text a card carries', () => {
     expect(cardAltText({ headline: 'Is this the end?', source: '' })).toBe(
       'Headline card: Is this the end?',
     )
+  })
+})
+
+describe('carousels', () => {
+  const story = {
+    title: 'Mercedes clinch the title',
+    keyFacts: ['Mercedes scored 38 points.', 'x'.repeat(200), 'Norris won from pole.'],
+  }
+
+  it('keeps the writer’s facts only when the design makes carousels', () => {
+    const draft = {
+      headline: 'Mercedes clinch it',
+      facts: ['One.', ' ', 'Two.', 'Three.', 'Four.'],
+    }
+    expect(cardFromDraft(DEFAULT_CARD_DESIGN, story, draft).facts).toBeUndefined()
+    const card = cardFromDraft({ ...DEFAULT_CARD_DESIGN, carousel: true }, story, draft)
+    expect(card.facts).toEqual(['One.', 'Two.', 'Three.'])
+    expect(slideCount(card)).toBe(4)
+  })
+
+  it('falls back to the story’s key facts that fit a slide whole', () => {
+    const card = cardFromDraft({ ...DEFAULT_CARD_DESIGN, carousel: true }, story, {
+      headline: 'Mercedes clinch it',
+    })
+    expect(card.facts).toEqual(['Mercedes scored 38 points.', 'Norris won from pole.'])
+  })
+
+  it('describes each slide for screen readers', () => {
+    const card = {
+      headline: 'Mercedes clinch it',
+      facts: ['Norris won from pole'],
+      source: 'f1.com',
+    }
+    expect(cardAltText(card, 1)).toBe('Slide 2 of 2: Norris won from pole. From f1.com.')
   })
 })

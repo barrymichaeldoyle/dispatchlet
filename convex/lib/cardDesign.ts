@@ -57,11 +57,15 @@ export type CardContent = {
   theme?: string
   /** One post's changes to how its card is set: everything else follows the design. */
   style?: CardStyle
+  /** The carousel's slides after the headline, one fact each. */
+  facts?: string[]
 }
 
 export type CardStyle = Infer<typeof cardStyleValidator>
 
 export const MAX_THEMES = 12
+/** Slides after the headline when a design makes carousels. */
+export const MAX_FACT_SLIDES = 3
 export const LIMITS = {
   themeName: 30,
   when: 200,
@@ -70,6 +74,7 @@ export const LIMITS = {
   label: 28,
   headline: 140,
   highlight: 10,
+  fact: 120,
 }
 
 export const DEFAULT_CARD_DESIGN: CardDesign = {
@@ -101,6 +106,8 @@ export const cardDesignValidator = v.object({
   layout: v.union(...CARD_LAYOUTS.map((l) => v.literal(l))),
   font: v.union(...CARD_FONTS.map((f) => v.literal(f))),
   showSource: v.boolean(),
+  /** Follow the headline with slides of the story's key facts, as one Instagram carousel. */
+  carousel: v.optional(v.boolean()),
   logo: v.optional(v.id('_storage')),
   themes: v.array(themeValidator),
 })
@@ -118,6 +125,7 @@ export const cardContentValidator = v.object({
   highlight: v.optional(v.string()),
   theme: v.optional(v.string()),
   style: v.optional(cardStyleValidator),
+  facts: v.optional(v.array(v.string())),
 })
 
 /** A card's content with its source, as the renderer takes it. */
@@ -282,7 +290,13 @@ export function cleanStyle(style: CardStyle | null | undefined): CardStyle | und
  * What a screen reader hears for a card: what it says, in reading order, and where it is from.
  * The caption carries the rest, so this stays short.
  */
-export function cardAltText(card: CardContent): string {
+export function cardAltText(card: CardContent, slide = 0): string {
+  const fact = slide > 0 ? card.facts?.[slide - 1] : undefined
+  if (fact) {
+    const source = card.source.trim() ? ` From ${sourceLabel(card.source)}.` : ''
+    const said = fact.trim().replace(/[.!?…]?$/, (end) => end || '.')
+    return `Slide ${slide + 1} of ${slideCount(card)}: ${said}${source}`
+  }
   const headline = card.headline.replace(/\s+/g, ' ').trim()
   const parts = [
     card.highlight?.trim(),
@@ -301,14 +315,25 @@ export function cleanContent(content: {
   highlight?: string | null
   theme?: string | null
   style?: CardStyle | null
+  facts?: (string | null)[] | null
 }): Omit<CardContent, 'source'> {
+  const facts = (content.facts ?? [])
+    .map((fact) => cut(fact, LIMITS.fact))
+    .filter((fact): fact is string => Boolean(fact))
+    .slice(0, MAX_FACT_SLIDES)
   return {
     label: cut(content.label, LIMITS.label),
     headline: cutLines(content.headline, LIMITS.headline),
     highlight: cut(content.highlight, LIMITS.highlight),
     theme: content.theme?.trim() || undefined,
     style: cleanStyle(content.style),
+    facts: facts.length ? facts : undefined,
   }
+}
+
+/** How many images a card makes: the headline, then a slide per fact. */
+export function slideCount(card: Pick<CardContent, 'facts'>): number {
+  return 1 + (card.facts?.length ?? 0)
 }
 
 /**
@@ -323,9 +348,17 @@ export function cardFromDraft(
     headline: string
     highlight?: string | null
     theme?: string | null
+    facts?: string[] | null
   } | null,
 ): Omit<CardContent, 'source'> {
   const content = cleanContent(draft ?? { headline: story.title })
+  if (!design.carousel) content.facts = undefined
+  // A carousel without the writer's facts uses the story's own, where they fit a slide whole.
+  else if (!content.facts)
+    content.facts = cleanContent({
+      headline: '',
+      facts: (story.keyFacts ?? []).filter((f) => [...f.trim()].length <= LIMITS.fact),
+    }).facts
   if (!content.headline) content.headline = cleanContent({ headline: story.title }).headline
   const facts = [story.title, story.summary ?? '', ...(story.keyFacts ?? [])].join('\n')
   if (content.highlight && !facts.toLowerCase().includes(content.highlight.toLowerCase()))

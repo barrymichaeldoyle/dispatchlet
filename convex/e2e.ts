@@ -304,6 +304,9 @@ async function seed(ctx: MutationCtx, userId: Id<'users'>) {
     text: 'Mercedes are constructors’ champions again.',
     createdAt: lastRunAt - 9 * DAY + 30_000,
     status: 'dry',
-    card: { headline: 'Mercedes clinch the constructors’ title in São Paulo as Norris wins' },
+    card: {
+      headline: 'Mercedes clinch the constructors’ title in São Paulo as Norris wins',
+      facts: ['It is the team’s ninth constructors’ title.'],
+    },
   })
 }

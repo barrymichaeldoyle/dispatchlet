@@ -14,7 +14,9 @@ import {
   contrast,
   designProblem,
   LIMITS,
+  MAX_FACT_SLIDES,
   MAX_THEMES,
+  slideCount,
   type CardAlign,
   type CardContent,
   type CardDesign,
@@ -100,6 +102,10 @@ const SAMPLES = [
       headline: 'Record heat hits Europe',
       highlight: '46°C',
       source: 'BBC News',
+      facts: [
+        'Spain recorded 46°C in Seville, its hottest June day on record.',
+        'Health alerts are in force in six countries.',
+      ],
     },
   },
   {
@@ -109,6 +115,11 @@ const SAMPLES = [
       headline: 'Central bank holds rates as inflation cools for a third month',
       highlight: '2.1%',
       source: 'Reuters',
+      facts: [
+        'Inflation fell to 2.1% in May, from 2.4% in April.',
+        'Seven of nine members voted to hold.',
+        'Markets now expect a cut in September.',
+      ],
     },
   },
   {
@@ -119,6 +130,11 @@ const SAMPLES = [
         'Regulators agree new rules for AI models, with fines of up to 7% of turnover and two years to comply',
       highlight: '7%',
       source: 'Financial Times',
+      facts: [
+        'Fines reach 7% of global turnover for the most serious breaches.',
+        'Companies have two years to comply once the rules are published.',
+        'Open models under a size threshold are exempt from most duties.',
+      ],
     },
   },
 ] satisfies { name: string; content: CardContent }[]
@@ -315,6 +331,40 @@ type Automation = {
   cardsAllowed: boolean
 }
 
+/** Which slide of a carousel the preview shows: the headline, then each fact. */
+function SlidePicker({
+  name,
+  count,
+  slide,
+  onChange,
+}: {
+  name: string
+  count: number
+  slide: number
+  onChange: (slide: number) => void
+}) {
+  if (count < 2) return null
+  return (
+    <div className="card-edit-row">
+      <span id={`${name}-label`}>Slide</span>
+      <div className="app-field app-segments" role="radiogroup" aria-labelledby={`${name}-label`}>
+        {Array.from({ length: count }, (_, i) => (
+          <label key={i} className="app-radio" data-checked={slide === i}>
+            <input
+              type="radio"
+              name={name}
+              checked={slide === i}
+              onChange={() => onChange(i)}
+              aria-label={i === 0 ? 'Slide 1, the headline' : `Slide ${i + 1}, a fact`}
+            />
+            {i + 1}
+          </label>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 const suggestedKey = (id: string) => `dispatchlet:card-themes-suggested:${id}`
 
 function suggestedBefore(id: string): boolean {
@@ -343,6 +393,7 @@ export function CardDesigner({ a }: { a: Automation }) {
   const [sample, setSample] = useState(1)
   const [custom, setCustom] = useState('')
   const [previewTheme, setPreviewTheme] = useState(0)
+  const [previewSlide, setPreviewSlide] = useState(0)
   const dirty = JSON.stringify(design) !== saved
   const problem = designProblem(design)
   const theme = design.themes[Math.min(previewTheme, design.themes.length - 1)]!
@@ -352,9 +403,11 @@ export function CardDesigner({ a }: { a: Automation }) {
     ...(design.layout === 'quote' ? QUOTE_SAMPLE : {}),
     ...(custom.trim() ? { headline: custom.trim().slice(0, LIMITS.headline) } : {}),
     theme: theme.name,
+    facts: design.carousel ? base.facts : undefined,
   }
-  const image = useCardImage(JSON.stringify([design, content]), () =>
-    problem ? Promise.resolve(null) : preview({ automationId: a._id, design, content }),
+  const slide = Math.min(previewSlide, slideCount(content) - 1)
+  const image = useCardImage(JSON.stringify([design, content, slide]), () =>
+    problem ? Promise.resolve(null) : preview({ automationId: a._id, design, content, slide }),
   )
   const fetchSuggestions = (first: boolean) =>
     suggestThemes({ id: a._id })
@@ -475,6 +528,17 @@ export function CardDesigner({ a }: { a: Automation }) {
                 onChange={(e) => setDesign({ ...design, showSource: e.target.checked })}
               />
               <span>Name the source under the headline</span>
+            </label>
+            <label className="card-check">
+              <input
+                type="checkbox"
+                checked={design.carousel ?? false}
+                onChange={(e) => setDesign({ ...design, carousel: e.target.checked })}
+              />
+              <span>
+                Make carousels: up to {MAX_FACT_SLIDES} slides of the story’s key facts after the
+                headline
+              </span>
             </label>
             <div className="card-logo">
               {logoSrc && design.logo ? (
@@ -616,6 +680,12 @@ export function CardDesigner({ a }: { a: Automation }) {
                 </select>
               </label>
             ) : null}
+            <SlidePicker
+              name="card-sample-slide"
+              count={slideCount(content)}
+              slide={slide}
+              onChange={setPreviewSlide}
+            />
           </div>
         </div>
       </div>
@@ -671,13 +741,7 @@ export function CardDesigner({ a }: { a: Automation }) {
 type PostCard = {
   _id: Id<'posts'>
   status: string
-  card: {
-    label?: string
-    headline: string
-    highlight?: string
-    theme?: string
-    style?: CardStyle
-  } | null
+  card: Omit<CardContent, 'source'> | null
 }
 
 const CARD_EDITABLE = new Set(['dry', 'held', 'draft'])
@@ -740,12 +804,21 @@ export function PostCardEditor({
   const [card, setCard] = useState(initial)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [slide, setSlide] = useState(0)
   const changed = JSON.stringify(card) !== JSON.stringify(initial)
-  const image = useCardImage(shown ? JSON.stringify(card) : '', () =>
+  const facts = card.facts ?? []
+  const count = 1 + facts.length
+  const shownSlide = Math.min(slide, count - 1)
+  const image = useCardImage(shown ? JSON.stringify([card, shownSlide]) : '', () =>
     shown
-      ? draw({ postId: post._id, card: card.headline.trim() ? card : undefined })
+      ? draw({
+          postId: post._id,
+          card: card.headline.trim() ? card : undefined,
+          slide: shownSlide,
+        })
       : Promise.resolve(null),
   )
+  const setFacts = (next: string[]) => setCard({ ...card, facts: next.length ? next : undefined })
   const design = automation?.cardDesign
   const style = card.style ?? {}
   const layout = style.layout ?? design?.layout
@@ -756,7 +829,11 @@ export function PostCardEditor({
   if (!shown)
     return (
       <p className="app-story-actions">
-        <span className="app-muted">Posted with a headline card. </span>
+        <span className="app-muted">
+          {count > 1
+            ? `Posted with a carousel of ${count} cards. `
+            : 'Posted with a headline card. '}
+        </span>
         <button type="button" className="app-link" onClick={() => setShown(true)}>
           Show the card
         </button>
@@ -766,7 +843,20 @@ export function PostCardEditor({
     <div className="post-card" data-editing={open}>
       <div className="post-card-layout">
         <div className="post-card-preview">
-          <CardImage {...image} alt="The headline card posted with this caption" />
+          <CardImage
+            {...image}
+            alt={
+              count > 1
+                ? `Slide ${shownSlide + 1} of ${count} of the carousel posted with this caption`
+                : 'The headline card posted with this caption'
+            }
+          />
+          <SlidePicker
+            name={`card-slide-${post._id}`}
+            count={count}
+            slide={shownSlide}
+            onChange={setSlide}
+          />
           {editable && !open ? (
             <button type="button" className="app-link" onClick={() => setOpen(true)}>
               Edit the card
@@ -782,6 +872,7 @@ export function PostCardEditor({
                 value={card.headline}
                 maxLength={LIMITS.headline}
                 onChange={(e) => setCard({ ...card, headline: e.target.value })}
+                onFocus={() => setSlide(0)}
               />
               <span className="app-muted">Press Enter to break a line where you want it.</span>
             </label>
@@ -809,6 +900,49 @@ export function PostCardEditor({
                   </span>
                 )}
               </label>
+            ) : null}
+            {design?.carousel || facts.length ? (
+              <fieldset className="card-facts">
+                <legend>Fact slides</legend>
+                {facts.map((fact, i) => (
+                  <div key={i} className="card-fact">
+                    <label>
+                      <span>{`Slide ${i + 2}`}</span>
+                      <textarea
+                        rows={2}
+                        value={fact}
+                        maxLength={LIMITS.fact}
+                        onFocus={() => setSlide(i + 1)}
+                        onChange={(e) =>
+                          setFacts(facts.map((f, j) => (j === i ? e.target.value : f)))
+                        }
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="app-link"
+                      onClick={() => {
+                        setFacts(facts.filter((_, j) => j !== i))
+                        setSlide(Math.min(shownSlide, facts.length - 1))
+                      }}
+                    >
+                      {`Remove slide ${i + 2}`}
+                    </button>
+                  </div>
+                ))}
+                {facts.length < MAX_FACT_SLIDES ? (
+                  <button
+                    type="button"
+                    className="app-gate-secondary"
+                    onClick={() => {
+                      setFacts([...facts, ''])
+                      setSlide(facts.length + 1)
+                    }}
+                  >
+                    Add a fact slide
+                  </button>
+                ) : null}
+              </fieldset>
             ) : null}
             <label>
               <span>Layout</span>

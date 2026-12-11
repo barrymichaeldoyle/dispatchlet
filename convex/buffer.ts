@@ -18,6 +18,7 @@ import {
   cardAltText,
   cardRenderValidator,
   cardFromDraft,
+  slideCount,
   DEFAULT_CARD_DESIGN,
   type CardContent,
   type CardDesign,
@@ -1145,29 +1146,38 @@ function b64(value: string): string {
  * Renders the story's headline card and uploads it to Buffer in one tus request, which answers
  * with a ready asset. Returns the asset id to attach. Needs the assets:write scope.
  */
-/** The image input a card becomes in Buffer: drawn, uploaded, and described for screen readers. */
+/** The image input a card's slide becomes in Buffer: drawn, uploaded, and described. */
 type CardAsset = { image: { id: string; metadata: { altText: string } } }
 
 async function uploadCard(
   ctx: ActionCtx,
   userId: Id<'users'>,
   post: Pick<CreatePostInput, 'card' | 'organizationId' | 'service'>,
-): Promise<CardAsset> {
+): Promise<CardAsset[]> {
   if (!post.card || !post.organizationId)
     throw new BufferPostError(`A ${post.service} post needs its story for the image.`, 'invalid')
-  return await cardAsset(ctx, userId, post.organizationId, post.card)
+  return await cardAssets(ctx, userId, post.organizationId, post.card)
 }
 
-async function cardAsset(
+/** Every slide of a card, uploaded in order: the headline, then a slide per fact. */
+async function cardAssets(
   ctx: ActionCtx,
   userId: Id<'users'>,
   organizationId: string,
   card: NonNullable<CreatePostInput['card']>,
-): Promise<CardAsset> {
+): Promise<CardAsset[]> {
   const content = await cardContentFor(ctx, card)
-  const png = await ctx.runAction(internal.cards.render, { design: card.design, content })
-  const id = await uploadImage(ctx, userId, organizationId, png)
-  return { image: { id, metadata: { altText: cardAltText(content) } } }
+  const assets: CardAsset[] = []
+  for (let slide = 0; slide < slideCount(content); slide++) {
+    const png = await ctx.runAction(internal.cards.render, {
+      design: card.design,
+      content,
+      slide,
+    })
+    const id = await uploadImage(ctx, userId, organizationId, png)
+    assets.push({ image: { id, metadata: { altText: cardAltText(content, slide) } } })
+  }
+  return assets
 }
 
 /** What a card says, with its story's source; made from the story when the post has none. */
@@ -1224,11 +1234,11 @@ export async function createBufferPost(
   post: CreatePostInput,
 ): Promise<CreatedPost> {
   const metadata = postMetadata(post)
-  const asset = IMAGE_SERVICES.has(post.service) ? await uploadCard(ctx, userId, post) : null
+  const assets = IMAGE_SERVICES.has(post.service) ? await uploadCard(ctx, userId, post) : null
   const input: Record<string, unknown> = {
     channelId: post.channelId,
     text: post.text,
-    ...(asset ? { assets: [asset] } : {}),
+    ...(assets ? { assets } : {}),
     schedulingType: 'automatic',
     aiAssisted: true,
     source: 'dispatchlet',
@@ -1280,7 +1290,7 @@ export async function replaceBufferCard(
   text: string,
   card: NonNullable<CreatePostInput['card']>,
 ): Promise<void> {
-  const asset = await cardAsset(ctx, userId, organizationId, card)
+  const assets = await cardAssets(ctx, userId, organizationId, card)
   const { editPost } = await bufferCallFor<{
     editPost: MutationPayload & { post?: { id: string } }
   }>(
@@ -1298,7 +1308,7 @@ export async function replaceBufferCard(
         id: bufferPostId,
         text,
         saveToDraft: true,
-        assets: [asset],
+        assets,
       },
     },
     'interactive',
@@ -1552,15 +1562,19 @@ export const cardFor = internalQuery({
 
 /** The image an Instagram post carries, drawn the same way as the one sent. */
 export const cardPreview = action({
-  args: { postId: v.id('posts'), card: v.optional(cardContentValidator) },
+  args: {
+    postId: v.id('posts'),
+    card: v.optional(cardContentValidator),
+    slide: v.optional(v.number()),
+  },
   returns: v.union(v.bytes(), v.null()),
-  handler: async (ctx, { postId, card }): Promise<ArrayBuffer | null> => {
+  handler: async (ctx, { postId, card, slide }): Promise<ArrayBuffer | null> => {
     const userId = await getAuthUserId(ctx)
     if (!userId) throw new ConvexError('Not signed in')
     const found = await ctx.runQuery(internal.buffer.cardFor, { userId, postId })
     if (!found) return null
     const content = card ? { ...card, source: found.content.source } : found.content
-    return await ctx.runAction(internal.cards.render, { design: found.design, content })
+    return await ctx.runAction(internal.cards.render, { design: found.design, content, slide })
   },
 })
 
@@ -1570,14 +1584,15 @@ export const designPreview = action({
     automationId: v.id('automations'),
     design: cardDesignValidator,
     content: cardRenderValidator,
+    slide: v.optional(v.number()),
   },
   returns: v.bytes(),
-  handler: async (ctx, { automationId, design, content }): Promise<ArrayBuffer> => {
+  handler: async (ctx, { automationId, design, content, slide }): Promise<ArrayBuffer> => {
     const userId = await getAuthUserId(ctx)
     if (!userId) throw new ConvexError('Not signed in')
     const owned = await ctx.runQuery(internal.buffer.ownsAutomation, { userId, automationId })
     if (!owned) throw new ConvexError('Automation not found')
-    return await ctx.runAction(internal.cards.render, { design, content })
+    return await ctx.runAction(internal.cards.render, { design, content, slide })
   },
 })
 

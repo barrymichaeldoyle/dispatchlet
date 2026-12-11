@@ -4835,6 +4835,28 @@ a.app-week-count:hover {
   font-size: 14px;
 }
 
+.card-facts {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.card-fact {
+  display: grid;
+  gap: 4px;
+}
+
+.card-fact .app-link {
+  justify-self: start;
+  font-size: 14px;
+}
+
+.card-facts > .app-gate-secondary {
+  justify-self: start;
+}
+
 .card-edit-size input[type='range'] {
   width: 100%;
   accent-color: var(--color-pine);

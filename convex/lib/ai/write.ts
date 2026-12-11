@@ -3,7 +3,7 @@ import type { Playbook } from '../playbook'
 import { SERVICE_NAMES } from '../playbook'
 import type { Service } from './setup'
 import { yearsSince, type Candidate } from './research'
-import { CARD_LAYOUT_NAMES, LIMITS, type CardDesign } from '../cardDesign'
+import { CARD_LAYOUT_NAMES, LIMITS, MAX_FACT_SLIDES, type CardDesign } from '../cardDesign'
 
 /** What each service accepts. X is 280 unless the channel is Premium; Mastodon servers vary. */
 export const SERVICE_LIMITS: Record<
@@ -50,6 +50,11 @@ export const PostDraft = z.object({
       headline: z.string(),
       highlight: z.string().nullable(),
       theme: z.string().nullable(),
+      facts: z
+        .array(z.string())
+        .nullable()
+        .optional()
+        .describe('Slides after the headline when the card is a carousel; null otherwise'),
     })
     .nullable()
     .optional()
@@ -272,6 +277,11 @@ export function cardBrief(design: CardDesign): string[] {
     design.layout === 'number'
       ? `- highlight: the one figure the story turns on, copied exactly from the key facts, such as P1, 0.084s or £2bn, at most ${LIMITS.highlight} characters; null when there is none.`
       : '- highlight: null.',
+  )
+  lines.push(
+    design.carousel
+      ? `- facts: the card is a carousel, so give 2 or ${MAX_FACT_SLIDES} slides to follow the headline. Each is one fact from the key facts, as one sentence of at most ${LIMITS.fact} characters, with nothing added and in the order a reader needs them. Do not repeat the headline. Give fewer, or none, when the key facts do not hold more.`
+      : '- facts: null.',
   )
   if (design.themes.length > 1) {
     lines.push(

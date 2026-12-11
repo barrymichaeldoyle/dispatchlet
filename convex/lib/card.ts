@@ -6,6 +6,7 @@ import satori from 'satori'
 import { CARD_FONT_FILES } from './cardFonts'
 import {
   inkOn,
+  slideCount,
   sourceLabel,
   type CardAlign,
   type CardContent,
@@ -513,8 +514,53 @@ function quoteLayout({ design, theme, card, setting, logo }: Parts) {
   ])
 }
 
+/** A slide after the headline: where it sits in the carousel, then one fact from the story. */
+function factLayout({ design, theme, card, setting, logo }: Parts, slide: number) {
+  const fact = card.facts?.[slide - 1] ?? ''
+  const height = INNER_H - 72 - 80 - sourceSpace(design, card.source)
+  return page(theme, design, [
+    el(
+      'div',
+      {
+        display: 'flex',
+        width: INNER_W,
+        height: 72,
+        justifyContent: 'space-between',
+        alignItems: 'flex-start',
+      },
+      present([
+        el(
+          'div',
+          {
+            display: 'flex',
+            alignItems: 'center',
+            gap: 20,
+            fontSize: 36,
+            fontWeight: 600,
+            color: theme.accent,
+            letterSpacing: '0.04em',
+          },
+          [
+            el('div', { display: 'flex', width: 48, height: 12, background: theme.accent }),
+            `${slide + 1} / ${slideCount(card)}`,
+          ],
+        ),
+        logoNode(logo),
+      ]),
+    ),
+    body(
+      setting,
+      present([
+        textBlock(fact, design, setting, { width: INNER_W, height }, { max: 96, min: 44 }),
+        sourceLine(design, theme, setting, card.source),
+      ]),
+      { paddingTop: 80 },
+    ),
+  ])
+}
+
 /**
- * A PNG of one card. `logo` is the design's logo as a data URL, when it has one. The card's own
+ * A PNG of one slide of a card: the headline at 0, then its facts. `logo` is the design's logo as a data URL, when it has one. The card's own
  * style, when it has one, overrides the design's layout and sets its text.
  */
 export async function renderCard(
@@ -522,6 +568,7 @@ export async function renderCard(
   theme: CardTheme,
   card: CardContent,
   logo?: string,
+  slide = 0,
 ): Promise<Uint8Array> {
   const style = card.style
   const setting: Setting = {
@@ -532,13 +579,15 @@ export async function renderCard(
   const layout = style?.layout ?? design.layout
   const parts: Parts = { design: { ...design, layout }, theme, card, setting, logo }
   const tree =
-    layout === 'band'
-      ? bandLayout(parts)
-      : layout === 'number'
-        ? numberLayout(parts)
-        : layout === 'quote'
-          ? quoteLayout(parts)
-          : headlineLayout(parts)
+    slide > 0 && card.facts?.[slide - 1]
+      ? factLayout(parts, slide)
+      : layout === 'band'
+        ? bandLayout(parts)
+        : layout === 'number'
+          ? numberLayout(parts)
+          : layout === 'quote'
+            ? quoteLayout(parts)
+            : headlineLayout(parts)
   const svg = await satori(tree as never, {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,

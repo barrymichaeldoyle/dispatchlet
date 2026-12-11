@@ -264,7 +264,13 @@ test('a post’s card can be reworded and reset before it leaves', async ({ page
   const preview = page.locator('.post-card .card-preview img')
   await expect(preview).toBeVisible({ timeout: 20_000 })
   const first = await preview.getAttribute('src')
+  // The post is a carousel: its second slide is a fact, drawn on its own.
+  await page.locator('.post-card .app-radio', { hasText: '2' }).click()
+  await expect(preview).not.toHaveAttribute('src', first!, { timeout: 20_000 })
+  await page.locator('.post-card .app-radio', { hasText: '1' }).click()
   await page.getByRole('button', { name: 'Edit the card' }).click()
+  await page.getByRole('button', { name: 'Add a fact slide' }).click()
+  await page.getByRole('textbox', { name: 'Slide 3' }).fill('Norris won from pole.')
   const headline = page.getByRole('textbox', { name: /^Headline/ })
   await headline.fill('Mercedes clinch the title')
   await headline.press('End')
@@ -287,6 +293,7 @@ test('a post’s card can be reworded and reset before it leaves', async ({ page
     'Mercedes clinch the title\nas Norris wins',
   )
   await expect(page.getByRole('radio', { name: 'Centre' })).toBeChecked()
+  await expect(page.getByRole('textbox', { name: 'Slide 3' })).toHaveValue('Norris won from pole.')
   await page.getByRole('button', { name: 'Back to the design’s settings' }).click()
   await expect(page.getByRole('radio', { name: 'Left' })).toBeChecked()
 })

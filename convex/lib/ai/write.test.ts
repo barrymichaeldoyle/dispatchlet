@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  cardBrief,
   checkPost,
   creditedOutlets,
   limitFor,
@@ -13,6 +14,7 @@ import {
   type TargetChannel,
 } from './write'
 import type { Playbook } from '../playbook'
+import { DEFAULT_CARD_DESIGN } from '../cardDesign'
 
 const playbook: Playbook = {
   name: 'T',
@@ -351,5 +353,14 @@ describe('trimToFit', () => {
 
   it('leaves threads to the writer', () => {
     expect(trimToFit({ ...draftOf(sentence(60)), thread: ['more'] }, x, playbook)).toBeNull()
+  })
+})
+
+describe('what the writer is told about cards', () => {
+  it('asks for fact slides only when the design makes carousels', () => {
+    expect(cardBrief(DEFAULT_CARD_DESIGN).join('\n')).toContain('- facts: null.')
+    const carousel = cardBrief({ ...DEFAULT_CARD_DESIGN, carousel: true }).join('\n')
+    expect(carousel).toContain('the card is a carousel')
+    expect(carousel).not.toContain('- facts: null.')
   })
 })
