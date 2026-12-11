@@ -2779,6 +2779,10 @@
 }
 
 /* "Invite friends" in the side bar: a nav row with a pill saying what it gives. */
+.app-side-nav .app-side-invite {
+  white-space: nowrap;
+}
+
 .app-side-nav .app-side-invite .app-nav-icon {
   color: var(--color-pine);
 }
@@ -2812,6 +2816,11 @@
 .app-invite-link input {
   flex: 1;
   min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-rule);
+  background: var(--color-card);
+  color: var(--color-ink);
   font-family: var(--font-mono);
   font-size: 14px;
 }
@@ -2826,6 +2835,10 @@
 .app-invite-stats dt {
   font-size: 13px;
   color: var(--color-muted);
+}
+
+.app-invite .app-muted {
+  margin-top: 16px;
 }
 
 .app-invite-stats dd {

@@ -13,7 +13,7 @@ export const Route = createFileRoute('/terms')({
 
 function Terms() {
   return (
-    <LegalPage title="Terms of use" updated="8 Dec 2026">
+    <LegalPage title="Terms of use" updated="11 Dec 2026">
       <p>
         Dispatchlet is run by Barry Michael Doyle, an individual based in South Africa. These terms
         apply when you use dispatchlet.com or the Dispatchlet app. If you do not agree with them, do
@@ -68,6 +68,34 @@ function Terms() {
         Dispatchlet. So runs can be daily or weekly, and a run may be delayed, or skipped if a daily
         spending limit is reached. The free allowance and these limits may change. If they do, it
         will not take away runs you have already been given.
+      </p>
+
+      <h2>Invites and thanks runs</h2>
+      <p>
+        You can invite people with your own link from settings. Someone who signs up through it,
+        whose account is new and who has never had the paid plan, gets their first month free: the
+        monthly plan costs nothing for its first month, or the yearly plan costs $12 less in its
+        first year. Paddle still takes their card, and the plan renews at the normal price unless
+        they cancel before then.
+      </p>
+      <p>
+        When someone you invited has paid for a month of the plan (a monthly plan that has renewed,
+        or a yearly plan still running a month after it started), you earn a free month, or two if
+        they chose the yearly plan. You can earn up to 12 months in any 12 months. If you are on the
+        paid plan, your next renewal moves later by those months and you are not charged for them.
+        If you are not, you get the plan’s runs for each month, which do not expire, and headline
+        cards on your posts for that time. Free months have no cash value.
+      </p>
+      <p>
+        Inviting yourself, or making accounts to earn months, does not count. Dispatchlet may
+        withhold or take back months earned that way, and may change or end the invite offer at any
+        time. A change or end does not take away months you have already earned, or the free month
+        of anyone who joined through your link before then.
+      </p>
+      <p>
+        Dispatchlet may also give runs as thanks for feedback, for example when an idea you sent is
+        built. These are a gift, not something you can claim. Like earned runs, they are used after
+        your free or plan runs and do not expire.
       </p>
 
       <h2>The example on the home page</h2>

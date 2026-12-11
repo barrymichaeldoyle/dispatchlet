@@ -494,7 +494,7 @@ function InviteNavLink() {
     >
       <NavIcon kind="gift" />
       Invite friends
-      <span className="app-side-invite-pill">Get a month</span>
+      <span className="app-side-invite-pill">+1 month</span>
     </Link>
   )
 }

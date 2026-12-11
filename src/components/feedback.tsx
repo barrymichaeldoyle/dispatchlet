@@ -99,7 +99,7 @@ export function FeedbackInvite() {
       <span className="app-feedback-invite-text">
         {unread
           ? 'See what happened to your feedback.'
-          : 'Tell me what to build or fix next. Ideas that ship earn you free runs.'}
+          : 'Tell me what to build or fix next. Ideas that ship can earn you free runs.'}
       </span>
     </button>
   )
@@ -117,7 +117,7 @@ export function FeedbackAsk() {
         <h2 id="feedback-ask">Your first post is out. How did it go?</h2>
         <p className="app-muted">
           A line about what worked or what got in the way helps me decide what to build next. Ideas
-          that ship earn you free runs.
+          that ship can earn you free runs.
         </p>
       </div>
       <div className="app-gate-actions">
