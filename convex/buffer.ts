@@ -1615,13 +1615,15 @@ export const probeCard = internalAction({
     channelId: v.string(),
     organizationId: v.string(),
     storyId: v.id('stories'),
+    /** A design to try instead of the default, such as one that makes carousels. */
+    design: v.optional(cardDesignValidator),
   },
   returns: v.object({ id: v.string(), status: v.string() }),
-  handler: async (ctx, { userId, channelId, organizationId, storyId }) => {
+  handler: async (ctx, { userId, channelId, organizationId, storyId, design }) => {
     const created = await createBufferPost(ctx, userId, {
       channelId,
       organizationId,
-      card: { design: DEFAULT_CARD_DESIGN, storyId },
+      card: { design: design ?? DEFAULT_CARD_DESIGN, storyId },
       service: 'instagram',
       text: 'Dispatchlet image check. This draft was made to confirm headline cards reach Buffer. Delete me.',
       mode: 'draft',
