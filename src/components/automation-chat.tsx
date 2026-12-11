@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery } from 'convex/react'
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import { api } from '../../convex/_generated/api'
@@ -381,6 +382,16 @@ function TurnView({
                     )
                   : turn.assistantText}
               </p>
+              {turn.kind !== 'proposal' && /\bCard tab\b/i.test(turn.assistantText ?? '') ? (
+                <Link
+                  to="/app/a/$id"
+                  params={{ id: automation._id }}
+                  search={{ tab: 'card' }}
+                  className="app-link"
+                >
+                  Open the Card tab
+                </Link>
+              ) : null}
               {turn.kind === 'proposal' && turn.proposalId ? (
                 <Proposal
                   editId={turn.proposalId}

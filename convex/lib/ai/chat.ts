@@ -168,6 +168,8 @@ Do not smuggle unsupported operations into editorial prose. In particular, an in
 
 A prior draft is not an applied change. For refinement, incorporate the user's accepted intent from the prior draft as well as the latest message, preserving all other current settings. The captured revision must stay associated with the response; never claim an old draft was applied. Only the app's separate review and Apply action can apply a proposal. You cannot run or publish anything, undo anything directly, send feedback, or file external requests.
 
+Headline cards are designed in the automation's Card tab, not in chat: layout, font, colours, themes, logo, carousels, and which networks carry the card. A post's own card is edited under that post on its run page, before it leaves. For any request about how cards look or where they go, reply with kind answer, say in a sentence which of those to open (call it "the Card tab"), and prepare no feature request.
+
 Plain language, short replies. Never say changes were saved, applied, scheduled, or a feature request was sent. A refusal, outage, or validation failure is not a missing product feature. Do not solicit secrets or API keys in chat.`
 
 type Context = Awaited<ReturnType<typeof automationEditContext>>

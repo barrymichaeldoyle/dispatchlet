@@ -9,6 +9,7 @@ import {
   CARD_FONTS,
   CARD_LAYOUT_NAMES,
   CARD_LAYOUTS,
+  CARD_NETWORKS,
   CARD_POSITIONS,
   CARD_SIZE,
   contrast,
@@ -25,7 +26,7 @@ import {
   type CardStyle,
   type CardTheme,
 } from '../../convex/lib/cardDesign'
-import { errorText } from '../lib/format'
+import { errorText, serviceName } from '../lib/format'
 import { BusyLabel } from './busy-label'
 
 /**
@@ -329,6 +330,7 @@ type Automation = {
   cardDesignSaved: boolean
   cardLogoUrl: string | null
   cardsAllowed: boolean
+  channels: { service: string }[]
 }
 
 /** Which slide of a carousel the preview shows: the headline, then each fact. */
@@ -394,6 +396,7 @@ export function CardDesigner({ a }: { a: Automation }) {
   const [custom, setCustom] = useState('')
   const [previewTheme, setPreviewTheme] = useState(0)
   const [previewSlide, setPreviewSlide] = useState(0)
+  const otherNetworks = CARD_NETWORKS.filter((n) => a.channels.some((c) => c.service === n))
   const dirty = JSON.stringify(design) !== saved
   const problem = designProblem(design)
   const theme = design.themes[Math.min(previewTheme, design.themes.length - 1)]!
@@ -471,8 +474,9 @@ export function CardDesigner({ a }: { a: Automation }) {
   return (
     <section className="app-section card-designer">
       <p className="app-muted">
-        Instagram posts go out under a card made from the story. Design it once here: the text sizes
-        itself to fit, and each story gets the theme that matches it.
+        Instagram posts go out under a card made from the story, and posts on other networks can
+        carry it too. Design it once here: the text sizes itself to fit, and each story gets the
+        theme that matches it.
       </p>
       {a.cardsAllowed ? null : (
         <p className="card-plan-note">
@@ -480,7 +484,7 @@ export function CardDesigner({ a }: { a: Automation }) {
           <Link to="/app/settings" hash="plan">
             Subscribe
           </Link>{' '}
-          to post them to Instagram. Designing them is free, and a dry run shows each story’s card.
+          to post them. Designing them is free, and a dry run shows each story’s card.
         </p>
       )}
       <div className="card-designer-grid">
@@ -579,6 +583,34 @@ export function CardDesigner({ a }: { a: Automation }) {
               ) : null}
             </div>
             <p className="app-muted">A PNG with a transparent background works best, under 1 MB.</p>
+          </fieldset>
+          <fieldset>
+            <legend>Other networks</legend>
+            <p className="app-muted">
+              Instagram posts always carry the card. On other networks it takes the place of the
+              link preview, and the story’s link goes in the post’s text. They get the headline card
+              only; carousels are for Instagram.
+            </p>
+            {otherNetworks.length ? (
+              otherNetworks.map((service) => (
+                <label key={service} className="card-check">
+                  <input
+                    type="checkbox"
+                    checked={design.networks?.includes(service) ?? false}
+                    onChange={(e) => {
+                      const rest = (design.networks ?? []).filter((n) => n !== service)
+                      setDesign({
+                        ...design,
+                        networks: e.target.checked ? [...rest, service] : rest,
+                      })
+                    }}
+                  />
+                  <span>Add the card to {serviceName(service)} posts</span>
+                </label>
+              ))
+            ) : (
+              <p className="app-muted">This automation posts to no other networks.</p>
+            )}
           </fieldset>
           <fieldset>
             <legend>Themes</legend>
@@ -740,6 +772,7 @@ export function CardDesigner({ a }: { a: Automation }) {
 
 type PostCard = {
   _id: Id<'posts'>
+  service: string
   status: string
   card: Omit<CardContent, 'source'> | null
 }
@@ -787,7 +820,7 @@ function Segments<T extends string>({
   )
 }
 
-/** The card under an Instagram post on the run page, editable until the post leaves. */
+/** The card a post carries, on the run page, editable until the post leaves. */
 export function PostCardEditor({
   post,
   automationId,
@@ -901,7 +934,7 @@ export function PostCardEditor({
                 )}
               </label>
             ) : null}
-            {design?.carousel || facts.length ? (
+            {post.service === 'instagram' && (design?.carousel || facts.length) ? (
               <fieldset className="card-facts">
                 <legend>Fact slides</legend>
                 {facts.map((fact, i) => (

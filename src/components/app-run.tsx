@@ -607,7 +607,7 @@ function PostCard({
       {post.linkAttachment ? (
         <p className="app-muted">Link card: {post.linkAttachment.title}</p>
       ) : null}
-      {post.service === 'instagram' ? (
+      {post.service === 'instagram' || post.card ? (
         shared ? (
           <p className="app-muted">Posted with a headline card.</p>
         ) : (
