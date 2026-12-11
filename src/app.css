@@ -5802,3 +5802,33 @@ input.app-select {
 .app-copy-next {
   display: block;
 }
+
+/* The same neutral shell is sent by the server and used while a saved session restores. */
+.app-loading-side {
+  pointer-events: none;
+}
+
+.app-loading-nav,
+.app-loading-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.app-loading-side span:empty {
+  display: block;
+  height: 16px;
+  width: 72%;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+}
+
+.app-loading-list span:empty {
+  width: 88%;
+}
+
+.app-loading-account {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-rule);
+}

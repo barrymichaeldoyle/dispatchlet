@@ -14,6 +14,7 @@ import { registerServiceWorker } from '../lib/service-worker'
 import { BusyLabel } from './busy-label'
 import { setLeaving, useLeaving } from '../lib/leaving'
 import { FeedbackInvite, FeedbackProvider } from './feedback'
+import { AppLoading } from './app-loading'
 import { SidebarIdentity } from './sidebar-identity'
 import { SidebarScroll } from './sidebar-scroll'
 import { SigningInLoader } from './signing-in'
@@ -63,8 +64,8 @@ function Gate() {
     url.searchParams.delete('signin')
     window.history.replaceState(window.history.state, '', url)
   }, [])
-  // "Signing you in" is only for a session that is on its way. A visitor with none goes straight
-  // to the sign-in page instead of seeing it flash past first.
+  // A stored session is being restored, not signed in again. Only an explicit sign-in or
+  // return from Buffer gets the sign-in screen; ordinary refreshes use the app skeleton.
   const expected = arrival.returning || hasStoredSession()
   const leaving = useLeaving()
   const signedOut = !isAuthenticated && !isLoading
@@ -90,7 +91,8 @@ function Gate() {
       })
   }, [signedIn, claimReferral])
   if (leaving && !signedOut) return <Screen title="Signing you out" />
-  if (isAuthenticated ? viewer === undefined : isLoading && expected) return <SigningIn />
+  if (isAuthenticated ? viewer === undefined : isLoading && expected)
+    return arrival.returning || arrival.asked ? <SigningIn /> : <AppLoading />
   if (!isAuthenticated || !viewer) return <SignIn asked={arrival.asked} />
   if (!viewer.allowed) return <Waitlisted email={viewer.email} />
   return (
@@ -131,7 +133,7 @@ const LEAVING = ['Opening Buffer.']
 function SigningIn({ steps = ARRIVING }: { steps?: string[] }) {
   return (
     <Screen title="Signing you in">
-      <SigningInLoader steps={steps} pickUp />
+      <SigningInLoader steps={steps} />
     </Screen>
   )
 }

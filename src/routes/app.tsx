@@ -11,7 +11,7 @@ import appOnlyCss from '../app.css?url'
 export const Route = createFileRoute('/app')({
   ssr: false,
   component: AppGate,
-  // Client-only, so the server sends the first screen sign-in shows rather than a blank page.
+  // Client-only: the root sends a neutral app shell until the browser restores its session.
   head: () => ({
     meta: [{ title: 'Dispatchlet' }, { name: 'robots', content: 'noindex, nofollow' }],
     links: [{ rel: 'stylesheet', href: appOnlyCss }],

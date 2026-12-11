@@ -9,8 +9,16 @@ test('the app page offers Buffer sign-in and stays out of search', async ({ page
   expect(sitemap).not.toContain('/app')
 })
 
-test('while sign-in finishes, the page names each step', async ({ page }) => {
-  // A stored session with no answer from Convex keeps the page in its signing-in state.
+test('the server sends a neutral app shell before it can read the browser session', async ({
+  request,
+}) => {
+  const html = await (await request.get('/app/settings')).text()
+  expect(html).toContain('app-loading-side')
+  expect(html).not.toContain('<h1>Signing you in</h1>')
+})
+
+test('a saved session restores into the app skeleton on refresh', async ({ page }, testInfo) => {
+  // Hold session validation open so the refresh state can be inspected.
   await page.routeWebSocket(/convex\.cloud/, () => {})
   await page.addInitScript(() => {
     const key = Object.keys(localStorage).find((k) => k.startsWith('__convexAuthJWT_'))
@@ -24,12 +32,15 @@ test('while sign-in finishes, the page names each step', async ({ page }) => {
     }
   })
   await page.goto('/app')
-  await expect(page.getByRole('heading', { name: 'Signing you in' })).toBeVisible()
-  const steps = page.locator('.signin-steps [data-active="true"]')
-  await expect(steps).toHaveText('Checking with Buffer.')
-  await expect(steps).toHaveText('Reading your account.', { timeout: 3000 })
-  await page.locator('.signin-dispatch').click()
-  await expect(page.locator('.signin-arrow.is-shot')).toHaveCount(1)
+  await expect(page.getByRole('status', { name: 'Loading' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Signing you in' })).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('status', { name: 'Loading' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Signing you in' })).toHaveCount(0)
+  await page.screenshot({
+    path: testInfo.outputPath('session-restore.png'),
+    animations: 'disabled',
+  })
 })
 
 test('a start link goes straight on to Buffer, and only once', async ({ page }) => {

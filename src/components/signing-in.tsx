@@ -5,21 +5,10 @@ import { BufferMark } from './brand-icons'
  * The signing-in loader: the mark dispatches small arrows toward Buffer, and the line under it
  * says which part is running. Clicking the mark sends one more. With reduced motion the arrows
  * stay put.
- *
- * The server sends this same loader for /app until the script runs (see `BootPlaceholder`), so
- * that `pickUp` lets the app's copy carry on the placeholder's arrows from where they are, rather
- * than starting them over. The placeholder has no steps yet; the app's line fades in.
  */
-export function SigningInLoader({
-  steps = [],
-  pickUp = false,
-}: {
-  steps?: string[]
-  pickUp?: boolean
-}) {
+export function SigningInLoader({ steps = [] }: { steps?: string[] }) {
   const [step, setStep] = useState(0)
   const [shots, setShots] = useState<number[]>([])
-  const [elapsed] = useState(() => (pickUp ? placeholderElapsed() : 0))
   const nextShot = useRef(0)
   useEffect(() => {
     if (steps.length < 2) return
@@ -45,7 +34,7 @@ export function SigningInLoader({
         </svg>
         <div className="signin-lane">
           {[0, 1, 2].map((index) => (
-            <Arrow key={index} className="is-loop" delay={index * 0.5 - elapsed} />
+            <Arrow key={index} className="is-loop" delay={index * 0.5} />
           ))}
           {shots.map((id) => (
             <Arrow
@@ -73,13 +62,6 @@ export function SigningInLoader({
       </p>
     </>
   )
-}
-
-/** How far, in seconds, the server's placeholder has got through its arrows, if it is showing. */
-function placeholderElapsed() {
-  const arrow = document.querySelector('.boot-placeholder .signin-arrow.is-loop')
-  const time = arrow?.getAnimations?.()[0]?.currentTime
-  return typeof time === 'number' ? time / 1000 : 0
 }
 
 function Arrow({

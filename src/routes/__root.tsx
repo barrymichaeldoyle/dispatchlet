@@ -1,5 +1,5 @@
 import { BrandText, BufferWordmarkSymbol } from '../components/brand-text'
-import { SigningInLoader } from '../components/signing-in'
+import { AppLoading } from '../components/app-loading'
 import { Wordmark } from '../components/wordmark'
 import { HeadContent, Scripts, createRootRoute, useRouterState } from '@tanstack/react-router'
 import { useEffect, useSyncExternalStore } from 'react'
@@ -56,9 +56,8 @@ const APP_PATH = /^\/app(\/|$)/
 
 /** Pages that render only in the browser, and what the server shows until their script runs. */
 const CLIENT_ONLY: [RegExp, string][] = [
-  // The app opens on its signing-in loader for anyone signed in or on their way to Buffer, so
-  // the server sends that loader; only a signed-out visitor sees the sign-in page come in after.
-  [APP_PATH, 'Signing you in'],
+  // The server cannot read the browser's session, so keep the initial app shell neutral.
+  [APP_PATH, 'Opening Dispatchlet'],
   [/^\/oauth\/consent/, 'One moment'],
   [/^\/r\//, 'Opening the run'],
 ]
@@ -106,6 +105,7 @@ function BootPlaceholder() {
   if (!showing) return null
   const title = CLIENT_ONLY.find(([pattern]) => pattern.test(pathname))?.[1]
   if (!title) return null
+  if (APP_PATH.test(pathname)) return <AppLoading />
   return (
     <div className="app-gate boot-placeholder" aria-busy="true">
       <div className="app-gate-inner">
@@ -113,7 +113,6 @@ function BootPlaceholder() {
           <Wordmark size="md" />
         </span>
         <h1>{title}</h1>
-        {APP_PATH.test(pathname) ? <SigningInLoader /> : null}
       </div>
     </div>
   )
