@@ -1,4 +1,4 @@
-import { createMiddleware, createStart } from '@tanstack/react-start'
+import { createCsrfMiddleware, createMiddleware, createStart } from '@tanstack/react-start'
 import { SECURITY_HEADERS } from './lib/security-headers'
 
 /** Adds the security headers to everything the Worker renders. Dev is left alone for Vite. */
@@ -16,4 +16,7 @@ const securityHeaders = createMiddleware().server(async ({ next }) => {
   return { ...result, response }
 })
 
-export const startInstance = createStart(() => ({ requestMiddleware: [securityHeaders] }))
+/** Start drops its own cross-site check once an app defines startInstance, so add it back. */
+const csrf = createCsrfMiddleware({ filter: ({ handlerType }) => handlerType === 'serverFn' })
+
+export const startInstance = createStart(() => ({ requestMiddleware: [securityHeaders, csrf] }))
