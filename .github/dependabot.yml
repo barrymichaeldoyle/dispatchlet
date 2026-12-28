@@ -12,6 +12,11 @@ updates:
       time: '08:40'
       timezone: Africa/Johannesburg
     open-pull-requests-limit: 5
+    ignore:
+      # v2 has no custom OAuth providers and drops the provider's tokens, which posting to Buffer
+      # needs. v1 (0.0.x) still gets security updates.
+      - dependency-name: '@convex-dev/auth'
+        versions: ['>=2.0.0-alpha.1']
     groups:
       # Majors stay on their own PRs, where they can get the attention they need.
       production:
