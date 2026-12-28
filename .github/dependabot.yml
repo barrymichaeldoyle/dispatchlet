@@ -1,7 +1,7 @@
 version: 2
 
 # The audit workflow reports advisories after they land; this opens the PRs that clear them.
-# Note: the pnpm overrides pinning seroval and undici live in pnpm-workspace.yaml, which
+# Note: the pnpm overrides pinning seroval, undici and ws live in pnpm-workspace.yaml, which
 # Dependabot does not always read, so check its logs if an update looks like it fights a pin.
 updates:
   - package-ecosystem: npm

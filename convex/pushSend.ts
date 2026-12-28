@@ -1,7 +1,7 @@
 'use node'
 
 import { v } from 'convex/values'
-import webPush from 'web-push'
+import { sendNotification, setVapidDetails } from 'web-push'
 import { internal } from './_generated/api'
 import { internalAction } from './_generated/server'
 
@@ -19,7 +19,7 @@ export const send = internalAction({
     const publicKey = process.env.VAPID_PUBLIC_KEY
     const privateKey = process.env.VAPID_PRIVATE_KEY
     if (!publicKey || !privateKey) return null
-    webPush.setVapidDetails(
+    setVapidDetails(
       process.env.VAPID_SUBJECT ?? 'mailto:barry@dispatchlet.com',
       publicKey,
       privateKey,
@@ -28,7 +28,7 @@ export const send = internalAction({
     const payload = JSON.stringify({ title, body, url, tag })
     for (const s of subscriptions) {
       try {
-        await webPush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, payload, {
+        await sendNotification({ endpoint: s.endpoint, keys: s.keys }, payload, {
           TTL: 6 * 3600,
         })
       } catch (error) {

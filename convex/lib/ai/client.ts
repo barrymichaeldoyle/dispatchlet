@@ -264,6 +264,7 @@ export async function callStructured<T extends z.ZodType>(
     }
   }
   const refused = message.stop_reason === 'refusal'
+  const stop = message.stop_details
   return {
     toolErrors: toolErrorsIn(message.content),
     output: refused ? null : message.parsed_output,
@@ -274,7 +275,9 @@ export async function callStructured<T extends z.ZodType>(
       usage,
       costUsd: Math.round(costUsd * 10_000) / 10_000,
       durationMs: Date.now() - startedAt,
-      refusal: refused ? (message.stop_details?.explanation ?? 'declined') : null,
+      refusal: refused
+        ? ((stop?.type === 'refusal' ? stop.explanation : null) ?? 'declined')
+        : null,
     },
   }
 }
