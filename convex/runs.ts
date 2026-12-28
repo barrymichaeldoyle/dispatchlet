@@ -76,7 +76,15 @@ import {
   writeUserMessage,
 } from './lib/ai/write'
 import { canonicalUrl, duplicateOf } from './lib/dedupe'
-import { hostOfUrl, limitReason, SOURCE_FAILURES, toolNote, type ToolEvent } from './lib/runLog'
+import {
+  hostOfUrl,
+  limitReason,
+  shortUrl,
+  SOURCE_FAILURES,
+  toolNote,
+  type ToolEvent,
+} from './lib/runLog'
+import { HISTORY_MS, HISTORY_RUNS, openedPages, sourceHistory } from './lib/sourceHistory'
 import {
   allowanceFor,
   bonusRunsOf,
@@ -401,6 +409,29 @@ export const load = internalQuery({
       .take(200)
       // A story that got nothing into Buffer was not covered: a later run may try it again.
       .then((rows) => rows.filter((s) => !s.notPosted))
+    // What recent runs opened, so this one spends its page opens elsewhere.
+    const recent = await ctx.db
+      .query('runs')
+      .withIndex('by_automation_startedAt', (q) =>
+        q.eq('automationId', automation._id).gt('startedAt', Date.now() - HISTORY_MS),
+      )
+      .order('desc')
+      .take(HISTORY_RUNS)
+    const pastRuns = await Promise.all(
+      recent
+        .filter((r) => r._id !== runId && r.opened)
+        .map(async (r) => ({
+          samePlaybook: r.playbookVersionId === run.playbookVersionId,
+          finished: r.status === 'done',
+          opened: r.opened ?? [],
+          stories: (
+            await ctx.db
+              .query('stories')
+              .withIndex('by_run', (q) => q.eq('runId', r._id))
+              .take(20)
+          ).map((s) => ({ url: s.canonicalUrl, decision: s.decision })),
+        })),
+    )
     // Sent posts with Buffer's metrics from the last 90 days, for the writer's examples.
     const sentPosts = (
       await ctx.db
@@ -436,12 +467,26 @@ export const load = internalQuery({
       channels: channels.filter((c) => automation.channelIds.includes(c.channelId)),
       covered: covered.map((s) => ({ _id: s._id, title: s.title, canonicalUrl: s.canonicalUrl })),
       lastFoundAt: covered[0]?._creationTime ?? null,
+      history: sourceHistory((version.playbook as Playbook).sources, pastRuns),
       spentTodayUsd:
         today.reduce((sum, c) => sum + c.usd, 0) + uncovered.reduce((sum, c) => sum + c.costUsd, 0),
       proven: provenPosts(sentPosts),
       /** Whether Buffer lets Dispatchlet upload images, which a card on a text network needs. */
       canUpload: hasUploadGrant(connection?.scope ?? ''),
     }
+  },
+})
+
+/** Keeps the pages research opened, for later runs to read (lib/sourceHistory). */
+export const noteOpened = internalMutation({
+  args: {
+    runId: v.id('runs'),
+    opened: v.array(v.object({ url: v.string(), failed: v.boolean() })),
+  },
+  returns: v.null(),
+  handler: async (ctx, { runId, opened }) => {
+    await ctx.db.patch(runId, { opened })
+    return null
   },
 })
 
@@ -853,6 +898,7 @@ export const execute = internalAction({
       channels,
       covered,
       lastFoundAt,
+      history,
       spentTodayUsd,
       proven,
       canUpload,
@@ -980,16 +1026,23 @@ export const execute = internalAction({
 
       const client = anthropicClient(await keyFor(user))
       const toolEvents: ToolEvent[] = []
-      const baseBrief = briefFromPlaybook(playbook, {
+      const settings = {
         onlyTheseSources: automation.setup.onlyTheseSources,
         maxPostsPerRun: storyLimit,
-      })
+      }
+      const baseBrief = briefFromPlaybook(playbook, settings, history)
+      if (history.failing.length)
+        await say(
+          'read',
+          `Not opening ${history.failing.map(shortUrl).join(', ')}, which did not load on recent runs.`,
+        )
       // An on-this-day playbook may carry the day it was written; search this run's day instead.
       const onDay = researchMode === 'anniversary' ? (targetDates[0] ?? today) : null
       const brief = onDay
         ? { ...baseBrief, sources: baseBrief.sources.map((s) => redate(s, onDay)) }
         : baseBrief
-      const domains = allowedDomains(brief)
+      // From the whole playbook: a source whose page is skipped may still be searched.
+      const domains = allowedDomains(briefFromPlaybook(playbook, settings))
       const research = await callStructured(client, {
         model: modelFor('research'),
         effort: 'high',
@@ -999,6 +1052,13 @@ export const execute = internalAction({
           now: new Date(),
           timezone: automation.timezone,
           covered: covered.map((c) => ({ title: c.title, url: c.canonicalUrl })),
+          // Judged on being recent news, which history runs do not ask for.
+          passedOver:
+            researchMode === 'recent'
+              ? history.passedOver.filter(
+                  (url) => !run.hint?.url || url !== canonicalUrl(run.hint.url),
+                )
+              : [],
           lastFoundAt,
           requested: run.hint ?? null,
           batch: plan ? { days: PLAN_HORIZON_DAYS, stories: storyLimit } : null,
@@ -1034,8 +1094,10 @@ export const execute = internalAction({
       await ctx.runMutation(internal.automations.noteSourceHealth, {
         automationId: automation._id,
         failed: opened(true),
-        ok: opened(false),
+        // Another page on a skipped source's site opening does not mean the source works again.
+        ok: opened(false).filter((h) => !history.failing.some((url) => hostOfUrl(url) === h)),
       })
+      await ctx.runMutation(internal.runs.noteOpened, { runId, opened: openedPages(toolEvents) })
       if (research.unreadable) throw new ConvexError(UNREADABLE)
       if (!research.output) {
         await fail(

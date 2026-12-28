@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { Playbook } from '../playbook'
+import type { SourceHistory } from '../sourceHistory'
 import { hostOf, type SetupAnswers } from './setup'
 
 /**
@@ -155,6 +156,7 @@ export function redate(text: string, isoDate: string): string {
 export function briefFromPlaybook(
   playbook: Playbook,
   settings: { onlyTheseSources: boolean; maxPostsPerRun: number },
+  history?: Pick<SourceHistory, 'failing' | 'due'>,
 ): ResearchBrief {
   return {
     name: playbook.name,
@@ -162,11 +164,15 @@ export function briefFromPlaybook(
     include: playbook.include,
     exclude: playbook.exclude,
     sources: [
-      ...playbook.sources.map((s) =>
-        s.url
-          ? `${s.url}${s.note ? ` (${s.note})` : ''}${s.priority === 'high' ? ' [open first]' : ''}`
-          : s.label,
-      ),
+      ...playbook.sources.map((s) => {
+        if (!s.url) return s.label
+        // The address is left out, so the run cannot spend an open on it.
+        const host = history?.failing.includes(s.url) ? hostOf(s.url) : null
+        if (host) return `${host} (its page keeps failing to open; search site:${host} instead)`
+        const mark =
+          s.priority === 'high' ? ' [open first]' : history?.due.includes(s.url) ? ' [due]' : ''
+        return `${s.url}${s.note ? ` (${s.note})` : ''}${mark}`
+      }),
       ...playbook.searchQueries.map((q) => `search: "${q}"`),
     ],
     onlyTheseSources: settings.onlyTheseSources,
@@ -216,7 +222,7 @@ export const RESEARCH_SYSTEM = `You are the research step of Dispatchlet, a sche
 
 How to work:
 - You have a small budget of searches and page opens, stated in the brief. Spend it one or two at a time and read what comes back before going on. Do not fire every search at once.
-- Start by opening the source pages marked [open first]: a publisher's own latest-news page lists today's stories with dates, which search engines rarely do. Then run the brief's searches, then anything else reliable the brief allows.
+- Start by opening the source pages marked [open first]: a publisher's own latest-news page lists today's stories with dates, which search engines rarely do. Next open the pages marked [due], which recent runs did not get to. Then run the brief's searches, then anything else reliable the brief allows.
 - When a preferred source does not show up in results, search it directly with site:host and the topic.
 - web_search takes a query, such as site:host and the topic. web_fetch takes a full URL that already appears in this brief, in a search result or in a page you opened. A guessed URL fails, and a query in the wrong tool fails, and both still use up the budget.
 - Open the article itself, not a tag or archive page, when a snippet is not enough to be sure of the facts or the date. A page that fails to open still costs an open; move on rather than retry it.
@@ -224,6 +230,7 @@ How to work:
 - Prefer primary sources and named journalists. Give the page's own URL, never a search or home page, and never a URL you did not see.
 - Keep facts to what the pages say. keyFacts is the writer's whole evidence; put dates, names, numbers and quotes there.
 - Never return a story in the covered list or a retelling of one from another outlet.
+- When the brief lists articles earlier runs passed over, do not spend an open on them or return them, unless a listing shows a material update since.
 - Fewer, better candidates beat many weak ones. Returning none is correct when nothing worthwhile happened, but only after you have opened the sources and run the brief's searches. Returning none without looking is wrong.
 - When a listing shows a story as recent but you cannot pin the exact time, open it. If it is still unclear, include it with a confidence of about 0.5 and say why in notes, rather than drop it. Dropping a real story costs more than one uncertain candidate.`
 
@@ -257,6 +264,8 @@ export type ResearchContext = {
   timezone: string
   /** Titles and URLs already posted or scheduled, newest first. */
   covered: { title: string; url: string }[]
+  /** Articles earlier runs read and did not use. */
+  passedOver?: string[]
   /** When the newest covered story was kept, so quiet stretches widen the next look back. */
   lastFoundAt?: number | null
   /** A story the caller asked this run to cover (API, inbound hook, MCP). */
@@ -340,6 +349,10 @@ export function researchUserMessage(brief: ResearchBrief, context: ResearchConte
       ? `Already covered, do not return these or near-duplicates:\n${covered.map((c) => `- ${c.title} (${c.url})`).join('\n')}`
       : 'Nothing has been covered yet.',
   )
+  if (context.passedOver?.length)
+    lines.push(
+      `Read by earlier runs and passed over, do not open or return these again:\n${context.passedOver.map((url) => `- ${url}`).join('\n')}`,
+    )
   const limits = researchLimitsFor(brief.maxCandidates)
   lines.push(
     `Budget: ${process.env.RESEARCH_TOOLS === 'filtered' ? limits.maxSearches : limits.maxBasicSearches} searches and ${limits.maxFetches} page opens.`,

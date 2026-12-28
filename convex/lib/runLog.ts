@@ -15,6 +15,9 @@ export type ToolEvent = {
 /** Codes about a page itself, which say the source is a problem rather than this one attempt. */
 export const SOURCE_FAILURES = new Set(['url_not_allowed', 'url_not_accessible'])
 
+/** Runs this many in a row that could not open a source before it is flagged, and then skipped. */
+export const SOURCE_FAILURES_TO_FLAG = 2
+
 /** A URL as a person would say it: host and path, no scheme, no www, no trailing slash. */
 export function shortUrl(url: string): string {
   try {

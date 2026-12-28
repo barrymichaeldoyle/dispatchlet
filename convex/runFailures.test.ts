@@ -44,13 +44,13 @@ const candidates = ['Verstappen wins in Brazil', 'Ferrari names a new technical 
   }),
 )
 
-function anthropicReply(text: string) {
+function anthropicReply(text: string, before: object[] = []) {
   return Response.json({
     id: 'msg',
     type: 'message',
     role: 'assistant',
     model: 'claude-sonnet-5-5',
-    content: [{ type: 'text', text }],
+    content: [...before, { type: 'text', text }],
     stop_reason: 'end_turn',
     stop_sequence: null,
     usage: { input_tokens: 100, output_tokens: 100 },
@@ -65,8 +65,21 @@ function stubServices(opts: {
   send?: (n: number) => Response | Promise<Response>
   repeat?: boolean
   research?: string
+  /** Pages research opens before it answers, each with its error code or null. */
+  opens?: [url: string, error: string | null][]
 }) {
   const created: string[] = []
+  const briefs: string[] = []
+  const opens = (opts.opens ?? []).flatMap(([url, error], i) => [
+    { type: 'server_tool_use', id: `f${i}`, name: 'web_fetch', input: { url } },
+    {
+      type: 'web_fetch_tool_result',
+      tool_use_id: `f${i}`,
+      content: error
+        ? { type: 'web_fetch_tool_result_error', error_code: error }
+        : { type: 'web_fetch_result', url },
+    },
+  ])
   vi.stubGlobal(
     'fetch',
     withStreaming(
@@ -74,10 +87,13 @@ function stubServices(opts: {
         const url = String(input instanceof Request ? input.url : input)
         const body = JSON.parse(String(init?.body ?? '{}'))
         if (url.includes('anthropic')) {
-          if (JSON.stringify(body).includes('research step'))
+          if (JSON.stringify(body).includes('research step')) {
+            briefs.push(JSON.stringify(body.messages))
             return anthropicReply(
               opts.research ?? JSON.stringify({ candidates, searchesRun: [], notes: '' }),
+              opens,
             )
+          }
           const posts = candidates.flatMap((c) =>
             ['c1', 'c2'].map((channelId) => ({
               storyUrl: c.canonicalUrl,
@@ -114,7 +130,7 @@ function stubServices(opts: {
       }),
     ),
   )
-  return { created }
+  return { created, briefs }
 }
 
 const ok = (n: number) =>
@@ -379,5 +395,58 @@ describe('a free run that produces no posts', () => {
     await t.action(internal.runs.execute, { runId })
     expect((await postsOf(t, runId)).every((p) => p.status === 'held')).toBe(true)
     expect((await userOf(t, userId))?.freeRunsUsed).toBe(1)
+  })
+})
+
+const source = (url: string, priority: 'high' | 'normal') => ({
+  label: url,
+  url,
+  note: '',
+  priority,
+})
+
+describe('what earlier runs opened', () => {
+  it('keeps a later run off dead pages and articles already passed over', async () => {
+    const t = convexTest(schema, modules)
+    const { runId } = await seed(t)
+    const first = await t.run(async (ctx) => {
+      const { _id, _creationTime, ...run } = (await ctx.db.get(runId))!
+      await ctx.db.patch(run.playbookVersionId!, {
+        playbook: {
+          ...playbook,
+          sources: [
+            source('https://a.example.com/news', 'high'),
+            source('https://dead.example.com/tech', 'high'),
+            source('https://quiet.example.com/', 'normal'),
+          ],
+        },
+      })
+      return run
+    })
+    const again = () => t.run((ctx) => ctx.db.insert('runs', { ...first, startedAt: Date.now() }))
+    const { briefs } = stubServices({
+      research: JSON.stringify({ candidates: [], searchesRun: [], notes: '' }),
+      opens: [
+        ['https://a.example.com/news', null],
+        ['https://dead.example.com/tech', 'url_not_accessible'],
+        ['https://a.example.com/news/an-old-bike-story', null],
+      ],
+    })
+    await t.action(internal.runs.execute, { runId })
+    vi.setSystemTime(Date.now() + 86_400_000)
+    await t.action(internal.runs.execute, { runId: await again() })
+    vi.setSystemTime(Date.now() + 86_400_000)
+    const third = await again()
+    await t.action(internal.runs.execute, { runId: third })
+
+    expect(briefs).toHaveLength(3)
+    expect(briefs[0]).toContain('dead.example.com/tech')
+    expect(briefs[0]).not.toContain('an-old-bike-story')
+    expect(briefs[1]).toContain('dead.example.com/tech')
+    expect(briefs[1]).toContain('an-old-bike-story')
+    expect(briefs[2]).not.toContain('dead.example.com/tech')
+    expect(briefs[2]).toContain('https://quiet.example.com/ [due]')
+    const steps = (await t.run((ctx) => ctx.db.get(third)))?.steps.map((s) => s.note)
+    expect(steps).toContain('Not opening dead.example.com/tech, which did not load on recent runs.')
   })
 })

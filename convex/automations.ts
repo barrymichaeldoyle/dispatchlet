@@ -24,6 +24,7 @@ import {
 } from './lib/limits'
 import { Playbook, parsePlaybook, renderPlaybook, serviceLabel } from './lib/playbook'
 import { MAX_PLANNED_STORIES, normalPlan, planProblem, type PublicationPlan } from './lib/plan'
+import { SOURCE_FAILURES_TO_FLAG } from './lib/runLog'
 import { nextRunAt, type Cadence } from './lib/schedule'
 import {
   cadenceValidator,
@@ -991,9 +992,6 @@ export async function addExcludeRuleFor(
     return version
   }
 }
-
-/** Runs this many in a row that could not open a source before the app suggests removing it. */
-export const SOURCE_FAILURES_TO_FLAG = 2
 
 /** After research: counts a failure for each source that would not open, and clears any that did. */
 export const noteSourceHealth = internalMutation({

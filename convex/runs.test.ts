@@ -1633,7 +1633,7 @@ describe('reading posts by index', () => {
       ctx.db.insert('playbookVersions', {
         automationId,
         version: 1,
-        playbook: {},
+        playbook: { sources: [] },
         text: '',
         createdBy: 'ai',
         createdAt: Date.now(),

@@ -444,6 +444,8 @@ export default defineSchema({
     heldRetryAt: v.optional(v.number()),
     /** The step log, newest last. */
     steps: v.array(v.object({ step: v.string(), at: v.number(), note: v.string() })),
+    /** Pages research opened or tried to, so later runs do not repeat them (lib/sourceHistory). */
+    opened: v.optional(v.array(v.object({ url: v.string(), failed: v.boolean() }))),
     usage: usageValidator,
     costUsd: v.number(),
     /** Counts for the list views. */

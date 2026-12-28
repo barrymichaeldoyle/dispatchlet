@@ -94,6 +94,11 @@ LinkedIn: Three short paragraphs. Up to 1200 characters. Link: the source articl
         yet. On a quiet day a run keeps nothing and says so; it never pads.
       </p>
       <p>
+        A run opens only a handful of pages, so it remembers what recent runs opened. It passes over
+        articles they read and did not use, leaves out a source page that failed twice in a row for
+        about two weeks, and takes turns through the sources not marked “Check first”.
+      </p>
+      <p>
         A dry run does everything except the last step. The stories and the posts it would have sent
         are on the run page, and nothing reaches Buffer.
       </p>

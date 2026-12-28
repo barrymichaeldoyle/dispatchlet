@@ -65,6 +65,7 @@ import type * as lib_playbook from "../lib/playbook.js";
 import type * as lib_runLog from "../lib/runLog.js";
 import type * as lib_schedule from "../lib/schedule.js";
 import type * as lib_serverEvents from "../lib/serverEvents.js";
+import type * as lib_sourceHistory from "../lib/sourceHistory.js";
 import type * as lib_standardWebhooks from "../lib/standardWebhooks.js";
 import type * as lib_templates from "../lib/templates.js";
 import type * as owner from "../owner.js";
@@ -144,6 +145,7 @@ declare const fullApi: ApiFromModules<{
   "lib/runLog": typeof lib_runLog;
   "lib/schedule": typeof lib_schedule;
   "lib/serverEvents": typeof lib_serverEvents;
+  "lib/sourceHistory": typeof lib_sourceHistory;
   "lib/standardWebhooks": typeof lib_standardWebhooks;
   "lib/templates": typeof lib_templates;
   owner: typeof owner;
