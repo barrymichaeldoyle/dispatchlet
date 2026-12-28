@@ -907,49 +907,65 @@ function useCurrentSection(ids: readonly string[]): [string, (id: string) => voi
 }
 
 /**
- * A link such as /app/settings#webhooks arrives before the sections exist (they appear once
- * sign-in finishes), so the browser's own jump finds nothing. Scroll once they are there, and
- * hold the section in place while rows above it load, until the person scrolls themselves.
+ * Puts a settings section at the top of the screen and holds it there while rows above it load,
+ * until the person scrolls themselves. Returns a function that lets go.
+ *
+ * `arrive` is for a link such as /app/settings#webhooks, which lands before the sections exist
+ * (they appear once sign-in finishes), so the browser's own jump finds nothing. `tap` is for the
+ * index, where the browser does scroll, but drops it when the page is still loading: it steps in
+ * only when the page has stopped short, so it never cuts off a scroll that is under way.
  */
-function useScrollToHash() {
+function holdSection(id: string, how: 'arrive' | 'tap'): () => void {
+  const hold = { timer: 0, stopped: false, lastOffset: NaN }
+  const started = performance.now()
+  // Every 100ms, for a few seconds: if the section is not at the top, put it there. This
+  // outlasts the router's own scroll reset and rows loading above the section.
+  const tick = () => {
+    if (hold.stopped) return
+    const target = document.getElementById(id)
+    const page = document.scrollingElement ?? document.documentElement
+    const atBottom = window.scrollY + window.innerHeight >= page.scrollHeight - 1
+    // Measured from where the section should sit: below the sticky chips on narrow screens.
+    const offset = target
+      ? target.getBoundingClientRect().top - parseFloat(getComputedStyle(target).scrollMarginTop)
+      : 0
+    const ready = how === 'arrive' || offset === hold.lastOffset
+    hold.lastOffset = offset
+    // A section near the end cannot reach the top; at the bottom of the page it is as close as it gets.
+    if (target && ready && Math.abs(offset) > 30 && !(atBottom && offset > 0))
+      // Arriving is instant: a link should land, not animate, and the site's smooth scrolling
+      // does not run at all in a background tab. A tap keeps the site's own scrolling.
+      target.scrollIntoView({ block: 'start', behavior: how === 'arrive' ? 'instant' : 'auto' })
+    if (performance.now() - started < 8000) hold.timer = window.setTimeout(tick, 100)
+  }
+  const stop = () => {
+    hold.stopped = true
+    window.clearTimeout(hold.timer)
+    for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const)
+      window.removeEventListener(e, stop)
+  }
+  for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const)
+    window.addEventListener(e, stop, { passive: true })
+  tick()
+  return stop
+}
+
+/** Holds the section in the address on arrival, and any section tapped after that. */
+function useHeldSection(): (id: string) => void {
+  const release = useRef<(() => void) | null>(null)
   useEffect(() => {
     const id = decodeURIComponent(window.location.hash.slice(1))
-    if (!id) return
-    const hold = { timer: 0, stopped: false }
-    const started = performance.now()
-    // Every 100ms, for a few seconds: if the section is not at the top, put it there. This
-    // outlasts the router's own scroll reset and rows loading above the section.
-    const tick = () => {
-      if (hold.stopped) return
-      const target = document.getElementById(id)
-      const page = document.scrollingElement ?? document.documentElement
-      const atBottom = window.scrollY + window.innerHeight >= page.scrollHeight - 1
-      // Measured from where the section should sit: below the sticky chips on narrow screens.
-      const offset = target
-        ? target.getBoundingClientRect().top - parseFloat(getComputedStyle(target).scrollMarginTop)
-        : 0
-      // A section near the end cannot reach the top; at the bottom of the page it is as close as it gets.
-      if (target && Math.abs(offset) > 30 && !(atBottom && offset > 0))
-        // Instant: arriving at a link should land, not animate, and the site's smooth scrolling
-        // does not run at all in a background tab.
-        target.scrollIntoView({ block: 'start', behavior: 'instant' })
-      if (performance.now() - started < 8000) hold.timer = window.setTimeout(tick, 100)
-    }
-    const stop = () => {
-      hold.stopped = true
-      window.clearTimeout(hold.timer)
-      for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const)
-        window.removeEventListener(e, stop)
-    }
-    for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const)
-      window.addEventListener(e, stop, { passive: true })
-    tick()
-    return stop
+    if (id) release.current = holdSection(id, 'arrive')
+    return () => release.current?.()
   }, [])
+  return (id) => {
+    release.current?.()
+    release.current = holdSection(id, 'tap')
+  }
 }
 
 function SettingsIndex({ sections }: { sections: ReadonlyArray<readonly [string, string]> }) {
-  useScrollToHash()
+  const hold = useHeldSection()
   const ids = useMemo(() => sections.map(([id]) => id), [sections])
   const [current, pick] = useCurrentSection(ids)
   const list = useRef<HTMLOListElement>(null)
@@ -972,7 +988,12 @@ function SettingsIndex({ sections }: { sections: ReadonlyArray<readonly [string,
             <a
               href={`#${id}`}
               aria-current={current === id ? 'true' : undefined}
-              onClick={() => pick(id)}
+              onClick={(event) => {
+                // Opening the link in a new tab leaves this page where it is.
+                if (event.metaKey || event.ctrlKey || event.shiftKey) return
+                pick(id)
+                hold(id)
+              }}
             >
               {label}
             </a>
