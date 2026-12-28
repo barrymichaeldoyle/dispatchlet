@@ -39,7 +39,7 @@ Success: a visitor connects Buffer, sees a dry run that looks like something the
 - Schedules: daily, or weekly on chosen days. Posts go out as drafts, in the queue, spread through the day, or one story per posting day.
 - Learns from how past posts performed. Skip reasons can become playbook rules. Good stories it didn't post can go to Buffer Ideas.
 - Pricing (confirmed 2026-12-11, show both on the site):
-  - The first 10 runs are free, with no card needed.
+  - The first 10 runs are free, with no card needed. A free run that produces no posts is not counted, up to 10 per account (added 2026-12-28).
   - Paid plan through Paddle: $12 a month or $120 a year. It includes 60 runs and 10 dry runs a month by default (`PLAN_RUNS_PER_MONTH`, `PLAN_DRY_RUNS_PER_MONTH`); confirm the production values before quoting them.
   - Or bring your own Anthropic key, about $0.07 a run.
   - Invites (live 2026-12-11): give a month, get a month. A friend's first month is free; the referrer earns a month once the friend pays for one (two for a yearly friend), up to 12 a year.

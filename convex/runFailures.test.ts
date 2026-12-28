@@ -312,3 +312,72 @@ describe('a research reply that cannot be read', () => {
     expect((await t.run((ctx) => ctx.db.get(userId)))?.freeRunsUsed).toBe(0)
   })
 })
+
+const userOf = (t: TestConvex<typeof schema>, id: Id<'users'>) => t.run((ctx) => ctx.db.get(id))
+const lastNote = async (t: TestConvex<typeof schema>, id: Id<'runs'>) =>
+  (await t.run((ctx) => ctx.db.get(id)))?.steps.at(-1)?.note
+
+describe('a free run that produces no posts', () => {
+  const nothing = JSON.stringify({ candidates: [], searchesRun: [], notes: '' })
+  it('is given back once, and the run says so', async () => {
+    const t = convexTest(schema, modules)
+    const { userId, runId } = await seed(t)
+    stubServices({ research: nothing })
+    await t.action(internal.runs.execute, { runId })
+    expect(await userOf(t, userId)).toMatchObject({ freeRunsUsed: 0, emptyRunsGivenBack: 1 })
+    expect(await lastNote(t, runId)).toBe(
+      'Nothing worth posting yet. This run did not use one of your free runs.',
+    )
+    await t.mutation(internal.runs.finish, { runId, status: 'done', note: 'Again.' })
+    expect(await userOf(t, userId)).toMatchObject({ freeRunsUsed: 0, emptyRunsGivenBack: 1 })
+  })
+
+  it('is spent once the account has had its share back', async () => {
+    const t = convexTest(schema, modules)
+    const { userId, runId } = await seed(t)
+    await t.run((ctx) => ctx.db.patch(userId, { emptyRunsGivenBack: 10 }))
+    stubServices({ research: nothing })
+    await t.action(internal.runs.execute, { runId })
+    expect(await userOf(t, userId)).toMatchObject({ freeRunsUsed: 1, emptyRunsGivenBack: 10 })
+    expect(await lastNote(t, runId)).toBe('Nothing worth posting yet.')
+  })
+
+  it('goes back to the bonus runs when it came from them', async () => {
+    const t = convexTest(schema, modules)
+    const { userId, runId } = await seed(t)
+    await t.run(async (ctx) => {
+      await ctx.db.patch(userId, { freeRunsUsed: 10, bonusRuns: 4 })
+      await ctx.db.patch(runId, { bonusRun: true })
+    })
+    stubServices({ research: nothing })
+    await t.action(internal.runs.execute, { runId })
+    expect(await userOf(t, userId)).toMatchObject({ freeRunsUsed: 10, bonusRuns: 5 })
+  })
+
+  it('leaves plan runs and dry runs spent', async () => {
+    const t = convexTest(schema, modules)
+    const { userId, runId } = await seed(t)
+    const start = Date.now() - 86_400_000
+    await t.run(async (ctx) => {
+      await ctx.db.patch(userId, { planRunsUsed: 5, planWindowStart: start, freeDryRunsUsed: 2 })
+      await ctx.db.patch(runId, { planRun: true })
+    })
+    await t.mutation(internal.runs.finish, { runId, status: 'done', note: 'Nothing.' })
+    await t.run((ctx) => ctx.db.patch(runId, { planRun: undefined, kind: 'dry' }))
+    await t.mutation(internal.runs.finish, { runId, status: 'done', note: 'Nothing.' })
+    expect(await userOf(t, userId)).toMatchObject({
+      planRunsUsed: 5,
+      freeRunsUsed: 1,
+      freeDryRunsUsed: 2,
+    })
+  })
+
+  it('stays spent when posts are still waiting for Buffer', async () => {
+    const t = convexTest(schema, modules)
+    const { userId, runId } = await seed(t)
+    stubServices({ send: () => new Response('slow down', { status: 429 }) })
+    await t.action(internal.runs.execute, { runId })
+    expect((await postsOf(t, runId)).every((p) => p.status === 'held')).toBe(true)
+    expect((await userOf(t, userId))?.freeRunsUsed).toBe(1)
+  })
+})

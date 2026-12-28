@@ -195,7 +195,11 @@ export const resetAllowance = internalMutation({
       .withIndex('email', (q) => q.eq('email', email))
       .unique()
     if (!user) throw new ConvexError('No account with that email.')
-    await ctx.db.patch(user._id, { freeRunsUsed: 0, freeDryRunsUsed: 0 })
+    await ctx.db.patch(user._id, {
+      freeRunsUsed: 0,
+      freeDryRunsUsed: 0,
+      emptyRunsGivenBack: 0,
+    })
     return { freeRunsUsed: user.freeRunsUsed ?? 0, freeDryRunsUsed: user.freeDryRunsUsed ?? 0 }
   },
 })

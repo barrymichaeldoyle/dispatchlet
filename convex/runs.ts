@@ -81,7 +81,9 @@ import {
   allowanceFor,
   bonusRunsOf,
   cardsAllowed,
+  emptyRunsGivenBackPerUser,
   globalDailyCapUsd,
+  hasLivePlan,
   outOfRunsMessage,
   planUsage,
 } from './lib/limits'
@@ -553,6 +555,32 @@ export const occupiedSlots = internalQuery({
 /** Statuses of a post that is in Buffer, or may be, or is waiting to go: its story is covered. */
 const REACHED_BUFFER = new Set(['publishing', 'held', 'draft', 'queued', 'scheduled', 'sent'])
 
+/** In Buffer, waiting to go, or failed in a way that may have reached it ("Check Buffer…"). */
+const reachedBuffer = (p: Doc<'posts'>) =>
+  Boolean(p.bufferPostId) ||
+  REACHED_BUFFER.has(p.status) ||
+  (p.status === 'failed' && /Check Buffer/.test(p.reason ?? ''))
+
+/**
+ * Gives a free run back when it finished without a post, up to a limit per account. Returns
+ * whether it did. The paid plan's runs are spent either way, and so are dry runs.
+ */
+async function giveBackEmptyRun(ctx: MutationCtx, run: Doc<'runs'>): Promise<boolean> {
+  if (!run.freeRun || run.planRun || run.kind === 'dry' || run.posted || !run.userId) return false
+  const user = await ctx.db.get(run.userId)
+  if (!user || hasLivePlan(user)) return false
+  const given = user.emptyRunsGivenBack ?? 0
+  if (given >= emptyRunsGivenBackPerUser()) return false
+  const posts = await ctx.db
+    .query('posts')
+    .withIndex('by_run', (q) => q.eq('runId', run._id))
+    .collect()
+  if (posts.some(reachedBuffer)) return false
+  await giveRunBack(ctx, run)
+  await ctx.db.patch(user._id, { emptyRunsGivenBack: given + 1 })
+  return true
+}
+
 /**
  * Flags the run's kept stories that got nothing into Buffer, so they are not counted as covered and
  * a later run may try them again. A story the person skipped stays covered, and so does one with a
@@ -570,13 +598,7 @@ async function markNotPosted(ctx: MutationCtx, runId: Id<'runs'>) {
     .withIndex('by_run', (q) => q.eq('runId', runId))
     .collect()
   for (const story of kept) {
-    const reached = posts.some(
-      (p) =>
-        p.storyId === story._id &&
-        (Boolean(p.bufferPostId) ||
-          REACHED_BUFFER.has(p.status) ||
-          (p.status === 'failed' && /Check Buffer/.test(p.reason ?? ''))),
-    )
+    const reached = posts.some((p) => p.storyId === story._id && reachedBuffer(p))
     if (!reached) await ctx.db.patch(story._id, { notPosted: true })
   }
 }
@@ -591,9 +613,11 @@ export const finish = internalMutation({
     counts: v.optional(v.boolean()),
   },
   returns: v.null(),
-  handler: async (ctx, { runId, status, note, error, counts }) => {
+  handler: async (ctx, { runId, status, note: outcome, error, counts }) => {
     const run = await ctx.db.get(runId)
     if (!run) return null
+    const givenBack = await giveBackEmptyRun(ctx, run)
+    const note = givenBack ? `${outcome} This run did not use one of your free runs.` : outcome
     await ctx.db.patch(runId, {
       status,
       finishedAt: Date.now(),
@@ -610,6 +634,7 @@ export const finish = internalMutation({
         kept: run.kept,
         posted: run.posted,
         freeRun: run.freeRun,
+        givenBack,
         costUsd: run.costUsd,
       },
       run.userId,
@@ -2216,35 +2241,40 @@ export function serviceFailure(error: unknown): string | null {
   return null
 }
 
-/** Gives back the free run a failed run was charged, once. */
+/** Gives back the run an account was charged, to wherever it came from, once. */
+async function giveRunBack(ctx: MutationCtx, run: Doc<'runs'>): Promise<void> {
+  if (!run.freeRun || !run.userId) return
+  const user = await ctx.db.get(run.userId)
+  if (user && run.bonusRun) {
+    await ctx.db.patch(user._id, { bonusRuns: bonusRunsOf(user) + 1 })
+  } else if (user && run.planRun) {
+    // Only into the month the run came out of: a new month already starts from nothing.
+    const used = planUsage(user)
+    if (user.planWindowStart === used.window && run.startedAt >= used.window)
+      await ctx.db.patch(
+        user._id,
+        run.kind === 'dry'
+          ? { planDryRunsUsed: Math.max(0, used.dryRunsUsed - 1) }
+          : { planRunsUsed: Math.max(0, used.runsUsed - 1) },
+      )
+  } else if (user) {
+    await ctx.db.patch(
+      user._id,
+      run.kind === 'dry'
+        ? { freeDryRunsUsed: Math.max(0, (user.freeDryRunsUsed ?? 0) - 1) }
+        : { freeRunsUsed: Math.max(0, (user.freeRunsUsed ?? 0) - 1) },
+    )
+  }
+  await ctx.db.patch(run._id, { freeRun: undefined, planRun: undefined, bonusRun: undefined })
+}
+
+/** Gives back the run a failure on Dispatchlet's side was charged, once. */
 export const refundFreeRun = internalMutation({
   args: { runId: v.id('runs') },
   returns: v.null(),
   handler: async (ctx, { runId }) => {
     const run = await ctx.db.get(runId)
-    if (!run?.freeRun || !run.userId) return null
-    const user = await ctx.db.get(run.userId)
-    if (user && run.bonusRun) {
-      await ctx.db.patch(user._id, { bonusRuns: bonusRunsOf(user) + 1 })
-    } else if (user && run.planRun) {
-      // Only into the month the run came out of: a new month already starts from nothing.
-      const used = planUsage(user)
-      if (user.planWindowStart === used.window && run.startedAt >= used.window)
-        await ctx.db.patch(
-          user._id,
-          run.kind === 'dry'
-            ? { planDryRunsUsed: Math.max(0, used.dryRunsUsed - 1) }
-            : { planRunsUsed: Math.max(0, used.runsUsed - 1) },
-        )
-    } else if (user) {
-      await ctx.db.patch(
-        user._id,
-        run.kind === 'dry'
-          ? { freeDryRunsUsed: Math.max(0, (user.freeDryRunsUsed ?? 0) - 1) }
-          : { freeRunsUsed: Math.max(0, (user.freeRunsUsed ?? 0) - 1) },
-      )
-    }
-    await ctx.db.patch(runId, { freeRun: undefined, planRun: undefined, bonusRun: undefined })
+    if (run) await giveRunBack(ctx, run)
     return null
   },
 })

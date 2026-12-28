@@ -168,6 +168,14 @@ export function freeRunsPerUser(): number {
   return num('FREE_RUNS_PER_USER', 10)
 }
 
+/**
+ * Free runs an account gets back for producing no posts. Capped: each still costs an AI call, and
+ * an automation that never finds anything would otherwise run for ever on Dispatchlet's key.
+ */
+export function emptyRunsGivenBackPerUser(): number {
+  return num('EMPTY_RUNS_GIVEN_BACK_PER_USER', 10)
+}
+
 /** Live automations per account, and playbooks written a day on Dispatchlet's key. */
 export function automationCap(): number {
   return num('AUTOMATIONS_PER_USER', 10)

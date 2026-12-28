@@ -104,6 +104,8 @@ export default defineSchema({
     /** Runs and dry runs used on the free allowance (lib/limits). */
     freeRunsUsed: v.optional(v.number()),
     freeDryRunsUsed: v.optional(v.number()),
+    /** Runs given back because they produced no posts, counted so there is an end to them. */
+    emptyRunsGivenBack: v.optional(v.number()),
     /** Playbooks written on Dispatchlet's key today (UTC day), capped so a loop cannot burn the key. */
     generationDay: v.optional(v.string()),
     generationsToday: v.optional(v.number()),

@@ -86,7 +86,8 @@ Built during the window as well:
 Every account gets 10 free runs and 3 dry runs on Dispatchlet's Anthropic key.
 Adding your own key in settings lifts the count. Three failed runs in a row
 pause an automation and send an email. A run that fails because the AI service
-was busy or broke gives its free run back.
+was busy or broke gives its free run back, and so does one that produces no
+posts, up to 10 times per account.
 
 ## Buffer API surface
 
@@ -221,7 +222,7 @@ Convex environment variables: `BUFFER_CLIENT_ID`, `BUFFER_CLIENT_SECRET`,
 `SIGNUP_OPEN` to `true` to let everyone in. `VAPID_PUBLIC_KEY`,
 `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` turn on push notifications. `ANTHROPIC_API_KEY` runs the
 free tier; `RESEND_API_KEY` sends the emails. Optional: `FREE_RUNS_PER_USER`
-(10), `FREE_DRY_RUNS_PER_USER` (3), `GLOBAL_DAILY_USD_CAP` (15, the most a day's
+(10), `FREE_DRY_RUNS_PER_USER` (3), `EMPTY_RUNS_GIVEN_BACK_PER_USER` (10), `GLOBAL_DAILY_USD_CAP` (15, the most a day's
 scheduled runs may cost on the shared key), and `ALERT_EMAIL` with `ALERTS_SECRET`
 for the error alert (`POST /alerts/errors` refuses every call until the secret is
 set, and then needs it in `X-Alerts-Secret`). To serve sign-in from
