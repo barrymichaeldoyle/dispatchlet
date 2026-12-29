@@ -17,6 +17,10 @@ updates:
       # needs. v1 (0.0.x) still gets security updates.
       - dependency-name: '@convex-dev/auth'
         versions: ['>=2.0.0-alpha.1']
+      # v2 does not read wrangler.jsonc and its builds cannot be shipped with `wrangler deploy`, so
+      # it needs a move to cloudflare.config.ts and `cf deploy`. v1 still gets releases.
+      - dependency-name: '@cloudflare/vite-plugin'
+        versions: ['>=2.0.0-beta.v.0']
     groups:
       # Majors stay on their own PRs, where they can get the attention they need.
       production:

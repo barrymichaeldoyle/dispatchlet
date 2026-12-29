@@ -26,3 +26,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      # Production builds on Cloudflare, so without this a broken build passes here. Nothing is
+      # deployed; the build only needs a Convex URL to be set.
+      - run: pnpm build
+        env:
+          VITE_CONVEX_URL: https://example.convex.cloud
